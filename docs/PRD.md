@@ -11,6 +11,7 @@ Buka bagian path kamu (Data Science, Gen AI, atau Full-Stack), kerjakan tugas ya
 - **Kolom Checklist:** nomor sel di sheet Tech Stack worksheet. Contoh: F5 = checklist DS "melakukan seluruh tahapan data wrangling", D24 = checklist Gen AI "menyepakati kontrak API", B18 = checklist FS "data tersimpan persisten". PP = sumber dari Project Plan.
 - **Wajib vs Tambahan:** mengikuti kolom Wajib/Tambahan di Project Plan bagian B. Tambahan dikerjakan setelah semua Wajib di path itu aman.
 - **Progres harian** tetap dicatat di Notion tim dan GitHub Issues; dokumen ini hanya untuk scope, pembagian kerja, dan dependensi.
+- **Memakai AI assistant?** Repo punya `AGENTS.md` di root dan di tiap folder service yang menyuruh AI membaca dokumen ini, system design, dan git workflow sebelum menulis kode. Kalau AI-mu tidak bisa membaca repo (mis. ChatGPT atau Gemini di browser), lampirkan `AGENTS.md`, `AGENTS.md` folder path-mu, dan bagian path-mu di PRD ini ke percakapan.
 - **Ketua tim:** Abdur Rachman. Pertanyaan scope atau dependensi yang macet lebih dari 1 hari → langsung ke ketua.
 
 ## Ringkasan produk
@@ -209,7 +210,7 @@ Alur utama harus jalan end-to-end di URL publik paling lambat 10 Des; Minggu 4 h
 
 ## Pengujian dan definisi selesai
 
-Sebuah tugas dianggap selesai hanya jika kolom "Selesai jika"-nya terpenuhi, kodenya sudah masuk repo lewat pull request yang direview, dan hasil ujinya tercatat di log pengujian QA Notion / Google Spreadsheet Monitoring Pengujian.
+Sebuah tugas dianggap selesai hanya jika kolom "Selesai jika"-nya terpenuhi, kodenya sudah masuk repo lewat pull request yang direview, dokumentasinya ikut diperbarui (lihat bagian "Perubahan dan fitur baru"), dan hasil ujinya tercatat di log pengujian QA Notion / Google Spreadsheet Monitoring Pengujian.
 
 **Skenario uji dari Project Plan bagian F:**
 
@@ -232,6 +233,27 @@ Sebuah tugas dianggap selesai hanya jika kolom "Selesai jika"-nya terpenuhi, kod
 | Dasbor & model prediksi | Uji filter tanggal/potongan, unggah file kolom salah/kosong, uji model di test set | Grafik akurat sesuai filter, pesan error jelas, metrik sesuai target | DS-08, DS-09 |
 
 Bug dicatat sebagai GitHub Issue, diperbaiki, lalu diuji ulang.
+
+## Perubahan dan fitur baru
+
+Setiap perubahan atau fitur di luar tabel tugas PRD harus diusulkan, disetujui ketua, dan dikirim bersama dokumentasinya di PR yang sama; PR tanpa dokumentasi tidak boleh di-approve.
+
+1. **Usulkan dulu** lewat GitHub Issue berlabel `type:feature`, judul `[usulan] ringkasan`. Isinya: apa yang ditambah atau diubah, alasannya (kaitkan dengan masalah UMKM atau checklist worksheet), path yang terdampak, dan perkiraan waktu.
+2. **Ketua memutuskan paling lambat 1 hari.** Jika disetujui, tugas itu mendapat kode baru di tabel path-nya (melanjutkan nomor terakhir, mis. FS-16) dan bar baru di Gantt. Fitur tambahan tidak boleh menunda tugas Wajib.
+3. **Kerjakan seperti tugas biasa**: branch, commit, dan PR mengikuti git workflow.
+4. **Perbarui dokumentasi di PR yang sama** sesuai jenis perubahannya:
+
+| Jenis perubahan | Dokumen yang wajib diperbarui |
+| --- | --- |
+| Endpoint baru atau berubah | Kontrak API di `docs/system-design.md` (nanti OpenAPI/Swagger) |
+| Tabel atau kolom database | Skema di `docs/system-design.md` + migrasi di `backend/supabase/` |
+| Dataset atau kolom data | Data dictionary (`docs/data-dictionary.md`) |
+| Fitur yang terlihat pengguna | README bagian Solusi dan fitur + panduan pengguna (`docs/user-guide.md`) |
+| Model AI atau DS | README bagian model: metrik, perbandingan, keterbatasan |
+| Aturan bisnis atau keputusan arsitektur (D1–D8) | PRD atau system design, reviewer ketua |
+| Semua perubahan | Satu baris di `docs/CHANGELOG.md` |
+
+Perbaikan bug yang tidak mengubah perilaku yang disepakati tidak perlu usulan, cukup satu baris di `docs/CHANGELOG.md`.
 
 ## Pertanyaan terbuka dan keputusan yang belum diambil
 

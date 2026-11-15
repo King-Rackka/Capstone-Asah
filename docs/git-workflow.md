@@ -35,8 +35,10 @@ Capstone-Asah/
 │   ├── datasets/        # data bersih: seed, intent, sentimen (train/test)
 │   ├── scripts/         # impor seed, job prediksi stok
 │   └── dashboard/       # Streamlit
-├── docs/                # PRD, system design, OpenAPI, data dictionary, user guide
+├── docs/                # PRD, system design, OpenAPI, data dictionary, user guide, CHANGELOG
 ├── .github/             # PR template, CODEOWNERS, workflow CI
+├── AGENTS.md            # instruksi untuk AI assistant (ada juga di tiap folder service)
+├── CLAUDE.md            # pintu masuk Claude Code ke AGENTS.md
 ├── .gitignore
 └── README.md            # dokumen utama untuk penilai
 ```
@@ -200,6 +202,8 @@ Reviewer adalah rekan satu path untuk perubahan di dalam path, dan perwakilan pa
 
 **Judul PR:** `[KODE] ringkasan`, mis. `[FS-07] POS kasir memotong stok etalase`. Penulis PR yang menekan merge setelah disetujui.
 
+**Dokumentasi wajib ikut di PR yang sama** (tabel lengkap di PRD bagian "Perubahan dan fitur baru"), plus satu baris di `docs/CHANGELOG.md`. Reviewer menolak PR yang mengubah perilaku tanpa memperbarui dokumennya.
+
 | Yang diubah | Reviewer wajib |
 | --- | --- |
 | `frontend/`, `backend/` (selain `supabase/`) | FS lainnya (Fawwaz ↔ Raditya) |
@@ -216,6 +220,7 @@ Reviewer adalah rekan satu path untuk perubahan di dalam path, dan perwakilan pa
 ```markdown
 ## Tugas
 Kode tugas PRD: FS-xx / AI-xx / DS-xx
+Issue usulan (khusus fitur di luar PRD): #
 
 ## Apa yang berubah
 - 
@@ -223,11 +228,16 @@ Kode tugas PRD: FS-xx / AI-xx / DS-xx
 ## Cara menguji
 - 
 
+## Dokumentasi yang diperbarui
+- 
+
 ## Checklist
 - [ ] Memenuhi kolom "Selesai jika" di PRD
+- [ ] Dokumentasi diperbarui sesuai tabel "Perubahan dan fitur baru" di PRD
+- [ ] Satu baris ditambahkan di docs/CHANGELOG.md
+- [ ] Fitur di luar PRD sudah disetujui ketua lewat issue usulan
 - [ ] Tidak ada .env, key, token, atau data mentah yang ikut ter-commit
 - [ ] Jika kontrak API / skema DB / dataset berubah, reviewer path terkait sudah diminta
-- [ ] README atau docs/ diperbarui jika perlu
 - [ ] Untuk perubahan tampilan: screenshot dari layar HP dilampirkan
 
 ## Membuka tugas berikutnya

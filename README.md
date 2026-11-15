@@ -37,6 +37,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 12. [Keterbatasan](#12-keterbatasan)
 13. [Sumber data dan library](#13-sumber-data-dan-library)
 14. [Tim](#14-tim)
+15. [Kontribusi tim](#15-kontribusi-tim)
 
 ---
 
@@ -328,3 +329,18 @@ Log pengujian lengkap: [TODO tautan].
 | Raditya Meyka Harry Sandhiva | AI Full-Stack Developer | Auth, stok, POS, dashboard, deploy; integrasi chatbot bersama Meiza |
 
 Terima kasih kepada Madani Fried Chicken yang bersedia menjadi mitra capstone ini.
+
+## 15. Kontribusi tim
+
+<!-- Untuk anggota tim; penilai boleh melewati bagian ini -->
+
+| Dokumen | Isi |
+| --- | --- |
+| [docs/PRD.md](docs/PRD.md) | Tugas per path, siapa menunggu siapa, aturan perubahan dan fitur baru |
+| [docs/system-design.md](docs/system-design.md) | Keputusan arsitektur, skema database, kontrak API |
+| [docs/git-workflow.md](docs/git-workflow.md) | Fork, upstream, branch, commit, dan PR |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Satu baris per PR yang di-merge |
+| [AGENTS.md](AGENTS.md) | Instruksi untuk AI assistant |
+
+- **Setiap perubahan wajib membawa dokumentasinya** di PR yang sama, sesuai tabel di PRD bagian "Perubahan dan fitur baru". Fitur di luar PRD diusulkan dulu lewat GitHub Issue berlabel `type:feature`.
+- **Memakai AI assistant:** tool yang membaca repo (Claude Code, Copilot, Cursor, Codex, dan sejenisnya) otomatis diarahkan ke dokumen tim lewat `AGENTS.md`, `CLAUDE.md`, dan `.github/copilot-instructions.md`. Kalau memakai chatbot di browser (ChatGPT, Gemini, dan sejenisnya), lampirkan `AGENTS.md`, `AGENTS.md` di folder path-mu, dan bagian path-mu di PRD ke percakapan sebelum meminta bantuan.
