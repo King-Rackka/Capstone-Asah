@@ -1,0 +1,28 @@
+# Rahasia
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data mentah dan artefak besar
+data-science/raw/
+ai-service/chroma_db/
+*.gguf
+*.safetensors
+*.pt
+*.bin
+
+# OS dan editor
+.DS_Store
+.vscode/
+.idea/

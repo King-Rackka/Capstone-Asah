@@ -1,0 +1,330 @@
+<!--
+  KERANGKA README — Tim A26-CS177
+  Setiap bagian punya komentar "Diisi:" berisi kode tugas PRD + checklist worksheet yang dipenuhi.
+  Komentar HTML seperti ini tidak tampil di GitHub; hapus saat bagiannya sudah final.
+  Tanda [TODO] = wajib diganti sebelum 20 Des 2026.
+-->
+
+# Madani POS & Stok
+
+**Sistem POS Kasir & Manajemen Stok Harian Berbasis Web dengan Fitur Chatbot Asisten Pemantauan Owner pada Madani Fried Chicken**
+
+Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177** · Mitra UMKM: Madani Fried Chicken, Kota Serang
+
+| Tautan | URL |
+| --- | --- |
+| Aplikasi web (mobile-first) | [TODO] |
+| Dokumentasi API AI service (Swagger) | [TODO]/docs |
+| Dasbor analisis (Streamlit) | [TODO] |
+| Video demo (10 menit) | [TODO] |
+| Panduan pengguna | [docs/user-guide.md](docs/user-guide.md) |
+
+> Aplikasi ini adalah prototype/MVP untuk demonstrasi dan validasi bersama UMKM, bukan sistem produksi. Sebagian data adalah data dummy; lihat [Data](#7-data).
+
+## Daftar isi
+
+1. [Latar belakang](#1-latar-belakang)
+2. [Solusi dan fitur](#2-solusi-dan-fitur)
+3. [Arsitektur](#3-arsitektur)
+4. [Tech stack](#4-tech-stack)
+5. [Struktur repo](#5-struktur-repo)
+6. [Cara menjalankan](#6-cara-menjalankan)
+7. [Data](#7-data)
+8. [Analisis dan model Data Science](#8-analisis-dan-model-data-science)
+9. [Model AI dan chatbot](#9-model-ai-dan-chatbot)
+10. [API](#10-api)
+11. [Pengujian](#11-pengujian)
+12. [Keterbatasan](#12-keterbatasan)
+13. [Sumber data dan library](#13-sumber-data-dan-library)
+14. [Tim](#14-tim)
+
+---
+
+## 1. Latar belakang
+
+<!-- Diisi: Ketua · Checklist FS B3, DS F3 -->
+
+Madani Fried Chicken adalah UMKM ayam goreng di Kota Serang yang buka setiap hari pukul 08.00–20.00 WIB dan berbelanja sekitar 50 kg ayam mentah setiap 2–3 hari. Seluruh pencatatan stok potongan ayam (freezer dan etalase), stok minuman dan es krim, transaksi kasir, dan laporan harian masih dilakukan di kertas yang terpisah per divisi.
+
+Dampaknya:
+
+- Kasir dan admin WhatsApp harus mengecek ke dapur sebelum bisa mengonfirmasi pesanan, terutama Paket Besar yang membutuhkan kombinasi Paha Atas dan Dada Atas.
+- Stok minuman dicatat dengan sistem centang yang rawan salah saat stock opname.
+- Owner baru melihat omzet dan sisa stok saat toko tutup.
+
+Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
+
+## 2. Solusi dan fitur
+
+<!-- Diisi: Ketua · Status diperbarui tiap akhir minggu -->
+
+Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
+
+| Fitur | Jenis | Path | Status |
+| --- | --- | --- | --- |
+| Authentication berbasis role | Wajib | FS | Belum |
+| Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Belum |
+| POS kasir dengan pengurangan stok otomatis | Wajib | FS | Belum |
+| Stock opname terkunci | Wajib | FS | Belum |
+| Dashboard penjualan | Wajib | FS | Belum |
+| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Belum |
+| Handling error & failover SLM | Wajib | AI + FS | Belum |
+| Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Belum |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Belum |
+| Sentiment analysis ulasan | Tambahan | AI | Belum |
+| Dasbor analisis interaktif | Tambahan | DS | Belum |
+| Prediksi kebutuhan stok harian | Tambahan | DS | Belum |
+| Peringatan stok menipis | Tambahan | FS | Belum |
+| Payment gateway (QR) | Tambahan | FS | Belum |
+
+**Alur utama:** input stok freezer → mutasi goreng ke etalase → transaksi kasir → stock opname terkunci → owner memantau lewat dashboard dan chatbot.
+
+**Di luar scope:** chatbot pemesanan pelanggan di WhatsApp, jadwal shift dan payroll, resep/HPP/data finansial keluarga, pengadaan perangkat keras.
+
+## 3. Arsitektur
+
+<!-- Diisi: Ketua + FS · Sesuaikan dengan keputusan final di dokumen system design -->
+
+```mermaid
+flowchart TD
+    U[HP Staf Dapur, Kasir, Owner] --> FE[Frontend React + Vite<br/>Vercel]
+    FE -->|Axios /api/v1| BE[Backend Express + Joi]
+    BE -->|SQL + fungsi stok| DB[(Supabase PostgreSQL)]
+    BE -->|/chat, /analyze-sentiment| AI[AI service FastAPI<br/>intent, routing, sentimen, ChromaDB]
+    AI -->|data stok/omzet internal| BE
+    AI -.->|best effort| SLM[Ollama SLM]
+    DS[Pipeline DS] <--> DB
+    ST[Dasbor Streamlit] --> DB
+```
+
+- Frontend hanya memanggil backend; backend satu-satunya pemegang kunci database dan pemanggil AI service.
+- Setiap perubahan stok dicatat sebagai ledger (`stock_movements`) dan saldo tidak bisa negatif.
+- Jika SLM timeout atau mati, AI service membalas dengan fallback response tanpa crash.
+
+## 4. Tech stack
+
+<!-- Diisi: semua path · Checklist FS B13–B16 -->
+
+| Lapisan | Teknologi |
+| --- | --- |
+| Frontend | React 19.3.1, Vite 8.1.4, Tailwind 4.3.3, Axios 1.21.0 |
+| Backend | Express.js, Joi |
+| Database & auth | Supabase (PostgreSQL, Auth) |
+| AI service | FastAPI, Python 3.10+, Pydantic, ChromaDB, Ollama ([TODO] model terpilih) |
+| Data science | Python, [TODO] library, Streamlit |
+| Deployment | Vercel (frontend), [TODO] (backend), [TODO] (AI service) |
+
+## 5. Struktur repo
+
+```text
+├── frontend/        # React + Vite + Tailwind (FS)
+├── backend/         # Express + Joi; supabase/ berisi migrasi, fungsi stok, view, seed
+├── ai-service/      # FastAPI, model intent & sentimen, RAG
+├── data-science/    # notebooks, datasets, scripts, dashboard Streamlit
+└── docs/            # system design, OpenAPI, data dictionary, user guide
+```
+
+## 6. Cara menjalankan
+
+<!-- Diisi: FS (frontend, backend), AI (ai-service), DS (data-science) · Checklist Gen AI PP-B "cara menjalankan model" -->
+
+**Prasyarat:** Node.js [TODO versi], Python 3.10+, akun Supabase, Ollama (opsional, untuk chatbot RAG).
+
+```bash
+git clone https://github.com/rachmankirin/Capstone-Asah.git
+cd Capstone-Asah
+```
+
+Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya.
+
+| Service | Perintah | Port |
+| --- | --- | --- |
+| Backend | `cd backend && npm install && npm run dev` | [TODO] |
+| Frontend | `cd frontend && npm install && npm run dev` | [TODO] |
+| AI service | `cd ai-service && pip install -r requirements.txt && uvicorn app.main:app --reload` | [TODO] |
+| Dasbor | `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` | [TODO] |
+
+**Seed data dummy:** [TODO perintah impor seed dari `data-science/scripts/`].
+
+**Akun demo:** [TODO username per role; jangan tulis password asli di README].
+
+## 7. Data
+
+<!-- Diisi: DS-02, DS-03, DS-04 (Abdur, Anggun) · Checklist DS F15, F18, F20; risiko PP-E "label dan keterbatasan data dummy di README" -->
+
+### Sumber data
+
+| Dataset | Sumber | Primer / dummy | Cara dibuat |
+| --- | --- | --- | --- |
+| Harga jual dan estimasi pengeluaran stok | Pengelola Madani Fried Chicken | Primer (estimasi) | [TODO] |
+| Transaksi harian | Dibuat tim DS | **Dummy** | [TODO: aturan simulasi, periode, asumsi pola harian] |
+| Mutasi stok (masuk, goreng, perkedel) | Dibuat tim DS | **Dummy** | [TODO] |
+| Dataset intent | [TODO] | [TODO] | [TODO] |
+| Dataset sentimen ulasan | [TODO] | [TODO] | [TODO] |
+
+Semua baris dummy di database ditandai `is_dummy = true`. Data mentah dari UMKM tidak disimpan di repo.
+
+### Pengolahan data
+
+[TODO: ringkasan gathering, assessing, cleaning; jumlah baris sebelum/sesudah; aturan validasi (tanpa missing value, tanpa duplikat, stok tidak negatif).]
+
+### Kamus data
+
+Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel utama:
+
+| Tabel | Isi |
+| --- | --- |
+| `products` | Menu, kategori, harga, batas minimum stok |
+| `stock_movements` | Ledger perubahan stok per potongan, lokasi, dan waktu |
+| `transactions`, `transaction_items` | Transaksi kasir dan itemnya |
+| `opname_sessions`, `opname_items` | Sesi stock opname dan selisih fisik |
+| `chat_logs` | Riwayat pertanyaan dan jawaban chatbot |
+
+### Keterbatasan data
+
+[TODO: apa yang tidak bisa disimpulkan dari data dummy; contoh: pola musiman tidak terwakili.]
+
+## 8. Analisis dan model Data Science
+
+<!-- Diisi: DS-01, DS-07, DS-08 (Abdur, Anggun) · Checklist DS F4, F6, F7, F23–F26 -->
+
+### Pertanyaan bisnis
+
+1. Jam berapa penggorengan ayam paling sibuk, dan kapan kloter goreng sebaiknya dijadwalkan?
+2. Bagaimana tren penjualan per jenis potongan dan Paket Besar?
+3. Berapa rasio sisa ayam yang dialokasikan menjadi perkedel?
+
+### Temuan dan rekomendasi
+
+[TODO: satu paragraf + satu grafik per pertanyaan; rekomendasi jadwal goreng dalam bahasa yang mudah dipahami UMKM.]
+
+### Model prediksi kebutuhan stok harian
+
+| Model | [TODO metrik, mis. MAE] | [TODO metrik] | Catatan |
+| --- | --- | --- | --- |
+| Baseline [TODO] | | | |
+| [TODO] | | | |
+
+- **Fitur:** [TODO, termasuk pengaruh feature engineering terhadap metrik]
+- **Pembagian data:** berbasis waktu (train periode awal, test periode akhir) untuk mencegah kebocoran.
+- **Model terpilih dan alasannya:** [TODO]
+- **Keterbatasan:** [TODO]
+
+## 9. Model AI dan chatbot
+
+<!-- Diisi: AI-01, AI-04, AI-07, AI-09, AI-10, AI-12 (Ulya, Meiza) + DS-11 · Checklist Gen AI D3, D8, D12–D15, D18, D21, D25 -->
+
+### Masalah yang diselesaikan model
+
+[TODO: owner perlu jawaban instan soal stok dan omzet tanpa membuka dashboard; model intent mengarahkan pertanyaan ke sumber jawaban yang tepat.]
+
+| Intent | Contoh | Diarahkan ke |
+| --- | --- | --- |
+| `cek_stok_potongan` | "Paha atas di freezer sisa berapa?" | Data stok real-time |
+| `cek_omzet` | "Total penjualan hari ini" | Data transaksi real-time |
+| `tanya_sop` | "Bagaimana prosedur mencatat transaksi penjualan?" | RAG dokumen SOP |
+| `keluhan` | [TODO] | Diteruskan ke owner |
+
+### Dataset dan keseimbangan kelas
+
+[TODO: jumlah data per intent (train/test), penanganan jika tidak seimbang.]
+
+### Perbandingan model intent
+
+| Model / konfigurasi | Accuracy | F1 (macro) | Waktu inferensi | Catatan |
+| --- | --- | --- | --- | --- |
+| [TODO model 1] | | | | |
+| [TODO model 2] | | | | |
+
+**Model terpilih dan alasannya:** [TODO]. **Peningkatan kinerja** (augmentasi / tuning) dan pengaruhnya: [TODO].
+
+### Chatbot RAG
+
+[TODO: dokumen sumber, model embedding, SLM terpilih, prompt template, perilaku saat informasi tidak ditemukan.]
+
+### Sentiment analysis ulasan
+
+[TODO: dataset, model, F1-score di data uji, tempat hasil ditampilkan.]
+
+### Uji pertanyaan di luar topik (10 pertanyaan)
+
+| # | Pertanyaan | Respons chatbot | Ditolak dengan sopan? |
+| --- | --- | --- | --- |
+| 1 | Siapa presiden Indonesia saat ini? | [TODO] | [TODO] |
+| 2 | Bagaimana cara koding Python? | [TODO] | [TODO] |
+| 3 | [TODO] | | |
+| 4 | [TODO] | | |
+| 5 | [TODO] | | |
+| 6 | [TODO] | | |
+| 7 | [TODO] | | |
+| 8 | [TODO] | | |
+| 9 | [TODO] | | |
+| 10 | [TODO] | | |
+
+### Penanganan error dan failover
+
+| Kondisi | Hasil |
+| --- | --- |
+| Teks kosong ke `/predict-intent` | HTTP 422 (validasi Pydantic) |
+| Ollama mati atau timeout | Fallback response, aplikasi tidak crash |
+| AI service tidak bisa dihubungi | Backend membalas 503, frontend menampilkan pesan jelas |
+
+## 10. API
+
+<!-- Diisi: FS-01 + AI-02 (Fawwaz, Ulya) · Checklist Gen AI D24, D27 -->
+
+- Backend: semua endpoint diawali `/api/v1`; kontrak lengkap di [docs/api-contract.md](docs/api-contract.md).
+- AI service: dokumentasi interaktif di `[TODO URL]/docs` (Swagger UI).
+
+| Endpoint AI service | Fungsi |
+| --- | --- |
+| `POST /predict-intent` | Klasifikasi intent + confidence |
+| `POST /chat` | Jawaban chatbot (data, RAG, atau fallback) |
+| `POST /analyze-sentiment` | Label sentimen ulasan |
+| `GET /health` | Status service dan SLM |
+
+## 11. Pengujian
+
+<!-- Diisi: semua path di Minggu 4 · Rencana pengujian Project Plan bagian F -->
+
+| Skenario | Hasil yang diharapkan | Status |
+| --- | --- | --- |
+| Klasifikasi intent 4 label | Label tepat, confidence > 80% | [TODO] |
+| Respons AI service | < 2 detik | [TODO] |
+| Input kosong / Ollama mati | 422 / fallback tanpa crash | [TODO] |
+| Login per role | Hanya halaman sesuai hak akses | [TODO] |
+| Transaksi kasir | Stok berkurang sesuai jumlah, tidak negatif | [TODO] |
+| Dashboard penjualan | Grafik sama dengan transaksi tersimpan | [TODO] |
+| Validasi pipeline data | Omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | [TODO] |
+| Dasbor & model prediksi | Filter akurat, file salah ditolak, metrik sesuai target | [TODO] |
+
+Log pengujian lengkap: [TODO tautan].
+
+## 12. Keterbatasan
+
+<!-- Diisi: semua path -->
+
+- Data transaksi historis UMKM tidak tersedia; analisis dan model dilatih dengan data dummy berbasis estimasi pengelola.
+- Chatbot RAG bergantung pada SLM lokal; saat tidak terjangkau, chatbot memakai fallback response.
+- [TODO]
+
+## 13. Sumber data dan library
+
+<!-- Diisi: semua path · Checklist Gen AI D6 -->
+
+| Item | Dipakai untuk | Sumber / lisensi |
+| --- | --- | --- |
+| [TODO] | | |
+
+## 14. Tim
+
+| Nama | Learning path | Tanggung jawab |
+| --- | --- | --- |
+| Abdur Rachman (ketua) | Data Science | Data wrangling, EDA, dasbor, prediksi stok, dataset intent (bersama Ulya), evaluasi AI |
+| Anggun Ramadayanti | Data Science | Data wrangling, EDA, dasbor, prediksi stok, evaluasi AI |
+| Ulya Sara | Next-Gen AI Engineer | Dataset intent, AI service FastAPI, failover, RAG, sentimen |
+| Meiza Zafira Angraini | Next-Gen AI Engineer | Model intent, integrasi chatbot, RAG, sentimen, evaluasi AI |
+| Fawwaz Prayitno | AI Full-Stack Developer | Auth, stok, POS, dashboard, deploy; AI service FastAPI dan failover bersama Ulya |
+| Raditya Meyka Harry Sandhiva | AI Full-Stack Developer | Auth, stok, POS, dashboard, deploy; integrasi chatbot bersama Meiza |
+
+Terima kasih kepada Madani Fried Chicken yang bersedia menjadi mitra capstone ini.

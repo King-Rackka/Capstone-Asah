@@ -1,0 +1,14 @@
+# Pemilik folder; GitHub otomatis meminta review dari mereka.
+# Baris yang masih dikomentari menunggu username GitHub anggota.
+# Ganti [nama] dengan username asli, hapus tanda # di depannya, lalu commit lewat PR.
+# Setiap folder butuh minimal dua pemilik karena penulis PR tidak bisa menyetujui PR-nya sendiri.
+
+# /frontend/                   @[fawwaz] @[raditya]
+# /backend/                    @[fawwaz] @[raditya]
+# /backend/supabase/           @[fawwaz] @[raditya] @rachmankirin @[anggun]
+# /ai-service/                 @[ulya] @[meiza]
+# /data-science/               @rachmankirin @[anggun]
+# /data-science/datasets/      @rachmankirin @[anggun] @[ulya] @[meiza]
+# /docs/                       @rachmankirin @[anggun]
+# /README.md                   @rachmankirin @[anggun]
+# /.github/                    @rachmankirin @[fawwaz]

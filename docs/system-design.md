@@ -1,0 +1,254 @@
+# System Design — POS & Stok Madani Fried Chicken (A26-CS177)
+
+16 Nov 2026 · Abdur Rachman (ketua)
+
+## Keputusan arsitektur
+
+Delapan keputusan di bawah harus disetujui pemiliknya sebelum 23 Nov, karena kontrak API (H-01) dan skema DB (H-02) di PRD bergantung padanya. Kolom Rekomendasi adalah usulan ketua; berlaku setelah pemilik keputusan setuju.
+
+| # | Keputusan | Rekomendasi | Alasan / sumber | Diputuskan oleh | Tenggat |
+| --- | --- | --- | --- | --- | --- |
+| D1 | Framework backend | Express.js + Joi, URL berpola /api/v1/... | Checklist FS B14 dan B23 (nilai tambah); Axios sudah di stack | Fawwaz, Raditya | 20 Nov |
+| D2 | Siapa boleh akses database & AI | Frontend hanya memanggil backend. Supabase Auth untuk login, role disimpan di tabel profiles, backend memverifikasi token | Checklist FS B19 (Gen AI lewat backend); satu pintu validasi | Fawwaz, Raditya | 20 Nov |
+| D3 | Di mana routing chatbot | AI service mengklasifikasi intent lalu merutekan; data stok/omzet diambil lewat endpoint internal backend, bukan akses DB langsung | Checklist Gen AI D19; AI service tidak perlu memegang kredensial DB | Ulya, Meiza + Fawwaz | 22 Nov |
+| D4 | Lokasi Ollama saat deploy | Pisahkan: FastAPI (intent, sentimen, routing) di-deploy online; generation Ollama di laptop tim lewat tunnel. Tidak terjangkau atau timeout → fallback response | Risiko SLM di Project Plan bagian E; D22 mensyaratkan SLM bisa diakses tim web. Batas RAM free tier harus dicek dulu | Ulya, Meiza + Fawwaz | 22 Nov |
+| D5 | Cara hasil prediksi DS masuk ke web | Job batch DS menulis tabel stock_forecasts di Supabase; FS hanya membaca | Tidak perlu hosting model tambahan; FS cukup query | Abdur, Anggun + Fawwaz | 23 Nov |
+| D6 | Bentuk dasbor DS | Grafik utama (omzet, jam sibuk) di halaman owner web, dibaca dari view SQL buatan DS; analisis lanjutan di Streamlit yang ditautkan dari web | Checklist DS F12 (Streamlit) dan F16 (integrasi ke web) | Abdur, Anggun + Raditya | 26 Nov |
+| D7 | Model penyimpanan stok | Ledger: setiap perubahan stok jadi satu baris stock_movements; saldo di stock_balances diubah dalam satu fungsi Postgres yang menolak saldo negatif | Aturan stok tidak boleh negatif, stock opname terkunci, dan data jam sibuk goreng untuk EDA | Fawwaz, Raditya + Abdur | 22 Nov |
+| D8 | Struktur repo | Satu repo tim (monorepo): frontend, backend, ai-service, data-science, docs | Checklist FS B29; satu README untuk penilai; detail di dokumen git workflow | Ketua | 19 Nov |
+
+## Arsitektur
+
+HP hanya bicara dengan frontend, frontend hanya dengan backend, dan backend satu-satunya yang memegang kunci database dan memanggil AI service.
+
+![Arsitektur komponen: siapa memanggil siapa](img/arsitektur.png)
+
+Panah menunjuk dari pemanggil ke yang dipanggil. Satu-satunya panggilan balik adalah AI service ke endpoint internal backend untuk data stok dan omzet (keputusan D3); Ollama digambar putus-putus karena hanya best effort (keputusan D4).
+
+## Tech stack
+
+Versi dan pilihan cadangan mengikuti Project Plan bagian D; hanya baris bertanda D1 dan hosting backend yang ditambahkan dokumen ini.
+
+| Lapisan | Teknologi | Cadangan | Path |
+| --- | --- | --- | --- |
+| Frontend | React JS v19.3.1, Vite v8.1.4, Tailwind v4.3.3, Axios v1.21.0 | Laravel 13, Webpack, Bootstrap v5.3.8 | FS |
+| Backend | Express.js + Joi (keputusan D1) | — | FS |
+| Database & auth | Supabase (PostgreSQL + Supabase Auth) | Firebase | FS |
+| Hosting frontend | Vercel | Netlify | FS |
+| Hosting backend | Free tier, belum dipilih (contoh di checklist B31: Render, Neon, Cloudflare Pages) | — | FS |
+| AI service | FastAPI, Python 3.10+, validasi Pydantic, Swagger di /docs | Flask | AI |
+| SLM | Ollama: kandidat Qwen, Gemma, Llama, DeepSeek; batas RAM laptop ~12 GB | Model kandidat lain yang lolos evaluasi | AI |
+| Vector database | ChromaDB (embedding dokumen SOP) | PostgreSQL | AI |
+| Data science | Python di Google Colab atau lokal; Streamlit untuk dasbor | Google Data Studio / halaman dashboard khusus | DS |
+| Pengujian API | Postman v12 | Katalon Studio v11.7.0 | Semua |
+| Desain UI | Figma | Figcraft | FS |
+| Kolaborasi | GitHub (kode, Issues), Notion (tugas, log QA), Google Spreadsheet monitoring pengujian | — | Semua |
+
+Library tambahan (mis. untuk ML atau embedding) boleh dipakai, tetapi wajib dicatat beserta sumbernya di README (checklist Gen AI D6).
+
+## Alur utama
+
+Setiap aksi yang mengubah stok berjalan sebagai satu transaksi database: ledger dicatat, saldo diubah, dan seluruh aksi dibatalkan jika ada saldo yang akan menjadi negatif.
+
+**Mutasi goreng (Staf Dapur)**
+
+1. Frontend mengirim `POST /api/v1/stock/fry` berisi daftar potongan dan jumlahnya.
+2. Backend memvalidasi dengan Joi (jumlah bilangan bulat > 0) dan memastikan role staf_dapur atau owner.
+3. Backend memanggil fungsi Postgres `fn_move_stock`: untuk tiap item, saldo Freezer berkurang, saldo Etalase bertambah, dan satu baris `stock_movements` bertipe `goreng` tercatat beserta user dan waktu.
+4. Jika saldo Freezer tidak cukup, semua item dibatalkan dan backend membalas 409 `STOCK_INSUFFICIENT`.
+
+**Transaksi kasir**
+
+1. Halaman kasir membaca `GET /api/v1/stock?location=etalase` untuk menampilkan ketersediaan per potongan dan minuman.
+2. Kasir mengirim `POST /api/v1/transactions` berisi kanal (offline/WhatsApp), metode bayar, dan item. Paket Besar dikirim bersama potongan yang dipilih.
+3. Backend menghitung total dari harga di database (bukan dari frontend), lalu memanggil `fn_create_transaction`: menyimpan transaksi dan item, mengurangi saldo Etalase dan minuman lewat ledger bertipe `jual` yang menunjuk ke transaksi itu.
+4. Respons berisi transaksi yang tersimpan dan daftar item yang kini di bawah batas minimum (untuk peringatan stok menipis, FS-13).
+
+**Stock opname terkunci (Owner)**
+
+1. Owner membuka sesi: sistem menyalin saldo saat itu ke `opname_items.system_qty`.
+2. Owner mengisi jumlah fisik; selisih dihitung otomatis.
+3. Owner mengunci sesi: angka sesi tidak bisa diubah lagi. Koreksi stok sesudahnya hanya lewat movement bertipe `koreksi` dengan alasan, oleh role yang diizinkan (menunggu jawaban Mas Fawad).
+
+**Chatbot asisten owner:** pertanyaan masuk lewat backend, AI service mengklasifikasi intent, lalu merutekan ke data stok/omzet, RAG SOP, atau penerusan keluhan, seperti diagram berikut.
+
+![Routing chatbot: 4 intent](img/routing-chatbot.png)
+
+Hanya cabang tanya_sop yang bergantung pada Ollama; cek stok dan cek omzet tetap menjawab dari database walau SLM mati, sehingga indikator owner (< 5 detik) tidak terganggu fallback.
+
+## Skema database (draft)
+
+Dua belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constraint, DS memastikan semua kolom yang dibutuhkan EDA ada sebelum 22 Nov (H-02).
+
+| Tabel | Kolom utama | Dipakai oleh | Catatan |
+| --- | --- | --- | --- |
+| profiles | id (= auth.users.id), nama, role | FS | role: staf_dapur, kasir, owner |
+| products | id, nama, kategori, harga, min_stock, is_active | Semua | kategori: potongan_ayam, paket, nasi, perkedel, minuman, es_krim. min_stock dari Mas Fawad |
+| stock_balances | product_id, location, qty, updated_at | FS, AI | location: freezer, etalase, gudang (minuman/es krim). CHECK qty >= 0. Diubah hanya oleh fungsi Postgres |
+| stock_movements | id, product_id, type, from_location, to_location, qty, transaction_id, note, is_dummy, created_by, created_at | FS, DS | type: masuk_freezer, goreng, jual, alokasi_perkedel, sisa_ke_perkedel, koreksi. Sumber utama EDA jam sibuk goreng |
+| transactions | id, kasir_id, channel, payment_method, total, is_dummy, created_at | FS, DS, AI | channel: offline, whatsapp (ojol menunggu jawaban Mas Fawad) |
+| transaction_items | id, transaction_id, product_id, qty, unit_price, subtotal, parent_item_id | FS, DS | Potongan pilihan dalam Paket Besar disimpan sebagai item anak lewat parent_item_id |
+| package_rules | package_product_id, min_pieces, allowed_categories, allow_same_piece | FS | Aturan Paket Besar; nilai menunggu jawaban Mas Fawad |
+| opname_sessions | id, opened_by, status, opened_at, locked_at | FS | status: draft, locked. Setelah locked tidak bisa diubah |
+| opname_items | session_id, product_id, location, system_qty, physical_qty, diff | FS, DS | Dasar ukuran akurasi stock opname ≥ 95% |
+| chat_logs | id, user_id, question, intent, confidence, answer, source, latency_ms, created_at | AI, FS | source: database, rag, fallback, out_of_scope, keluhan. Wajib menurut checklist B21 |
+| reviews | id, text, sentiment, confidence, created_at | AI, FS | Hasil model sentimen untuk dasbor owner |
+| stock_forecasts | forecast_date, product_id, predicted_qty, model_version, created_at | DS, FS | Ditulis job batch DS (keputusan D5) |
+
+**Aturan yang dijaga di database, bukan hanya di frontend:**
+
+- `stock_balances.qty >= 0` sebagai CHECK constraint.
+- Semua perubahan saldo lewat fungsi Postgres (`fn_move_stock`, `fn_create_transaction`, `fn_correct_stock`) yang menulis ledger dan saldo dalam satu transaksi.
+- Row Level Security aktif di semua tabel; backend memakai service key, frontend tidak pernah membaca tabel langsung (keputusan D2).
+- Semua waktu disimpan sebagai `timestamptz`, ditampilkan dalam WIB.
+
+**View untuk DS dan dashboard** (dibuat DS, dibaca FS): `v_daily_sales` (omzet dan jumlah transaksi per hari), `v_hourly_sales` (penjualan per jam per potongan), `v_hourly_frying` (jumlah goreng per jam per potongan), `v_perkedel_ratio` (porsi ayam yang dialokasikan jadi perkedel).
+
+## Kontrak API (draft)
+
+Draft ini titik awal H-01: Fawwaz dan Ulya memfinalkan path, payload, dan kode error, lalu memindahkannya ke OpenAPI (Swagger) supaya bisa dicoba langsung (checklist Gen AI D27).
+
+**Backend (Express) — semua path diawali `/api/v1`, frontend hanya memanggil ini**
+
+| Method | Path | Role | Fungsi | Tugas PRD |
+| --- | --- | --- | --- | --- |
+| POST | /auth/login | Semua | Login, mengembalikan token + role | FS-05 |
+| GET | /auth/me | Semua | Profil dan role user aktif | FS-05 |
+| GET | /products | Semua | Daftar menu, harga, batas minimum | FS-06 |
+| POST, PUT, DELETE | /products, /products/:id | Owner | Kelola menu | FS-06 |
+| GET | /stock?location= | Semua | Saldo per produk per lokasi | FS-06, FS-07 |
+| POST | /stock/in | Staf dapur, owner | Stok masuk Freezer/gudang, termasuk alokasi bahan perkedel | FS-06 |
+| POST | /stock/fry | Staf dapur, owner | Mutasi Freezer → Etalase | FS-06 |
+| POST | /stock/perkedel | Staf dapur, owner | Sisa Etalase saat tutup → perkedel | FS-06 |
+| POST | /stock/corrections | Menunggu Mas Fawad | Koreksi stok dengan alasan | FS-09 |
+| GET | /stock/movements?from=&to=&type= | Owner | Riwayat ledger | FS-06, DS |
+| POST | /transactions | Kasir, owner | Simpan transaksi + potong stok | FS-07 |
+| GET | /transactions?date= | Kasir (hari ini), owner | Daftar transaksi | FS-07 |
+| GET | /reports/daily?date= | Owner | Omzet, jumlah transaksi, item terlaris | FS-08 |
+| GET | /reports/hourly?from=&to= | Owner | Penjualan dan penggorengan per jam | FS-08, DS-07 |
+| POST, PUT | /opname, /opname/:id | Owner | Buka sesi, isi jumlah fisik | FS-09 |
+| POST | /opname/:id/lock | Owner | Kunci sesi | FS-09 |
+| POST | /chat | Owner | Teruskan ke AI service, simpan chat_logs | FS-10 |
+| POST | /reviews | Kasir, owner | Simpan ulasan, minta label sentimen ke AI service | FS-08, AI-10 |
+| GET | /forecasts?date= | Owner | Prediksi kebutuhan stok dari DS | FS-11 |
+| GET | /internal/stock-summary, /internal/sales-summary?date= | AI service (service token) | Data real-time untuk jawaban chatbot | AI-06 |
+
+**AI service (FastAPI) — hanya dipanggil backend**
+
+| Method | Path | Request | Response | Tugas PRD |
+| --- | --- | --- | --- | --- |
+| GET | /health | — | status service dan SLM | AI-08 |
+| POST | /predict-intent | `{text}` | `{intent, confidence}` | AI-05 |
+| POST | /chat | `{text, user_role}` | `{intent, confidence, answer, source, fallback}` | AI-06, AI-07 |
+| POST | /analyze-sentiment | `{text}` | `{label, confidence}` | AI-10 |
+
+Label intent sementara: `cek_stok_potongan` (dari skenario uji Project Plan), `cek_omzet`, `tanya_sop`, `keluhan`; pertanyaan di luar topik ditangkap guardrail sebagai `source: out_of_scope`. Nama final ditetapkan di AI-01.
+
+**Format respons backend**
+
+```json
+{ "success": true, "data": { "id": "...", "total": 0 } }
+{ "success": false, "error": { "code": "STOCK_INSUFFICIENT", "message": "Stok Paha Atas di etalase tidak cukup", "details": [] } }
+```
+
+**Contoh request transaksi dengan Paket Besar**
+
+```json
+{
+  "channel": "offline",
+  "payment_method": "tunai",
+  "items": [
+    { "product_id": "<uuid paket besar>", "qty": 1,
+      "pieces": [ { "product_id": "<uuid paha atas>", "qty": 1 },
+                  { "product_id": "<uuid dada atas>", "qty": 1 } ] },
+    { "product_id": "<uuid minuman>", "qty": 2 }
+  ]
+}
+```
+
+**Contoh jawaban chatbot**
+
+```json
+{ "intent": "cek_stok_potongan", "confidence": 0.9, "answer": "Paha Atas di freezer tersisa ... potong.", "source": "database", "fallback": false }
+```
+
+**Kode error**
+
+| HTTP | Kode | Kapan |
+| --- | --- | --- |
+| 400 | VALIDATION_ERROR | Input gagal validasi Joi di backend |
+| 401 | UNAUTHORIZED | Token tidak ada atau kedaluwarsa |
+| 403 | FORBIDDEN | Role tidak berhak atas endpoint |
+| 404 | NOT_FOUND | Data tidak ditemukan |
+| 409 | STOCK_INSUFFICIENT | Aksi akan membuat saldo negatif |
+| 409 | OPNAME_LOCKED | Mengubah sesi opname yang sudah terkunci |
+| 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong; backend meneruskannya sebagai VALIDATION_ERROR |
+| 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi; frontend menampilkan pesan jelas |
+
+SLM timeout tidak menjadi error: AI service tetap membalas 200 dengan `fallback: true` dan jawaban cadangan (Project Plan bagian F). Target waktu: /predict-intent < 2 detik (Project Plan F), jawaban stok/omzet lewat chatbot < 5 detik (indikator interview). Batas timeout SLM ditentukan AI setelah mengukur model terpilih.
+
+## Alur data Data Science
+
+DS memakai database yang sama dengan aplikasi: data dummy masuk sebagai seed bertanda, analisis membaca dari Supabase, dan hasilnya kembali ke Supabase sebagai view dan tabel prediksi yang tinggal dibaca FS.
+
+1. **Seed (Minggu 1):** data primer estimasi dari Mas Fawad + data dummy realistis disusun dan divalidasi di notebook, lalu diimpor ke `transactions`, `transaction_items`, dan `stock_movements` dengan waktu historis. Setiap baris seed diberi penanda `is_dummy = true` supaya bisa dipisah dari data asli dan dijelaskan di README.
+2. **Analisis (Minggu 2):** EDA dan model prediksi membaca data dari Supabase (atau ekspor CSV-nya). Untuk prediksi harian, pembagian train/test berdasarkan waktu (periode awal untuk latih, periode akhir untuk uji), bukan acak, agar tidak bocor.
+3. **Hasil ke web:** DS membuat view SQL (`v_daily_sales`, `v_hourly_sales`, `v_hourly_frying`, `v_perkedel_ratio`) yang dibaca dashboard owner, dan job batch yang menulis `stock_forecasts`. Job dijalankan manual sebelum demo; dijadwalkan otomatis hanya jika waktu cukup.
+4. **Dasbor Streamlit:** membaca Supabase dengan kunci read-only dan menerima unggahan CSV; file dengan kolom salah atau kosong ditolak dengan pesan jelas (skenario uji Project Plan F).
+5. **Dataset teks AI:** dataset intent dan sentimen disimpan sebagai file terpisah train dan test, tanpa teks duplikat di antara keduanya, lalu diserahkan ke AI.
+
+| Artefak | Format | Lokasi | Dipakai oleh |
+| --- | --- | --- | --- |
+| Data dictionary | Markdown | docs/ di repo + README | FS, AI, penilai |
+| Seed operasional | CSV + script impor | data-science/ di repo | FS (demo), DS |
+| View analisis | SQL view di Supabase | Supabase | FS (dashboard), Streamlit |
+| Prediksi stok | Tabel `stock_forecasts` | Supabase | FS (FS-11) |
+| Dataset intent | CSV: train dan test, kolom text, intent | data-science/datasets/ | AI (AI-04) |
+| Dataset sentimen | CSV: train dan test, kolom text, label | data-science/datasets/ | AI (AI-10) |
+
+Data mentah dari Mas Fawad tidak di-commit ke repo; yang masuk repo hanya data yang sudah dibersihkan dan tidak memuat identitas atau data finansial keluarga.
+
+## Deployment, keamanan, dan penanganan error
+
+Semua komponen kecuali generation SLM harus online di layanan gratis paling lambat 10 Des (H-12); kalau SLM tidak terjangkau, chatbot tetap menjawab lewat fallback.
+
+| Komponen | Tempat | Catatan |
+| --- | --- | --- |
+| Frontend React | Vercel (cadangan Netlify) | Satu-satunya yang dibuka user di HP |
+| Backend Express | Free tier, dipilih FS (checklist B31) | Satu-satunya yang memegang service key Supabase |
+| Database + Auth | Supabase free tier | RLS aktif di semua tabel |
+| AI service FastAPI + ChromaDB | Free tier online (keputusan D4) | Cek dulu apakah RAM free tier cukup untuk model intent dan embedding |
+| Ollama SLM | Laptop tim lewat tunnel | Best effort; mati atau timeout → fallback |
+| Dasbor Streamlit | Hosting gratis, dipilih DS | Kunci Supabase read-only |
+
+**Environment variable** (nama usulan; tiap folder punya `.env.example`, file `.env` tidak pernah di-commit):
+
+| Service | Variabel |
+| --- | --- |
+| Frontend | VITE_API_BASE_URL |
+| Backend | SUPABASE_URL, SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN |
+| AI service | BACKEND_URL, INTERNAL_SERVICE_TOKEN, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
+| Data science | SUPABASE_URL, SUPABASE_READONLY_KEY |
+
+**Keamanan:**
+
+- Hak akses per role dicek di backend untuk setiap endpoint (tabel kontrak API), bukan hanya disembunyikan di UI.
+- CORS backend hanya mengizinkan domain frontend.
+- Backend dan AI service saling memanggil dengan token service masing-masing; AI service tidak bisa diakses langsung dari browser.
+- Tidak ada secret di kode frontend; kunci Supabase di frontend tidak dipakai (keputusan D2).
+
+**Penanganan kegagalan** (Project Plan bagian E dan F, checklist B6, B24, D25):
+
+| Kegagalan | Ditangani di | Yang dilihat user |
+| --- | --- | --- |
+| Input salah atau kosong | Joi di backend (400), Pydantic di AI service (422) | Pesan per kolom yang salah |
+| Stok tidak cukup | Fungsi Postgres → 409 STOCK_INSUFFICIENT | "Stok Paha Atas di etalase tidak cukup" |
+| SLM timeout atau mati | AI service → 200 dengan `fallback: true` | Jawaban cadangan, aplikasi tidak crash |
+| AI service mati | Backend → 503 AI_UNAVAILABLE | Pesan bahwa asisten sedang tidak tersedia; fitur lain tetap jalan |
+| Pertanyaan di luar topik | Guardrail AI service | Penolakan sopan, hanya melayani operasional toko |
+| Jawaban tidak ada di dokumen SOP | Pipeline RAG | "Informasi belum tersedia" dan arahan ke manager |
+| Data grafik bermasalah | Backend / dashboard | Laporan ditampilkan sebagai tabel |
+| Stok sistem tidak sesuai fisik | Riwayat ledger + koreksi beralasan | Selisih terlihat di sesi opname; cadangan sementara spreadsheet |
+| Login gagal / hak akses salah | Backend auth | Reset password lewat admin (owner) |
+
+Setiap aksi di frontend menampilkan tanda jelas saat diproses, berhasil, atau gagal (checklist FS B6).
