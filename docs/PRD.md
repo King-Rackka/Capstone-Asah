@@ -77,11 +77,29 @@ Satu alur yang wajib jalan 100% di layar HP saat demo: input stok freezer → mu
 | Stok tidak boleh bernilai negatif di tahap mana pun | FS, DS |
 | Kasir hanya memotong stok Etalase Matang; jika etalase habis sebelum 20.00, dapur menggoreng lagi dari Freezer | FS |
 | Sisa ayam tidak terjual saat tutup diolah jadi perkedel, tidak dibuang | FS, DS |
-| Angka stock opname terkunci: tidak bisa diubah sembarangan, dipakai untuk dicocokkan dengan stok fisik. Siapa yang boleh koreksi ? | FS |
+| Angka stock opname terkunci: tidak bisa diubah sembarangan, dipakai untuk dicocokkan dengan stok fisik. Hanya **owner** yang boleh koreksi | FS |
 | Peringatan stok menipis berdasarkan batas minimum per item. Nilai batas ? | FS |
-| Jam operasional 08.00–20.00 (sampai 20.30), goreng kloter pertama 07.30; belanja ayam 50 kg tiap 2–3 hari | DS (data dummy, EDA) |
-| Pesanan masuk dari kasir langsung dan WhatsApp | FS, DS |
+| Jam operasional mengikuti kebijakan toko (tidak saklek); goreng kloter pertama 07.30; belanja ayam 50 kg tiap 2–3 hari | DS (data dummy, EDA) |
+| Pesanan WhatsApp dan ojol (Grab/Gojek/ShopeeFood) dicatat lewat **kasir yang sama**, dibedakan lewat `channel` | FS, DS |
 | Data hanya untuk pengembangan/simulasi; tanpa data finansial keluarga, resep, atau identitas staf/pelanggan | Semua |
+
+**Aturan yang ditetapkan 19–21 Nov** (sumber per baris dirujuk di [open-questions.md](open-questions.md); **bukan** jawaban mitra — lihat catatan di bawah tabel):
+
+| Aturan | Sumber | Dipakai oleh |
+| --- | --- | --- |
+| Menu paket bermacam-macam dan bisa ditambah owner; ada juga menu satuan (hanya nasi, hanya ayam). Stok berkurang sesuai isi paket | Keputusan Radit & Fawwaz, 19 Nov | FS, DS |
+| Paket berkomposisi tetap; varian (mis. minuman) ditentukan di resep, kasir tidak memilih | Keputusan Radit & Fawwaz, 19 Nov | FS |
+| Ada proses **tutup toko** setiap hari; kasir atau owner menutup. Setelah tutup, transaksi ditolak | Keputusan Radit & Fawwaz, 19 Nov | FS, DS |
+| **Kasir** yang mencatat sisa etalase saat tutup toko; owner juga boleh. Staf dapur mencatat produksi perkedel | **Asumsi desain, atas penugasan Fawwaz** — belum dikonfirmasi ke mitra | FS, DS |
+| Sisa ayam etalase saat tutup diolah menjadi perkedel; perkedel punya stok sendiri | **Asumsi desain** (perkedel sebagai komponen paket menuntut saldo) | FS, DS |
+| Transaksi salah input yang sudah dibayar: di-void, **stok tidak kembali**, **kerugian ditanggung kasir**, tanpa refund | Keputusan Radit & Fawwaz, 19 Nov | FS |
+| Pesanan ojol/COD yang dibatalkan kurir dihitung **kerugian**, bukan tanggungan kasir; stok tidak kembali | Keputusan Radit & Fawwaz, 19 Nov. Istilah "kerugian toko" = asumsi desain | FS, DS |
+| Peringatan stok menipis hanya tampil di layar kasir, staf dapur, owner; pelanggan tidak boleh tahu stok | Keputusan Radit & Fawwaz, 19 Nov | FS |
+| Menu dan harga bisa ditambah/diubah owner sendiri (CRUD) | Keputusan Radit & Fawwaz, 19 Nov | FS, DS |
+| Akurasi stock opname dihitung `1 − (Σ\|selisih\| / Σstok sistem)`, target ≥ 95% | **Usulan saya (AI assistant), disetujui Fawwaz** via delegasi ("percaya kepada keputusan anda"). Rumus bukan dari mitra | FS, DS |
+| Hak akses: owner penuh; kasir melihat stok + transaksi + tutup toko; staf dapur hanya persediaan | Keputusan Radit & Fawwaz, 19 Nov. Rincian per kemampuan adalah **perluasan saya** | FS |
+
+> **Catatan kejujuran sumber.** Tabel ini sebelumnya berjudul "Aturan bisnis yang diputuskan 19 Nov (dari jawaban Mas Fawad dan ketua)". Itu **salah**: pada 19–21 Nov tidak ada konfirmasi langsung dari Mas Fawad yang tercatat di dokumen mana pun. Yang ada adalah jawaban dari Fawwaz (Full-Stack, pemilik H-02) atas pertanyaan yang saya susun, ditambah beberapa kesimpulan yang saya ambil sendiri. Baris yang masih perlu konfirmasi mitra ditandai di kolom Sumber.
 
 **Data yang wajib direkam aplikasi** (supaya analisis DS di Project Plan bisa dikerjakan):
 
@@ -259,6 +277,8 @@ Perbaikan bug yang tidak mengubah perilaku yang disepakati tidak perlu usulan, c
 
 Sembilan pertanyaan ke Mas Fawad dan lima keputusan tim menahan beberapa tugas; idealnya semua terjawab sebelum Minggu 1 berakhir 26 Nov.
 
+Pertanyaan tambahan yang muncul saat rancangan database H-02 disusun — delapan untuk Mas Fawad, lima keputusan tim, dan asumsi yang perlu dikonfirmasi — ada di [open-questions.md](open-questions.md). **Sebagian dijawab Radit & Fawwaz, 19 Nov, bukan oleh mitra**; baris yang masih perlu konfirmasi Mas Fawad ditandai di kolom Sumber tabel aturan bisnis di atas.
+
 **Untuk Mas Fawad** (dikirim lewat WhatsApp, sesuai catatan tindak lanjut use case):
 
 - [ ] Daftar menu dan harga jual lengkap, termasuk varian minuman dan es krim → DS-02, FS-06, FS-07
@@ -266,10 +286,15 @@ Sembilan pertanyaan ke Mas Fawad dan lima keputusan tim menahan beberapa tugas; 
 - [ ] Satuan belanja: 50 kg atau 50 ekor per 2–3 hari, dan berapa potong layak jual per ekor untuk tiap jenis → DS-03
 - [ ] Estimasi penjualan harian per jenis potongan dan pola hari (mis. Senin sepi) → DS-03, DS-07
 - [ ] Batas minimum stok per item untuk peringatan → FS-13
-- [ ] Apakah stok nasi perlu dilacak (porsi atau kg)? → FS-06
-- [ ] Siapa yang boleh mengoreksi angka stock opname → FS-09
-- [ ] Apakah pesanan WhatsApp (dan ShopeeFood/Grab/Gojek yang disebut di use case) dicatat lewat kasir yang sama? → FS-07, DS-07
+- [ ] Apakah perkedel selalu tersedia atau bisa habis, dan bahannya dari mana → FS-06
+- [ ] Apakah nugget butuh tahap freezer → goreng seperti ayam, atau cukup satu tahap → FS-06
+- [ ] Siapa yang memegang HP di dapur dan mencatat goreng? Boleh kasir ikut mencatat? → FS-06
+- [ ] Saat pesanan dibatalkan, apakah makanan sudah disiapkan (stok memang tidak kembali), atau ada kasus batal sebelum masak? → FS-07
+- [ ] Apakah ada diskon, promo, atau pajak dalam transaksi? → FS-07
+- [ ] Dari mana ulasan pelanggan diambil (diketik kasir, form pelanggan, atau ekspor marketplace)? → AI-10
 - [ ] Isi SOP toko yang boleh dijadikan dokumen RAG (cara mencatat transaksi, buka/tutup toko, dll.) dan contoh ulasan/keluhan pelanggan tanpa identitas → AI-07, DS-06
+
+**Sudah diputuskan Radit & Fawwaz, jadi tidak lagi ditanyakan ke mitra:** pencatatan pesanan WhatsApp/ojol lewat kasir yang sama, jam tutup mengikuti kebijakan toko, dan toko boleh buka lagi di hari yang sama.
 
 **Keputusan tim:**
 

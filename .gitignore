@@ -26,3 +26,16 @@ ai-service/chroma_db/
 .DS_Store
 .vscode/
 .idea/
+
+# Artefak tooling AI assistant (konfigurasi lokal, bukan bagian proyek)
+.commandcode/
+
+# Dokumen mitra / template besar (sumber di Google Drive tim)
+*.docx
+*.doc
+
+# PDF hasil render (docs/pdf/) sengaja TIDAK di-ignore:
+# dipakai sebagai lampiran PR dan bahan review ketua/asesor.
+
+# Dokumen review dari ketua; yang commit adalah pemiliknya
+docs/pdf/Revisi-01.pdf

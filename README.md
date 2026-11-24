@@ -338,6 +338,8 @@ Terima kasih kepada Madani Fried Chicken yang bersedia menjadi mitra capstone in
 | --- | --- |
 | [docs/PRD.md](docs/PRD.md) | Tugas per path, siapa menunggu siapa, aturan perubahan dan fitur baru |
 | [docs/system-design.md](docs/system-design.md) | Keputusan arsitektur, skema database, kontrak API |
+| [docs/database-schema.md](docs/database-schema.md) | Rancangan database terperinci (H-02): enum, tabel, constraint, fungsi stok, view |
+| [docs/open-questions.md](docs/open-questions.md) | Pertanyaan terbuka ke Mas Fawad, keputusan tim, dan asumsi rancangan yang perlu dikonfirmasi |
 | [docs/git-workflow.md](docs/git-workflow.md) | Fork, upstream, branch, commit, dan PR |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Satu baris per PR yang di-merge |
 | [AGENTS.md](AGENTS.md) | Instruksi untuk AI assistant |
