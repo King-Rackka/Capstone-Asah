@@ -69,7 +69,7 @@ Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan 
 | Stock opname terkunci | Wajib | FS | Belum |
 | Dashboard penjualan | Wajib | FS | Belum |
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Belum |
-| Handling error & failover SLM | Wajib | AI + FS | Belum |
+| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Belum |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Belum |
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Belum |
 | Sentiment analysis ulasan | Tambahan | AI | Belum |
@@ -93,14 +93,15 @@ flowchart TD
     BE -->|SQL + fungsi stok| DB[(Supabase PostgreSQL)]
     BE -->|/chat, /analyze-sentiment| AI[AI service FastAPI<br/>intent, routing, sentimen, ChromaDB]
     AI -->|data stok/omzet internal| BE
-    AI -.->|best effort| SLM[Ollama SLM]
+    AI -->|generation utama| GM[Gemini API]
+    AI -.->|cadangan| SLM[Ollama SLM]
     DS[Pipeline DS] <--> DB
     ST[Dasbor Streamlit] --> DB
 ```
 
 - Frontend hanya memanggil backend; backend satu-satunya pemegang kunci database dan pemanggil AI service.
 - Setiap perubahan stok dicatat sebagai ledger (`stock_movements`) dan saldo tidak bisa negatif.
-- Jika SLM timeout atau mati, AI service membalas dengan fallback response tanpa crash.
+- Jika Gemini gagal, AI service beralih ke Ollama; jika keduanya gagal, AI service membalas dengan fallback response tanpa crash.
 
 ## 4. Tech stack
 
@@ -111,7 +112,7 @@ flowchart TD
 | Frontend | React 19.3.1, Vite 8.1.4, Tailwind 4.3.3, Axios 1.21.0 |
 | Backend | Express.js, Joi |
 | Database & auth | Supabase (PostgreSQL, Auth) |
-| AI service | FastAPI, Python 3.10+, Pydantic, ChromaDB, Ollama ([TODO] model terpilih) |
+| AI service | FastAPI, Python 3.10+, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
 | Data science | Python, [TODO] library, Streamlit |
 | Deployment | Vercel (frontend), [TODO] (backend), [TODO] (AI service) |
 
@@ -129,7 +130,7 @@ flowchart TD
 
 <!-- Diisi: FS (frontend, backend), AI (ai-service), DS (data-science) · Checklist Gen AI PP-B "cara menjalankan model" -->
 
-**Prasyarat:** Node.js [TODO versi], Python 3.10+, akun Supabase, Ollama (opsional, untuk chatbot RAG).
+**Prasyarat:** Node.js [TODO versi], Python 3.10+, akun Supabase, API key Gemini, Ollama (opsional, cadangan chatbot RAG).
 
 ```bash
 git clone https://github.com/rachmankirin/Capstone-Asah.git
@@ -224,7 +225,7 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 | `cek_stok_potongan` | "Paha atas di freezer sisa berapa?" | Data stok real-time |
 | `cek_omzet` | "Total penjualan hari ini" | Data transaksi real-time |
 | `tanya_sop` | "Bagaimana prosedur mencatat transaksi penjualan?" | RAG dokumen SOP |
-| `keluhan` | [TODO] | Diteruskan ke owner |
+| `keluhan` | "Stok etalase beda sama catatan" | Dicatat di riwayat chat, ditinjau owner |
 
 ### Dataset dan keseimbangan kelas
 
@@ -241,7 +242,7 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 
 ### Chatbot RAG
 
-[TODO: dokumen sumber, model embedding, SLM terpilih, prompt template, perilaku saat informasi tidak ditemukan.]
+[TODO: dokumen sumber, model embedding, model generation (Gemini) dan SLM cadangan, prompt template, perilaku saat informasi tidak ditemukan.]
 
 ### Sentiment analysis ulasan
 
@@ -267,7 +268,8 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 | Kondisi | Hasil |
 | --- | --- |
 | Teks kosong ke `/predict-intent` | HTTP 422 (validasi Pydantic) |
-| Ollama mati atau timeout | Fallback response, aplikasi tidak crash |
+| Gemini gagal (error, timeout, kuota) | Beralih ke Ollama |
+| Gemini dan Ollama sama-sama gagal | Fallback response, aplikasi tidak crash |
 | AI service tidak bisa dihubungi | Backend membalas 503, frontend menampilkan pesan jelas |
 
 ## 10. API
@@ -282,7 +284,7 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 | `POST /predict-intent` | Klasifikasi intent + confidence |
 | `POST /chat` | Jawaban chatbot (data, RAG, atau fallback) |
 | `POST /analyze-sentiment` | Label sentimen ulasan |
-| `GET /health` | Status service dan SLM |
+| `GET /health` | Status service, Gemini API, dan SLM |
 
 ## 11. Pengujian
 
@@ -292,7 +294,7 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 | --- | --- | --- |
 | Klasifikasi intent 4 label | Label tepat, confidence > 80% | [TODO] |
 | Respons AI service | < 2 detik | [TODO] |
-| Input kosong / Ollama mati | 422 / fallback tanpa crash | [TODO] |
+| Input kosong / Gemini mati / keduanya mati | 422 / jawaban dari Ollama / fallback tanpa crash | [TODO] |
 | Login per role | Hanya halaman sesuai hak akses | [TODO] |
 | Transaksi kasir | Stok berkurang sesuai jumlah, tidak negatif | [TODO] |
 | Dashboard penjualan | Grafik sama dengan transaksi tersimpan | [TODO] |
@@ -306,7 +308,7 @@ Log pengujian lengkap: [TODO tautan].
 <!-- Diisi: semua path -->
 
 - Data transaksi historis UMKM tidak tersedia; analisis dan model dilatih dengan data dummy berbasis estimasi pengelola.
-- Chatbot RAG bergantung pada SLM lokal; saat tidak terjangkau, chatbot memakai fallback response.
+- Chatbot RAG bergantung pada Gemini API (kuota gratis terbatas) dengan Ollama lokal sebagai cadangan; saat keduanya tidak terjangkau, chatbot memakai fallback response.
 - [TODO]
 
 ## 13. Sumber data dan library

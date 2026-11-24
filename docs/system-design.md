@@ -11,7 +11,7 @@ Delapan keputusan di bawah harus disetujui pemiliknya sebelum 23 Nov, karena kon
 | D1 | Framework backend | Express.js + Joi, URL berpola /api/v1/... | Checklist FS B14 dan B23 (nilai tambah); Axios sudah di stack | Fawwaz, Raditya | 20 Nov |
 | D2 | Siapa boleh akses database & AI | Frontend hanya memanggil backend. Supabase Auth untuk login, role disimpan di tabel profiles, backend memverifikasi token | Checklist FS B19 (Gen AI lewat backend); satu pintu validasi | Fawwaz, Raditya | 20 Nov |
 | D3 | Di mana routing chatbot | AI service mengklasifikasi intent lalu merutekan; data stok/omzet diambil lewat endpoint internal backend, bukan akses DB langsung | Checklist Gen AI D19; AI service tidak perlu memegang kredensial DB | Ulya, Meiza + Fawwaz | 22 Nov |
-| D4 | Lokasi Ollama saat deploy | Pisahkan: FastAPI (intent, sentimen, routing) di-deploy online; generation Ollama di laptop tim lewat tunnel. Tidak terjangkau atau timeout → fallback response | Risiko SLM di Project Plan bagian E; D22 mensyaratkan SLM bisa diakses tim web. Batas RAM free tier harus dicek dulu | Ulya, Meiza + Fawwaz | 22 Nov |
+| D4 | Engine generation dan lokasinya | Gemini API = engine utama generation RAG; Ollama SLM di laptop tim lewat tunnel = cadangan. FastAPI (intent, sentimen, routing) di-deploy online. Urutan: Gemini gagal (error, timeout, kuota habis) → Ollama; Ollama juga gagal → fallback response | Project Plan revisi 19 Nov (bagian A, D, E, F). Playbook mengizinkan API proprietary untuk fitur generatif dan memberi nilai tambah untuk SLM lokal yang bisa diakses tim web. Batas RAM free tier harus dicek dulu | Ulya, Meiza + Fawwaz | 24 Nov |
 | D5 | Cara hasil prediksi DS masuk ke web | Job batch DS menulis tabel stock_forecasts di Supabase; FS hanya membaca | Tidak perlu hosting model tambahan; FS cukup query | Abdur, Anggun + Fawwaz | 23 Nov |
 | D6 | Bentuk dasbor DS | Grafik utama (omzet, jam sibuk) di halaman owner web, dibaca dari view SQL buatan DS; analisis lanjutan di Streamlit yang ditautkan dari web | Checklist DS F12 (Streamlit) dan F16 (integrasi ke web) | Abdur, Anggun + Raditya | 26 Nov |
 | D7 | Model penyimpanan stok | Ledger: setiap perubahan stok jadi satu baris stock_movements; saldo di stock_balances diubah dalam satu fungsi Postgres yang menolak saldo negatif | Aturan stok tidak boleh negatif, stock opname terkunci, dan data jam sibuk goreng untuk EDA | Fawwaz, Raditya + Abdur | 22 Nov |
@@ -23,11 +23,11 @@ HP hanya bicara dengan frontend, frontend hanya dengan backend, dan backend satu
 
 ![Arsitektur komponen: siapa memanggil siapa](img/arsitektur.png)
 
-Panah menunjuk dari pemanggil ke yang dipanggil. Satu-satunya panggilan balik adalah AI service ke endpoint internal backend untuk data stok dan omzet (keputusan D3); Ollama digambar putus-putus karena hanya best effort (keputusan D4).
+Panah menunjuk dari pemanggil ke yang dipanggil. Satu-satunya panggilan balik adalah AI service ke endpoint internal backend untuk data stok dan omzet (keputusan D3); generation memakai Gemini API dengan Ollama sebagai cadangan best effort (keputusan D4). Gambar arsitektur belum memuat Gemini dan perlu digambar ulang.
 
 ## Tech stack
 
-Versi dan pilihan cadangan mengikuti Project Plan bagian D; hanya baris bertanda D1 dan hosting backend yang ditambahkan dokumen ini.
+Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hanya baris bertanda D1 dan hosting backend yang ditambahkan dokumen ini.
 
 | Lapisan | Teknologi | Cadangan | Path |
 | --- | --- | --- | --- |
@@ -37,7 +37,8 @@ Versi dan pilihan cadangan mengikuti Project Plan bagian D; hanya baris bertanda
 | Hosting frontend | Vercel | Netlify | FS |
 | Hosting backend | Free tier, belum dipilih (contoh di checklist B31: Render, Neon, Cloudflare Pages) | — | FS |
 | AI service | FastAPI, Python 3.10+, validasi Pydantic, Swagger di /docs | Flask | AI |
-| SLM | Ollama: kandidat Qwen, Gemma, Llama, DeepSeek; batas RAM laptop ~12 GB | Model kandidat lain yang lolos evaluasi | AI |
+| Generation (utama) | Gemini API (Google); kuota gratis terbatas | Ollama SLM | AI |
+| SLM cadangan | Ollama: Qwen3 4B (utama), Llama 3.2 3B, Gemma 2 2B; batas RAM laptop ~12 GB | Model kandidat lain yang lolos evaluasi | AI |
 | Vector database | ChromaDB (embedding dokumen SOP) | PostgreSQL | AI |
 | Data science | Python di Google Colab atau lokal; Streamlit untuk dasbor | Google Data Studio / halaman dashboard khusus | DS |
 | Pengujian API | Postman v12 | Katalon Studio v11.7.0 | Semua |
@@ -93,11 +94,11 @@ Setiap aksi yang mengubah stok berjalan sebagai satu transaksi database: ledger 
 3. Owner mengunci sesi: angka sesi tidak bisa diubah lagi. Koreksi stok sesudahnya hanya lewat movement bertipe `koreksi` dengan alasan, dan hanya owner yang boleh melakukannya.
 4. Akurasi dihitung `1 − (Σ|selisih| / Σstok sistem)`; target ≥ 95%.
 
-**Chatbot asisten owner:** pertanyaan masuk lewat backend, AI service mengklasifikasi intent, lalu merutekan ke data stok/omzet, RAG SOP, atau penerusan keluhan, seperti diagram berikut.
+**Chatbot asisten owner:** pertanyaan masuk lewat backend, AI service mengklasifikasi intent, lalu merutekan ke data stok/omzet, RAG SOP, atau pencatatan keluhan, seperti diagram berikut.
 
 ![Routing chatbot: 4 intent](img/routing-chatbot.png)
 
-Hanya cabang tanya_sop yang bergantung pada Ollama; cek stok dan cek omzet tetap menjawab dari database walau SLM mati, sehingga indikator owner (< 5 detik) tidak terganggu fallback.
+Hanya cabang tanya_sop yang bergantung pada generation (Gemini, cadangan Ollama); cek stok dan cek omzet tetap menjawab dari database walau keduanya gagal, sehingga indikator owner (< 5 detik) tidak terganggu fallback.
 
 ## Skema database (draft)
 
@@ -191,12 +192,22 @@ Draft ini titik awal H-01: Fawwaz dan Ulya memfinalkan path, payload, dan kode e
 
 | Method | Path | Request | Response | Tugas PRD |
 | --- | --- | --- | --- | --- |
-| GET | /health | — | status service dan SLM | AI-08 |
+| GET | /health | — | status service, Gemini API, dan SLM | AI-08 |
 | POST | /predict-intent | `{text}` | `{intent, confidence}` | AI-05 |
 | POST | /chat | `{text, user_role}` | `{intent, confidence, answer, source, fallback}` | AI-06, AI-07 |
 | POST | /analyze-sentiment | `{text}` | `{label, confidence}` | AI-10 |
 
-Label intent sementara: `cek_stok_potongan` (dari skenario uji Project Plan), `cek_omzet`, `tanya_sop`, `keluhan`; pertanyaan di luar topik ditangkap guardrail sebagai `source: out_of_scope`. Nama final ditetapkan di AI-01.
+**Label intent final (AI-01, review H-04 24 Nov):** `cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`. Nama `cek_stok_potongan` dipertahankan karena tertulis di skenario uji Project Plan bagian F, tetapi **cakupannya semua produk aktif** (potongan ayam, paket, nasi, perkedel, minuman, es krim, `lainnya`) di lokasi yang sah untuk kategorinya: `potongan_ayam` di freezer/etalase, kategori lain di gudang, paket dari `v_paket_availability`.
+
+| Kasus | `intent` | `source` | Jawaban |
+| --- | --- | --- | --- |
+| Ditolak guardrail (topik di luar toko, sapaan, gaji, opname, kerugian/void, prediksi stok, jam sibuk) | `out_of_scope` | `out_of_scope` | Penolakan sopan; dihitung untuk uji AI-09 |
+| Produk tidak terdaftar di `products` (mis. "stok minyak goreng") | `cek_stok_potongan` | `database` | "Produk itu belum terdaftar di sistem"; tidak dihitung untuk AI-09 |
+| Kombinasi produk–lokasi tidak mungkin (mis. "ayam di gudang") | `cek_stok_potongan` | `database` | Sebutkan lokasi yang benar beserta stoknya, bukan "0" |
+| Periode omzet selain per tanggal (mis. "omzet minggu ini") | `cek_omzet` | `database` | "Omzet baru bisa dicek per tanggal"; tidak dihitung untuk AI-09 |
+| Keluhan | `keluhan` | `keluhan` | Konfirmasi bahwa keluhan dicatat; owner melihatnya lewat `GET /chat-logs?source=keluhan` |
+
+`out_of_scope` bukan kelas training classifier, tetapi boleh tersimpan di `chat_logs.intent` saat guardrail menolak pesan. Chatbot hanya dipakai owner, jadi keluhan dicatat, bukan diteruskan. Generation memakai Gemini API dengan Ollama sebagai cadangan (D4).
 
 **Format respons backend**
 
@@ -252,7 +263,7 @@ Label intent sementara: `cek_stok_potongan` (dari skenario uji Project Plan), `c
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong; backend meneruskannya sebagai VALIDATION_ERROR |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi; frontend menampilkan pesan jelas |
 
-SLM timeout tidak menjadi error: AI service tetap membalas 200 dengan `fallback: true` dan jawaban cadangan (Project Plan bagian F). Target waktu: /predict-intent < 2 detik (Project Plan F), jawaban stok/omzet lewat chatbot < 5 detik (indikator interview). Batas timeout SLM ditentukan AI setelah mengukur model terpilih.
+Kegagalan generation tidak menjadi error. Gemini gagal (error, timeout, kuota habis) → AI service mencoba Ollama, dan `fallback` tetap `false` karena jawaban masih berasal dari dokumen. Ollama juga gagal → 200 dengan `fallback: true` dan jawaban cadangan (Project Plan revisi bagian F). Target waktu: /predict-intent < 2 detik (Project Plan F), jawaban stok/omzet lewat chatbot < 5 detik (indikator interview). Batas timeout Gemini dan Ollama ditentukan AI setelah mengukur model terpilih.
 
 ## Alur data Data Science
 
@@ -277,7 +288,7 @@ Data mentah dari Mas Fawad tidak di-commit ke repo; yang masuk repo hanya data y
 
 ## Deployment, keamanan, dan penanganan error
 
-Semua komponen kecuali generation SLM harus online di layanan gratis paling lambat 10 Des (H-12); kalau SLM tidak terjangkau, chatbot tetap menjawab lewat fallback.
+Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lambat 10 Des (H-12). Gemini API dipanggil dari AI service yang online; kalau Gemini dan Ollama sama-sama gagal, chatbot tetap menjawab lewat fallback.
 
 | Komponen | Tempat | Catatan |
 | --- | --- | --- |
@@ -285,7 +296,8 @@ Semua komponen kecuali generation SLM harus online di layanan gratis paling lamb
 | Backend Express | Free tier, dipilih FS (checklist B31) | Satu-satunya yang memegang service key Supabase |
 | Database + Auth | Supabase free tier | RLS aktif di semua tabel |
 | AI service FastAPI + ChromaDB | Free tier online (keputusan D4) | Cek dulu apakah RAM free tier cukup untuk model intent dan embedding |
-| Ollama SLM | Laptop tim lewat tunnel | Best effort; mati atau timeout → fallback |
+| Gemini API | Layanan Google, API key di AI service | Engine utama generation; kuota gratis terbatas |
+| Ollama SLM | Laptop tim lewat tunnel | Cadangan best effort saat Gemini gagal; ikut gagal → fallback |
 | Dasbor Streamlit | Hosting gratis, dipilih DS | Kunci Supabase read-only |
 
 **Environment variable** (nama usulan; tiap folder punya `.env.example`, file `.env` tidak pernah di-commit):
@@ -294,7 +306,7 @@ Semua komponen kecuali generation SLM harus online di layanan gratis paling lamb
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
 | Backend | SUPABASE_URL, SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN |
-| AI service | BACKEND_URL, INTERNAL_SERVICE_TOKEN, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
+| AI service | BACKEND_URL, INTERNAL_SERVICE_TOKEN, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
 
 **Keamanan:**
@@ -302,6 +314,7 @@ Semua komponen kecuali generation SLM harus online di layanan gratis paling lamb
 - Hak akses per role dicek di backend untuk setiap endpoint (tabel kontrak API), bukan hanya disembunyikan di UI.
 - CORS backend hanya mengizinkan domain frontend.
 - Backend dan AI service saling memanggil dengan token service masing-masing; AI service tidak bisa diakses langsung dari browser.
+- API key Gemini hanya ada di `.env` AI service; tidak pernah di frontend, backend, atau repo.
 - Tidak ada secret di kode frontend; kunci Supabase di frontend tidak dipakai (keputusan D2).
 
 **Penanganan kegagalan** (Project Plan bagian E dan F, checklist B6, B24, D25):
@@ -310,7 +323,8 @@ Semua komponen kecuali generation SLM harus online di layanan gratis paling lamb
 | --- | --- | --- |
 | Input salah atau kosong | Joi di backend (400), Pydantic di AI service (422) | Pesan per kolom yang salah |
 | Stok tidak cukup | Fungsi Postgres → 409 STOCK_INSUFFICIENT | "Stok Paha Atas di etalase tidak cukup" |
-| SLM timeout atau mati | AI service → 200 dengan `fallback: true` | Jawaban cadangan, aplikasi tidak crash |
+| Gemini error, timeout, atau kuota habis | AI service → beralih ke Ollama | Jawaban tetap muncul, mungkin lebih lambat |
+| Gemini dan Ollama sama-sama gagal | AI service → 200 dengan `fallback: true` | Jawaban cadangan, aplikasi tidak crash |
 | AI service mati | Backend → 503 AI_UNAVAILABLE | Pesan bahwa asisten sedang tidak tersedia; fitur lain tetap jalan |
 | Pertanyaan di luar topik | Guardrail AI service | Penolakan sopan, hanya melayani operasional toko |
 | Jawaban tidak ada di dokumen SOP | Pipeline RAG | "Informasi belum tersedia" dan arahan ke manager |

@@ -6,9 +6,9 @@ Bagian dokumen yang relevan: `docs/system-design.md` → Keputusan arsitektur (D
 
 Aturan khusus:
 - FastAPI dengan validasi Pydantic: input tidak valid → 422; Swagger harus bisa dicoba di `/docs`.
-- 4 intent sementara: `cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`; pertanyaan di luar topik ditolak sopan (`source: out_of_scope`).
+- 4 intent final: `cek_stok_potongan` (cakupan semua produk, bukan hanya potongan ayam), `cek_omzet`, `tanya_sop`, `keluhan`; pertanyaan di luar topik ditolak sopan (`intent` dan `source`: `out_of_scope`). Kasus produk tidak terdaftar, lokasi tidak sah, dan periode omzet yang belum didukung ada di tabel bawah kontrak AI service di `docs/system-design.md`.
 - Data stok/omzet diambil lewat endpoint internal backend dengan token service, bukan akses database langsung.
-- SLM (Ollama) timeout atau mati → balas 200 dengan `fallback: true`, jangan crash.
+- Generation: Gemini API utama, Ollama cadangan (D4). Gemini gagal (error, timeout, kuota habis) → coba Ollama; keduanya gagal → balas 200 dengan `fallback: true`, jangan crash. API key Gemini hanya di `.env`.
 - Dataset diambil dari `data-science/datasets/` (dibuat DS); jangan membuat ulang dataset sendiri tanpa koordinasi DS.
 - Perbandingan minimal 2 model dengan split dan metrik yang sama, hasilnya ditulis di README bagian Model AI.
 - Endpoint baru/berubah → perbarui kontrak API di `docs/system-design.md` dan minta review FS.

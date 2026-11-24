@@ -6,7 +6,7 @@
 
 Buka bagian path kamu (Data Science, Gen AI, atau Full-Stack), kerjakan tugas yang kolom **Menunggu**-nya kosong, dan kabari tim di kolom **Ditunggu oleh** begitu tugasmu selesai.
 
-- **Sumber acuan:** Project Plan A26-CS177 dan Worksheet Capstone (sheet Monitoring Aktivitas dan Tech Stack). Kalau PRD ini bertentangan dengan dua dokumen itu, dua dokumen itu yang berlaku; laporkan ke ketua.
+- **Sumber acuan:** Project Plan A26-CS177 (revisi 19 Nov) dan Worksheet Capstone (sheet Monitoring Aktivitas dan Tech Stack). Kalau PRD ini bertentangan dengan dua dokumen itu, dua dokumen itu yang berlaku; laporkan ke ketua.
 - **Kode tugas:** DS-xx (Data Science), AI-xx (Gen AI), FS-xx (Full-Stack), H-xx (artefak serah-terima antar-tim). Kolom Menunggu dan Ditunggu oleh berisi kode-kode ini; tanda "—" artinya bisa mulai sekarang.
 - **Kolom Checklist:** nomor sel di sheet Tech Stack worksheet. Contoh: F5 = checklist DS "melakukan seluruh tahapan data wrangling", D24 = checklist Gen AI "menyepakati kontrak API", B18 = checklist FS "data tersimpan persisten". PP = sumber dari Project Plan.
 - **Wajib vs Tambahan:** mengikuti kolom Wajib/Tambahan di Project Plan bagian B. Tambahan dikerjakan setelah semua Wajib di path itu aman.
@@ -156,7 +156,7 @@ DS menyediakan data yang dipakai semua path di Minggu 1, lalu menjawab pertanyaa
 
 ## Gen AI — Ulya Sara, Meiza Zafira Angraini
 
-AI membangun chatbot asisten owner: model klasifikasi 4 intent (cek stok, cek omzet, tanya SOP, keluhan) yang mengarahkan pertanyaan ke data real-time, RAG SOP, atau owner, disajikan lewat FastAPI.
+AI membangun chatbot asisten owner: model klasifikasi 4 intent (cek stok, cek omzet, tanya SOP, keluhan) yang mengarahkan pertanyaan ke data real-time, RAG SOP, atau catatan keluhan untuk owner, disajikan lewat FastAPI.
 
 **Bisa mulai sekarang:** AI-01, AI-02, AI-03. **Paling ditunggu orang lain:** AI-01 (DS butuh definisi intent untuk membuat dataset) dan AI-05 (FS butuh endpoint untuk integrasi).
 
@@ -164,12 +164,12 @@ AI membangun chatbot asisten owner: model klasifikasi 4 intent (cek stok, cek om
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | AI-01 | Definisikan 4 intent beserta contoh, format dataset teks intent & sentimen; tulis masalah yang diselesaikan model di README | Ulya | Wajib | D3, D19 | — | H-04 → DS-05, DS-06 | 1 | Definisi intent + 5–10 contoh per intent disetujui DS |
 | AI-02 | Sepakati kontrak API dengan FS: endpoint, format request/response, kode error | Ulya + Fawwaz | Wajib | D24 | — | H-01 → FS-10, AI-05 | 1 | Dokumen kontrak API disetujui FS |
-| AI-03 | Setup environment FastAPI, ChromaDB, dan eksplorasi Ollama SLM (Qwen, Gemma, Llama, DeepSeek) | Ulya, Meiza | Wajib | D9, D18 | — | AI-05, AI-07 | 1 | Satu SLM kandidat jalan lokal dalam batas RAM ~12 GB |
+| AI-03 | Setup environment FastAPI, ChromaDB, integrasi Gemini API, dan eksplorasi Ollama SLM cadangan (Qwen3 4B, Llama 3.2 3B, Gemma 2 2B) | Ulya, Meiza | Wajib | D9, D18 | — | AI-05, AI-07 | 1 | Gemini API terpanggil dari AI service; satu SLM cadangan jalan lokal dalam batas RAM ~12 GB |
 | AI-04 | Latih dan bandingkan minimal 2 model/konfigurasi intent dengan split & metrik yang sama; preprocessing, cek keseimbangan kelas, tuning/augmentasi | Meiza | Wajib | D4, D5, D8, D12, D13, D14 | H-06 | AI-05, DS-11 | 2 | Tabel perbandingan + alasan model terpilih di README; confidence > 80% pada sampel uji tiap intent |
 | AI-05 | Endpoint FastAPI POST /predict-intent + Swagger UI di /docs | Ulya + Fawwaz | Wajib | D9, D27 | AI-02, AI-04 | H-09 → FS-10 | 2 | Bisa dicoba di Swagger; respons < 2 detik |
-| AI-06 | Routing intent: cek stok/omzet ambil data real-time dari DB, tanya SOP ke RAG, keluhan diteruskan ke owner | Ulya, Meiza | Wajib | D19 | AI-05, H-10 | FS-10 | 2–3 | "Paha atas di freezer sisa berapa?" menjawab angka yang sama dengan halaman stok |
-| AI-07 | Pipeline RAG ChromaDB + Ollama untuk dokumen SOP toko, prompt terstruktur, menyatakan jika informasi tidak ditemukan | Meiza, Ulya | Tambahan | D18, D20, D22 | AI-03, dokumen SOP (bagian terakhir) | AI-06 | 2 | Jawaban sesuai potongan dokumen; pertanyaan di luar dokumen dijawab "belum tersedia" |
-| AI-08 | Handling error & failover: input tidak valid ditolak Pydantic (HTTP 422), fallback response otomatis saat SLM timeout | Ulya + Fawwaz | Wajib | D25 | AI-05 | FS-12 | 3 | String kosong → 422; Ollama dimatikan → fallback tanpa crash |
+| AI-06 | Routing intent: cek stok/omzet ambil data real-time dari DB, tanya SOP ke RAG, keluhan dicatat di riwayat chat untuk ditinjau owner | Ulya, Meiza | Wajib | D19 | AI-05, H-10 | FS-10 | 2–3 | "Paha atas di freezer sisa berapa?" menjawab angka yang sama dengan halaman stok |
+| AI-07 | Pipeline RAG ChromaDB + Gemini API (cadangan Ollama) untuk dokumen SOP toko, prompt terstruktur, menyatakan jika informasi tidak ditemukan | Meiza, Ulya | Tambahan | D18, D20, D22 | AI-03, dokumen SOP (bagian terakhir) | AI-06 | 2 | Jawaban sesuai potongan dokumen; pertanyaan di luar dokumen dijawab "belum tersedia" |
+| AI-08 | Handling error & failover: input tidak valid ditolak Pydantic (HTTP 422); Gemini gagal → Ollama; keduanya gagal → fallback response | Ulya + Fawwaz | Wajib | D25 | AI-05 | FS-12 | 3 | String kosong → 422; Gemini dimatikan → jawaban dari Ollama; keduanya dimatikan → fallback tanpa crash |
 | AI-09 | Guardrails out-of-scope + uji 10 pertanyaan di luar topik | Meiza, Ulya | Wajib | D21 | AI-06 | DS-11 | 3–4 | 10/10 ditolak sopan; hasil uji ditabelkan di README |
 | AI-10 | Model sentiment analysis 2 kelas (positif/negatif) + endpoint /analyze-sentiment | Meiza, Ulya | Tambahan | D15, D14 | H-07 | FS-08 (dasbor owner) | 3 | F1-score di data uji tertulis di README; hasil tampil di dasbor owner |
 | AI-11 | Integrasi chatbot ke website: kirim pertanyaan, tampilkan jawaban atau pesan error | Meiza + Raditya | Wajib | D9 | AI-05, H-12 | — | 3 | Dari halaman web owner, chatbot menjawab atau menampilkan pesan error yang jelas |
@@ -207,7 +207,7 @@ Alur utama harus jalan end-to-end di URL publik paling lambat 10 Des; Minggu 4 h
 
 | Minggu | Data Science | Gen AI | Full-Stack | Target akhir minggu |
 | --- | --- | --- | --- | --- |
-| 1 · 20–26 Nov | Gathering, assessing, cleaning data stok & transaksi; data dictionary; dataset teks intent & sentimen | Setup FastAPI, ChromaDB; eksplorasi model intent & Ollama SLM | Kontrak REST API, skema Supabase, format data; mockup Figma; setup React, Vite, Tailwind, backend | Kontrak API, skema DB, mockup selesai; dataset bersih + dataset intent siap latih; repo siap |
+| 1 · 20–26 Nov | Gathering, assessing, cleaning data stok & transaksi; data dictionary; dataset teks intent & sentimen | Setup FastAPI, ChromaDB, Gemini API; eksplorasi model intent & Ollama SLM cadangan | Kontrak REST API, skema Supabase, format data; mockup Figma; setup React, Vite, Tailwind, backend | Kontrak API, skema DB, mockup selesai; dataset bersih + dataset intent siap latih; repo siap |
 | 2 · 27 Nov–3 Des | EDA jam sibuk goreng & tren potongan; latih model prediksi | Latih & bandingkan ≥ 2 model intent; pipeline RAG; endpoint FastAPI | Authentication, stok gudang 2 tahap, pengurangan stok otomatis di kasir | CRUD stok & POS jalan; EDA + evaluasi prediksi selesai; intent > 80% confidence & endpoint siap di Swagger |
 | 3 · 4–10 Des | Integrasi dasbor & hasil prediksi ke web | Error handling, failover, guardrails out-of-scope; sentiment analysis | Integrasi FE–BE dengan AI service & DS; peringatan stok; payment QR; deploy | Semua fitur utama end-to-end di URL publik; chatbot & dasbor tampil; failover jalan |
 | 4 · 11–20 Des | Semua path: uji end-to-end, uji input tidak valid, uji 10 pertanyaan OOS, validasi akurasi stock opname, bug fixing, responsivitas HP, README, user guide, Project Brief, slide, video demo 10 menit | | | Semua skenario uji lulus; dokumentasi selesai; siap demo ke Madani |
@@ -236,7 +236,7 @@ Sebuah tugas dianggap selesai hanya jika kolom "Selesai jika"-nya terpenuhi, kod
 | --- | --- | --- | --- |
 | Klasifikasi intent | Kirim teks dari 4 intent ke POST /predict-intent, mis. "Paha atas di freezer sisa berapa?" | Label tepat (cek_stok_potongan) dengan confidence > 80% | AI-04, AI-05, DS-05 |
 | AI service & integrasi | Panggil endpoint dari aplikasi; buka Swagger di /docs | Respons < 2 detik, hasil tampil di aplikasi | AI-05, FS-10 |
-| Error handling & failover | Kirim string kosong; matikan Ollama | HTTP 422; fallback response tanpa crash | AI-08, FS-12 |
+| Error handling & failover | Kirim string kosong; matikan Gemini (mis. API key salah), lalu matikan Ollama juga | HTTP 422; Gemini mati → jawaban dari Ollama; keduanya mati → fallback response tanpa crash | AI-08, FS-12 |
 | Chatbot RAG | Tanya "Bagaimana prosedur mencatat transaksi penjualan di toko?" | Jawaban sesuai dokumen; jika tidak ada, bilang belum tersedia | AI-07 |
 | Out-of-scope | 10 pertanyaan di luar topik (mis. "Siapa presiden Indonesia saat ini?") | Ditolak sopan, menyatakan hanya melayani operasional toko | AI-09 |
 | Sentiment analysis | Kirim ulasan berlabel ke /analyze-sentiment | Klasifikasi tepat, diteruskan ke dasbor owner | AI-10 |
@@ -301,7 +301,7 @@ Pertanyaan tambahan yang muncul saat rancangan database H-02 disusun — delapan
 | Keputusan | Pilihan | Diputuskan oleh | Menahan |
 | --- | --- | --- | --- |
 | Framework backend | Express (checklist FS B14) atau lainnya di atas Supabase | Fawwaz, Raditya | FS-04 |
-| Lokasi Ollama saat deploy agar bisa diakses backend dari URL publik | Laptop tim + tunnel, server free tier, atau model lebih ringan | Ulya, Meiza + Fawwaz | AI-05, FS-14 |
+| Lokasi Ollama (cadangan) saat deploy agar bisa diakses backend dari URL publik | Laptop tim + tunnel, server free tier, atau model lebih ringan | Ulya, Meiza + Fawwaz | AI-05, FS-14 |
 | Cara hasil prediksi DS masuk ke web | Tabel hasil di Supabase yang dibaca FS, atau endpoint terpisah | Abdur, Anggun + Fawwaz | DS-08, FS-11 |
 | Bentuk dasbor DS | Streamlit terpisah atau halaman di web FS | Abdur, Anggun + Raditya | DS-09 |
 | Struktur repo dan git workflow | Satu repo tim, aturan branch dan PR | Ketua | FS-04 |

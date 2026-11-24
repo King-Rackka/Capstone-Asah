@@ -159,6 +159,17 @@ Butir di bawah **sudah diterapkan strukturnya** di dokumen, tetapi isinya butuh 
 | C7 | Kasir tidak bisa void non-`salah_input` saat owner tidak di tempat (§7.2.2 langkah 3). Perlu jalur `POST /transactions/:id/void-request` + persetujuan owner dari HP? | Ketua + FS | 25 Nov |
 | R1 (reminder) | QR: simulasi (status diubah manual) atau provider sungguhan (butuh webhook + signature, dan `fn_settle_payment` jadi owner-only) | FS | sebelum FS-15 |
 
+## 5a. Keputusan dari review H-04 (24 Nov)
+
+| # | Keputusan | Status / pilihan | Pemilik | Tenggat |
+| --- | --- | --- | --- | --- |
+| I1 | Nama label stok | **Diputuskan ketua:** tetap `cek_stok_potongan` (skenario uji Project Plan bagian F), cakupan semua produk | Ketua | selesai |
+| I2 | Jawaban untuk produk tidak terdaftar, lokasi tidak sah, dan periode omzet yang belum didukung | **Diputuskan ketua:** tetap intent stok/omzet dengan `source: database`, bukan OOS; lihat tabel di bawah kontrak AI service | Ketua | selesai |
+| I3 | Isi respons `/internal/stock-summary`: stok per produk per lokasi (dari `v_stock_current`) **dan** ketersediaan paket (dari `v_paket_availability`)? Parameter filter `product`/`location`, atau AI service menyaring sendiri? | Tulis kontraknya di system design | Fawwaz (+ Ulya review) | 25 Nov |
+| I4 | Contoh intent untuk nugget menunggu O4 (lokasi nugget) | Ikut O4 | FS + Mas Fawad | 25 Nov |
+| I5 | Engine generation | **Mengikuti Project Plan revisi 19 Nov:** Gemini API utama, Ollama cadangan; D4 diperbarui | Ketua | selesai |
+| I6 | Project Plan revisi bagian A menulis chatbot mengambil stok/omzet "secara langsung dari Supabase" | Dibaca sebagai "data real-time dari database"; implementasi tetap D3 (lewat endpoint internal, AI service tanpa kredensial DB) | Ketua | selesai |
+
 ---
 
 ## 6. Catatan
