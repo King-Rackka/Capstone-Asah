@@ -94,7 +94,7 @@ Semua paket: `kategori = paket`, `unit = paket`, tanpa saldo sendiri. Paket yang
 | `kms-ftpack` | FT Pack | `minuman` | `buah` | 4.000 | true |
 | `kms-ftkaca` | FT Kaca | `minuman` | `botol` | 4.000 | true |
 
-\* **`track_stock` adalah usulan, menunggu persetujuan FS (F2).** Kolom ini belum ada di `docs/database-schema.md`. Produk dengan `track_stock = false` (minuman racikan dan saus) dibuat saat dipesan, sehingga tidak punya saldo stok fisik; tanpa kolom ini, skema saat ini akan menolak penjualan produk tersebut karena saldonya 0. Baris `jual` di ledger hanya dibuat untuk produk dengan `track_stock = true`. Perubahan skema ini harus lewat PR H-02 terpisah yang disetujui FS dan DS.
+\* **`track_stock` sudah masuk draf skema H-02 (25 Nov) dan menunggu review DS.** Produk dengan `track_stock = false` (minuman racikan dan saus) dibuat saat dipesan, sehingga tidak punya saldo stok fisik: tidak dibuatkan baris `stock_balances`/`stock_thresholds` dan tidak menulis baris `jual` di ledger. Definisi kolomnya ada di `docs/database-schema.md` §5.2; daftar nilai per produk tetap di tabel-tabel bagian ini.
 
 ### 2E. Ambang minimum stok (`stock_thresholds`) (F1)
 
@@ -225,8 +225,8 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 
 | # | Butir | Pemilik |
 | --- | --- | --- |
-| F2 | Kolom `products.track_stock` — usulan perubahan skema H-02 | DS + FS (Fawwaz, Raditya) |
-| O4 | Lokasi dan alur goreng nugget, French fries, sosis | FS + Mas Fawad |
+| F2 | Kolom `products.track_stock` — **diputuskan FS 25 Nov**, sudah masuk draf H-02 §5.2; menunggu review DS | DS + FS (Fawwaz, Raditya) |
+| O4 | Lokasi dan alur goreng nugget, French fries, sosis — **usulan FS:** tetap `lainnya` + satu tahap `gudang`, tanpa movement `goreng` | FS + Mas Fawad |
 | — | Angka `min_stock` dan porsi komponen Mix Platter | Ketua → Mas Fawad |
 | — | Rincian 51 minuman per varian di rekap 22 Nov, dan konfirmasi bahwa nasi tidak ikut dihitung di angka 847 | DS (Anggun) |
 | Q2 | Seed di project Supabase terpisah atau impor lewat fungsi | Ketua + FS + DS |

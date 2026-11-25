@@ -155,7 +155,7 @@ Butir di bawah **sudah diterapkan strukturnya** di dokumen, tetapi isinya butuh 
 | Q2 | Strategi seed: project Supabase terpisah, atau satu database dengan filter `is_dummy` | Terpisah (aman) vs satu DB (hemat) | Ketua + FS + DS | 23 Nov |
 | Q3 / D2 | Apakah "stok tidak kembali saat void" berlaku untuk semua kasus, atau hanya bila makanan sudah disiapkan? Kalau tidak semua, butuh `stock_returned` + movement `void_kembali` | Konfirmasi ke Mas Fawad | Ketua → Mas Fawad | 23 Nov |
 | O1 | Siapa boleh mencatat goreng? Sekarang hanya staf dapur/owner; kasir kena `STOCK_INSUFFICIENT` bila staf telat mencatat. Usul: kasir juga boleh, dengan `created_by` tercatat | FS + Mas Fawad | 23 Nov |
-| O4 | Kategori nugget: `potongan_ayam` (boleh dua tahap, tapi namanya salah) atau kategori baru (perlu migrasi enum + logika dua tahap) | FS + Mas Fawad | 23 Nov |
+| O4 | Kategori nugget: `potongan_ayam` (boleh dua tahap, tapi namanya salah) atau kategori baru (perlu migrasi enum + logika dua tahap) | **Usulan FS (25 Nov):** tetap `kategori = 'lainnya'` + satu tahap `gudang` + `track_stock = true`; penggorengan tidak dicatat (seperti memasak nasi). Kategori baru dengan dua tahap hanya jika owner memang menyimpan lauk matang di etalase — perlu konfirmasi Mas Fawad | FS + Mas Fawad | 23 Nov |
 | C7 | Kasir tidak bisa void non-`salah_input` saat owner tidak di tempat (§7.2.2 langkah 3). Perlu jalur `POST /transactions/:id/void-request` + persetujuan owner dari HP? | Ketua + FS | 25 Nov |
 | R1 (reminder) | QR: simulasi (status diubah manual) atau provider sungguhan (butuh webhook + signature, dan `fn_settle_payment` jadi owner-only) | FS | sebelum FS-15 |
 

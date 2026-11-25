@@ -140,6 +140,7 @@ Menu dan bahan yang punya saldo. Harga jual ada di sini; batas minimum **tidak**
 | `unit` | `product_unit` | not null | `potong` untuk ayam, `botol`/`gelas` untuk minuman, `porsi` untuk nasi, `paket` untuk menu paket |
 | `harga` | `numeric(12,2)` | not null, check `>= 0` | harga jual satuan |
 | `is_active` | `boolean` | not null default true | produk nonaktif tidak muncul di kasir |
+| `track_stock` | `boolean` | not null default true | `false` = dijual tanpa saldo fisik (minuman racikan, saus): tidak dipotong stok dan tidak menulis baris `jual` |
 | `created_at` | `timestamptz` | not null default now() | |
 | `updated_at` | `timestamptz` | not null default now() | |
 
@@ -150,15 +151,17 @@ constraint products_paket_unit check (
 )
 ```
 
+**`track_stock = false` untuk produk tanpa saldo fisik (keputusan F2).** Minuman racikan dan saus dibuat saat dipesan, jadi tidak punya saldo: tidak dibuatkan baris `stock_balances`/`stock_thresholds`, tidak muncul di `v_stock_current`, dan tidak menulis movement `jual`. `fn_create_transaction` (§7.2) melewati produk ini saat cek ketersediaan dan pemotongan, `fn_move_stock` (§7.1) menolak movement apa pun, dan `PUT /stock/thresholds` menolak produk `track_stock = false` karena tidak punya baris `stock_thresholds`. Kemasan dan es krim tetap `track_stock = true` karena punya saldo gudang. Daftar lengkap per produk ada di `data-dictionary.md` §2.
+
 **Tidak ada kolom `paket_mode`.** Sebelumnya kolom itu membedakan paket berkomposisi tetap dari paket yang dipilih kasir. Setelah `package_rules` dihapus (§5.7), pembedaan itu tidak ada lagi: **semua paket berkomposisi tetap**. Kolom dengan satu nilai hanya menambah hal yang harus dijaga konsisten, jadi dihapus. Penanda "ini paket" cukup `kategori = 'paket'`, dan penanda "paket ini punya resep" ditegakkan `fn_create_transaction` (§7.2) yang menolak paket tanpa baris resep.
 
 Index: `products(kategori) where is_active`; unique parsial `products(lower(nama)) where is_active` — nama unik hanya di antara produk aktif, sehingga produk lama yang dinonaktifkan tidak memblokir nama yang dipakai ulang.
 
 **Lokasi diturunkan dari kategori, bukan disimpan sebagai kolom.** `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`. Satu kolom skalar tidak bisa menyatakan "ayam ada di dua lokasi", jadi menambah `storage_location` justru menciptakan sumber kebenaran kedua yang bisa bertentangan dengan trigger saldo dan cek di `fn_move_stock`. Kalau nanti sebuah menu perlu lokasi jual khusus (pasca-MVP), tambahkan `sales_location` yang **hanya** menimpa lokasi jual — bukan lokasi penyimpanan.
 
-**Nugget adalah kasus yang belum terselesaikan.** Menu itu dibekukan lalu digoreng seperti ayam, tetapi kategori `lainnya` memaksanya ke `gudang` sehingga **tidak bisa melalui mutasi `goreng`** (`from_location = 'freezer'`). Dua jalan keluar: (a) nugget dicatat sebagai `kategori = 'potongan_ayam'` meski bukan potongan ayam, atau (b) kategori baru yang punya dua tahap. Ini keputusan bisnis (siapa yang menggoreng, dan apakah nugget perlu tahap etalase), bukan keputusan skema — lihat `open-questions` O4. Sementara ini tidak ada yang dikarang: kalau nugget masuk `lainnya`, ia hanya punya satu tahap dan **tidak bisa** digoreng lewat sistem.
+**Nugget, French fries, dan sosis: usulan alur satu tahap `gudang` (usulan FS, menunggu konfirmasi Mas Fawad di `open-questions` O4).** Ketiganya tetap `kategori = 'lainnya'` dengan `track_stock = true`, jadi hanya punya lokasi `gudang`: barang masuk dicatat `masuk`, penjualan memotong `gudang`. Penggorengan **tidak** dicatat sebagai movement, sama seperti memasak nasi, karena tipe `goreng` khusus alur ayam `freezer → etalase` yang dipakai analisis jam sibuk goreng (`v_hourly_frying`). Konsekuensinya, kalau toko menyimpan lauk **sudah digoreng di etalase**, saldo `gudang` akan lebih besar dari fisik; itu butuh tahap kedua dan dibahas pasca-MVP sebagai kategori baru — jangan dipindah ke `potongan_ayam`, karena akan merusak arti lokasi dan mencampur EDA jam sibuk ayam dengan lauk.
 
-**Perubahan kategori produk ditolak bila produk sudah punya jejak.** Trigger `after update of kategori` membuat baris saldo baru tanpa memindahkan saldo lama, sehingga saldo hilang dari pandangan. Karena itu kategori hanya boleh diubah selama produk belum punya baris `stock_movements`/`transaction_items`; selain itu `PRODUCT_HAS_HISTORY`.
+**Perubahan kategori atau `track_stock` ditolak bila produk sudah punya jejak.** Trigger saldo (§9.3) berjalan pada `after update of kategori, track_stock`. Kalau produk sudah punya baris `stock_movements`/`transaction_items`, perubahan itu ditolak `PRODUCT_HAS_HISTORY` — mengubah kategori memindahkan lokasi saldo, dan mengubah `track_stock` mengharuskan baris saldo ditambah/dihapus, keduanya membingungkan opname dan riwayat kalau produk sudah bergerak. Untuk produk yang belum punya jejak: `false → true` membuat baris `stock_balances`/`stock_thresholds`, dan `true → false` menghapus baris saldo serta ambang produk itu.
 
 **Tidak ada `min_stock` di sini.** Ambang peringatan disimpan per lokasi di §5.3.1, karena "menipis" di freezer (perlu goreng lagi) dan di etalase (perlu goreng batch baru) adalah dua hal berbeda.
 
@@ -372,7 +375,7 @@ Index: `transaction_items(transaction_id)`, `transaction_items(product_id)`, `tr
 
 Tabel ini tadinya untuk paket yang komposisinya dipilih kasir. **Diputuskan dihapus** karena tidak bisa dipertahankan secara bisnis maupun teknis:
 
-- Aturan inti PRD adalah "Paket Besar = minimal 2 **potongan besar**, tidak boleh satu jenis". Skema tidak punya atribut ukuran potongan, jadi `allowed_categories = {potongan_ayam}` juga menerima Sayap dan Paha Bawah — aturannya tidak bisa ditegakkan.
+- ~~Aturan inti PRD "Paket Besar = minimal 2 **potongan besar**, tidak boleh satu jenis"~~ — **sudah diganti 25 Nov** dengan menu paket berisi tetap (lihat `data-dictionary.md` §2B). Skema tidak punya atribut ukuran potongan, jadi `allowed_categories = {potongan_ayam}` juga menerima Sayap dan Paha Bawah — aturan lama tidak bisa ditegakkan.
 - Hanya ada `min_pieces` tanpa batas atas: kasir bisa mengirim 1 Paket Besar dengan 10 potongan anak dan harga paket tetap, sehingga stok bocor tanpa tertangkap `TOTAL_MISMATCH` (total dihitung dari harga di database, bukan dari jumlah potongan anak).
 
 **Penggantinya:** semua paket memakai `paket_items` (§5.8) dengan komposisi produk spesifik. Kalau owner ingin paket "2 potongan besar bebas", ia membuat dua paket terpisah — mis. "Paket Paha+Dada" dan "Paket Sayap+Dada" — atau satu paket yang ia tentukan sendiri isinya. Itu memang cara warung menawarkan paket: komposisi diketahui pembeli, bukan dinegosiasikan di kasir.
@@ -676,7 +679,7 @@ fn_move_stock(
 
 Algoritma:
 
-1. Tolak `p_qty` null atau ≤ 0 → `VALIDATION_ERROR`.
+1. Tolak `p_qty` null atau ≤ 0 → `VALIDATION_ERROR`. **Produk `track_stock = false` dan paket juga ditolak di sini** — keduanya tidak punya baris `stock_balances`, jadi movement apa pun untuknya selalu gagal di langkah 4; lebih baik ditolak sejak awal dengan pesan jelas.
 2. Cocokkan `p_type` dengan bentuk sah di §5.4.1, **termasuk kolom sesi**: `jual` wajib `p_transaction_id`; `sisa_ke_perkedel`/`produksi_perkedel` wajib `p_closing_session_id`; `koreksi` wajib `p_reason`. Salah satu tidak terpenuhi → `VALIDATION_ERROR` **sebelum** menyentuh saldo.
 3. Cocokkan `products.kategori` dengan lokasi: `potongan_ayam` hanya `freezer`/`etalase`, kategori lain hanya `gudang`. `jual` wajib dari `fn_sales_location(kategori)` (§7.0) — ini yang menegakkan "kasir hanya memotong stok etalase".
 4. Jika `p_from` terisi: `select qty from stock_balances ... for update`. Tidak ada baris atau `qty < p_qty` → `STOCK_INSUFFICIENT` (seluruh aksi batal).
@@ -710,14 +713,14 @@ Algoritma:
 4. Ambil `harga` dari `products`; **abaikan harga kiriman frontend**. Produk nonaktif → `VALIDATION_ERROR`.
 5. **Paket:** kasir hanya mengirim `product_id` paket dan `qty`. Fungsi membaca `paket_items` — yang berisi produk spesifik — dan **mengisi sendiri** item anaknya (`is_from_paket = true`, `unit_price = 0`), sehingga komposisi tidak bisa diakali dari frontend. Paket tanpa baris `paket_items` → `VALIDATION_ERROR`. Paket yang komponennya sudah nonaktif (`is_active = false`) → `VALIDATION_ERROR` dengan nama komponennya. Semua baris anak (paket maupun bukan) memakai `unit_price = 0`; harga hanya ada di induk, sehingga `subtotal` baris anak = 0 dan `total` dihitung sekali.
 6. **Cek ketersediaan paket sebelum menyimpan apa pun:**
-   - Kumpulkan kebutuhan per produk daun: `butuh(p) = Σ over item (qty item × qty komponen p)`. Untuk item satuan, `butuh = qty`.
+   - Kumpulkan kebutuhan per produk daun **dengan `track_stock = true`** (produk `false` dilewati karena tidak punya saldo): `butuh(p) = Σ over item (qty item × qty komponen p)`. Untuk item satuan, `butuh = qty`.
    - Kunci baris saldo terkait dengan `select ... from stock_balances where (product_id, location) in (...) for update`. Penguncian dilakukan **terurut berdasarkan `product_id`** agar tidak deadlock antar transaksi bersamaan.
    - Bila ada produk dengan `qty_saldo < butuh(p)` → `STOCK_INSUFFICIENT` dan **tidak ada** yang tersimpan. Pesan menyebut produk dan sisa stoknya (mis. "Paket Besar Dada Atas tidak bisa dipesan: Dada Atas di etalase sisa 1, butuh 2"), sehingga kasir tahu komponen mana yang kurang.
    - Paket yang komponennya kurang **tidak bisa dipesan**, walaupun harga dan item induknya valid.
 7. **Hitung total dari database, lalu cocokkan dengan total di layar kasir.** Hitung `subtotal` per item dan `total` transaksi dari `products.harga`. Bila `p_total_confirm` tidak sama dengan `total` hasil hitung → `TOTAL_MISMATCH` dan transaksi **tidak** disimpan. Ini penjagaan utama terhadap salah input: jumlah yang tersimpan selalu berasal dari database, dan ketidaksesuaian dengan yang dilihat kasir menggagalkan transaksi alih-alih menyimpan angka keliru.
 8. `payment_status = 'paid'` + `paid_at = now()` bila tunai; `pending` bila `qr`. **`status = 'confirmed'` hanya bila pembayaran sudah selesai** (tunai); untuk QR `pending`, `status = 'draft'` sehingga transaksi **tidak** masuk omzet sampai `fn_settle_payment` (§7.2.5) menandainya lunas. `total_verified = true`.
 9. `insert` `transactions` (termasuk `client_ref`), lalu `transaction_items` (induk lebih dulu, anak setelahnya agar `parent_item_id` terpenuhi).
-10. Untuk tiap produk **daun** (baris satuan dan baris anak paket, bukan induk paket): panggil **`fn_move_stock`** dengan `type = 'jual'`, `p_transaction_id` = hasil insert, `p_from` = `fn_sales_location(kategori)` (§7.0). Satu baris ledger per produk, dengan `qty` = total kebutuhan produk itu dalam transaksi ini.
+10. Untuk tiap produk **daun dengan `track_stock = true`** (baris satuan dan baris anak paket, bukan induk paket): panggil **`fn_move_stock`** dengan `type = 'jual'`, `p_transaction_id` = hasil insert, `p_from` = `fn_sales_location(kategori)` (§7.0). Satu baris ledger per produk, dengan `qty` = total kebutuhan produk itu dalam transaksi ini. Produk `track_stock = false` tidak membuat baris ledger `jual`.
 11. Kembalikan transaksi, item, daftar produk yang kini di bawah ambang (`stock_thresholds`), dan `available_paket` terbaru untuk semua paket yang terdampak (dipakai kasir dan FS-13).
 
 Semua langkah dalam satu transaksi database; kegagalan di langkah mana pun membatalkan seluruhnya.
@@ -815,7 +818,7 @@ fn_paket_availability(p_paket_id uuid default null)
 returns table (paket_product_id uuid, available int)
 ```
 
-Menghitung `floor(saldo / qty_komponen)` minimum di antara semua komponen, dibaca dari `v_paket_availability` (§8). Dipakai `GET /paket-availability` untuk menonaktifkan tombol pesan di layar kasir. Nilai ini **hanya untuk tampilan**; keputusan akhir tetap di `fn_create_transaction` langkah 6, karena stok bisa berubah setelah layar dirender.
+Menghitung `floor(saldo / qty_komponen)` minimum di antara semua komponen **ber-`track_stock = true`**, dibaca dari `v_paket_availability` (§8). Komponen tanpa saldo fisik tidak membatasi ketersediaan (dianggap tak terbatas). Dipakai `GET /paket-availability` untuk menonaktifkan tombol pesan di layar kasir. Nilai ini **hanya untuk tampilan**; keputusan akhir tetap di `fn_create_transaction` langkah 6, karena stok bisa berubah setelah layar dirender.
 
 ### 7.2.5 `fn_settle_payment`
 
@@ -1064,16 +1067,19 @@ create view v_paket_availability with (security_invoker = true) as
 select b.paket_product_id,
        p.nama as paket_nama,
        -- komponen nonaktif => paket tidak tersedia, bukan diabaikan
+       -- komponen track_stock = false tidak membatasi (dianggap tak terbatas)
        case when bool_and(pp.is_active)
-            then min(floor(coalesce(sb.qty, 0)::numeric / b.qty))::int
+            then (min(floor(coalesce(sb.qty, 0)::numeric / b.qty))
+                    filter (where pp.track_stock))::int
             else 0
        end as available,
-       -- komponen penghambat: nonaktif diurutkan paling awal
+       -- komponen penghambat: nonaktif diurutkan paling awal; komponen untracked ikut bila nonaktif
        (array_agg(pp.nama
                   order by case when pp.is_active
                                 then floor(coalesce(sb.qty, 0)::numeric / b.qty)
                                 else -1 end,
-                           pp.nama))[1] as komponen_penghambat
+                           pp.nama)
+        filter (where pp.track_stock or not pp.is_active))[1] as komponen_penghambat
 from paket_items b
 join products p  on p.id = b.paket_product_id
 join products pp on pp.id = b.component_product_id
@@ -1090,7 +1096,7 @@ group by b.paket_product_id, p.nama;
 2. `where pp.is_active` **membuang** komponen nonaktif dari perhitungan — bukan menjadikan paket tidak tersedia. Kasir melihat `available: 5` lalu ditolak `VALIDATION_ERROR` saat menekan bayar, dan paket yang seluruh komponennya nonaktif hilang dari view alih-alih tampil 0. Sekarang `bool_and(pp.is_active)`.
 3. `case when ... then 'etalase' else 'gudang' end` tanpa cast diresolusi sebagai `text`, dan tidak ada operator `stock_location = text` → **`create view` gagal compile**. Sekarang lewat `fn_sales_location()` yang bertipe `stock_location`.
 
-`available` = 0 berarti paket tidak bisa dipesan. `komponen_penghambat` dipakai untuk pesan seperti "Paket Besar Dada Atas tidak bisa dipesan: Dada Atas kurang". Nama kolom ini disamakan dengan System Design dan tabel view di atas. View hanya untuk tampilan; `fn_create_transaction` tetap menghitung ulang dengan data terkunci (§7.2 langkah 6).
+`available` = 0 berarti paket tidak bisa dipesan; `available` bernilai `null` berarti semua komponennya tanpa stok fisik sehingga ketersediaannya tidak dibatasi. `komponen_penghambat` dipakai untuk pesan seperti "Paket Besar Dada Atas tidak bisa dipesan: Dada Atas kurang". Nama kolom ini disamakan dengan System Design dan tabel view di atas. View hanya untuk tampilan; `fn_create_transaction` tetap menghitung ulang dengan data terkunci (§7.2 langkah 6).
 
 ---
 
@@ -1174,11 +1180,18 @@ cross join lateral (
     end
   ) as location
 ) loc
-where p.kategori <> 'paket'
+where p.kategori <> 'paket' and p.track_stock
 on conflict (product_id, location) do nothing;
 ```
 
-Dijalankan sebagai trigger `after insert on products` (dan `after update of kategori`) plus sekali di migrasi, untuk **kedua** tabel (`stock_balances` dan `stock_thresholds` dengan `min_stock = null`). Paket dikecualikan karena memang tidak punya saldo sendiri. Dengan ini, opname selalu melihat setiap produk yang seharusnya punya saldo, termasuk yang masih nol.
+Dijalankan sebagai trigger `after insert on products` dan `after update of kategori, track_stock`, plus sekali di migrasi, untuk **kedua** tabel (`stock_balances` dan `stock_thresholds` dengan `min_stock = null`). Paket dan produk `track_stock = false` dikecualikan karena memang tidak punya saldo sendiri. Saat `track_stock` berubah `true → false`, baris saldo dan ambang produk itu **dihapus**:
+
+```sql
+delete from stock_balances   where product_id = new.id and not new.track_stock;
+delete from stock_thresholds where product_id = new.id and not new.track_stock;
+```
+
+Perubahan `kategori` atau `track_stock` pada produk yang sudah punya `stock_movements`/`transaction_items` ditolak `PRODUCT_HAS_HISTORY` (§5.2), sehingga baris saldo tidak pernah hilang diam-diam setelah produk bergerak. Dengan ini, opname selalu melihat setiap produk yang seharusnya punya saldo, termasuk yang masih nol.
 
 ### 9.4 Menghapus produk
 
@@ -1197,7 +1210,19 @@ Konsekuensi yang perlu disadari FS: dengan §9.3, setiap produk baru langsung pu
 
 `transaction_items` menyimpan `unit_price` sebagai snapshot tetapi **tidak** menyimpan nama produk. Kalau owner mengganti nama produk (diizinkan CRUD), struk lama dan laporan historis akan menampilkan nama baru — dan kalau produknya sampai dihapus, baris item kehilangan jejak nama sepenuhnya.
 
-Karena MVP ini tidak butuh cetak ulang struk bertahun lalu, **tidak perlu** kolom `product_name` tambahan; jejak tetap ada lewat FK dan `product_id` tidak mungkin dihapus selama ada `transaction_items`. Yang wajib dilakukan: laporan menampilkan nama produk saat ini, dan README menyebut bahwa nama laporan mengikuti data master, bukan snapshot. Kalau nanti butuh arsip struk, tambahkan `product_name_snapshot`.
+Karena MVP ini tidak butuh cetak ulang struk bertahun-tahun lalu, **tidak perlu** kolom `product_name` tambahan; jejak tetap ada lewat FK dan `product_id` tidak mungkin dihapus selama ada `transaction_items`. Yang wajib dilakukan: laporan menampilkan nama produk saat ini, dan README menyebut bahwa nama laporan mengikuti data master, bukan snapshot. Kalau nanti butuh arsip struk, tambahkan `product_name_snapshot`.
+
+### 9.6 Akun seed untuk impor DS-03
+
+Impor seed DS-03 butuh akun yang sudah ada di Supabase Auth + `profiles` sebelum script impor dijalankan; tanpa itu `kasir_id`, `created_by`, dan `opened_by`/`closed_by` tidak punya nilai sah. Akun yang dibutuhkan:
+
+| Email | Role `profiles` | Dipakai untuk |
+| --- | --- | --- |
+| `kasir-seed@madani.local` | `kasir` | `transactions.kasir_id`, `created_by` jual & sisa ke perkedel, `closing_sessions.opened_by`/`closed_by` |
+| `staf_dapur-seed@madani.local` | `staf_dapur` | `created_by` masuk, goreng, alokasi/produksi perkedel |
+| `owner-seed@madani.local` | `owner` | Uji internal fitur owner (opname, tutup toko, dashboard, chatbot); bukan untuk demo ke mitra |
+
+Pembuatan: lewat Supabase Admin API (`auth.admin.createUser`) agar password memakai aturan Supabase, lalu `upsert` baris `profiles` dengan `id = auth.users.id`. Script: `backend/supabase/seed/seed_users.mjs` (lihat README di folder itu). Password diambil dari environment (`SEED_PASSWORD`) dan **tidak boleh** di-commit. Akun seed hanya untuk pengujian internal tim; wajib dinonaktifkan atau dihapus sebelum demo ke mitra, jadi jangan pakai akun seed sebagai akun demo mitra.
 
 ---
 
@@ -1206,6 +1231,8 @@ Karena MVP ini tidak butuh cetak ulang struk bertahun lalu, **tidak perlu** kolo
 | Aturan (PRD / Project Plan) | Dijaga oleh |
 | --- | --- |
 | Stok tidak boleh negatif | `stock_balances.qty check (qty >= 0)` + `fn_move_stock` |
+| Minuman racikan dan saus tetap bisa dijual walau tanpa saldo | `products.track_stock = false` dilewati `fn_create_transaction` (§7.2) dan ditolak `fn_move_stock` (§7.1) |
+| Perubahan kategori/`track_stock` produk berjejak tidak boleh diam-diam | trigger §9.3 + `PRODUCT_HAS_HISTORY` (§5.2) |
 | Setiap perubahan stok tercatat dengan waktu dan user | `stock_movements.created_at`, `created_by` wajib |
 | Kasir hanya memotong stok etalase | `fn_move_stock` langkah 3 (lokasi jual per kategori) + `stock_movements_shape` |
 | Paket berkomposisi tetap dari daftar produk yang ditentukan owner | `paket_items` + item anak otomatis di `fn_create_transaction` |
@@ -1256,6 +1283,7 @@ Draft system design menyebut 12 tabel; rancangan ini menjadi **14 tabel** (`pake
 | `stock_movements.id` → `bigserial` | Ledger append-only; urutan kronologis dan indeks lebih kecil |
 | `products` + `unit`, `is_active`; `nama` unique parsial | Satuan potong/porsi/botol dan soft delete (uji CRUD) |
 | `products` + `kategori` nilai `lainnya` | Nugget dan menu baru di luar daftar PRD |
+| `products` + `track_stock` | Minuman racikan dan saus dijual tanpa saldo fisik (keputusan F2, `data-dictionary.md` §2) |
 | `opname_items` + `checked_at`, PK unik `(session_id, product_id, location)` | Mencegah baris ganda saat mengisi fisik |
 | `reviews` + `created_by`, `is_dummy` | Tidak ada identitas pelanggan, tapi pencatat perlu terlacak |
 | `fn_open_opname`, `fn_lock_opname` baru | Penyalinan saldo dan penguncian harus atomik |

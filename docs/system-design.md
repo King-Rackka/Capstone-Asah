@@ -107,7 +107,7 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 | Tabel | Kolom utama | Dipakai oleh | Catatan |
 | --- | --- | --- | --- |
 | profiles | id (= auth.users.id), nama, role | FS | role: staf_dapur, kasir, owner |
-| products | id, nama, kategori, unit, harga, is_active | Semua | kategori: potongan_ayam, paket, nasi, perkedel, minuman, es_krim, lainnya. `unit = 'paket'` menandai menu paket. Lokasi penyimpanan diturunkan dari kategori. Ambang minimum ada di `stock_thresholds` |
+| products | id, nama, kategori, unit, harga, is_active, track_stock | Semua | kategori: potongan_ayam, paket, nasi, perkedel, minuman, es_krim, lainnya. `unit = 'paket'` menandai menu paket. Lokasi penyimpanan diturunkan dari kategori. Ambang minimum ada di `stock_thresholds` |
 | stock_balances | product_id, location, qty, updated_at | FS, AI | location: freezer, etalase, gudang (semua kategori selain potongan ayam). CHECK qty >= 0. Diubah hanya oleh fungsi Postgres. Baris dibuat di muka untuk semua produk × lokasi |
 | stock_movements | id, product_id, type, from_location, to_location, qty, transaction_id, closing_session_id, is_dummy, created_by, created_at | FS, DS | type: masuk, goreng, jual, alokasi_perkedel, sisa_ke_perkedel, produksi_perkedel, koreksi. Sumber utama EDA jam sibuk goreng |
 | stock_thresholds | product_id, location, min_stock | FS | Ambang menipis per produk per lokasi; `null` = belum ditetapkan |
@@ -124,6 +124,7 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 **Aturan yang dijaga di database, bukan hanya di frontend:**
 
 - `stock_balances.qty >= 0` sebagai CHECK constraint.
+- Produk `track_stock = false` (minuman racikan, saus) tidak dipotong stok dan tidak menulis ledger `jual`; produk seperti itu tidak punya baris saldo.
 - Semua perubahan saldo lewat fungsi Postgres (`fn_move_stock`, `fn_create_transaction`, `fn_correct_stock`, `fn_close_store`) yang menulis ledger dan saldo dalam satu transaksi.
 - Hanya movement bertipe `masuk, goreng, jual, sisa_ke_perkedel, produksi_perkedel, koreksi` yang mengubah saldo; `alokasi_perkedel` hanya dicatat.
 - Paket berkomposisi tetap: komponennya dibuat fungsi dari `paket_items` (produk spesifik, varian ditentukan owner), dan transaksi ditolak bila salah satu komponen kurang.
@@ -243,9 +244,11 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
 }
 ```
 
-- Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya. Lokasi produk yang belum dipastikan (mis. nugget) **tidak ditetapkan** sampai dikonfirmasi (open-questions O4).
+- Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya. Produk `track_stock = false` (minuman racikan, saus) tidak muncul karena tidak punya baris saldo.
+- Lauk `lainnya` (nugget, French fries, sosis) memakai satu tahap `gudang`; usulan FS menunggu konfirmasi Mas Fawad (open-questions O4).
 - `is_below_min` selalu boolean. Nilainya `false` bila ambang belum ditetapkan; `min_stock: null` adalah penanda bahwa ambang belum ada.
 - `komponen_penghambat` adalah **satu nama produk** (teks) dari `v_paket_availability`, bukan array UUID. Contoh: `"Dada Atas"`.
+- `paket_availability[].available` boleh bernilai `null` bila semua komponen paket `track_stock = false`; artinya ketersediaan tidak dibatasi stok, jadi tampilkan sebagai tersedia — jangan diperlakukan sebagai 0.
 
 `GET /internal/sales-summary?date=YYYY-MM-DD`
 
