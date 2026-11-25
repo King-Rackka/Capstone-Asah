@@ -4,8 +4,9 @@ Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Proje
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
-## Persiapan (sebelum 20 Nov 2026)
+## Minggu 1 · 20–26 Nov 2026
 
+- 2026-11-25 · [H-01] Kontrak REST API FS–AI **diusulkan**: skema 4 endpoint AI + 2 endpoint internal, auth service token, pemetaan intent→source mengikuti AI-01, konvensi JSON, `AI_ERROR` 502, timeout/budget generation; I3 (`stock-summary`) diputuskan, sisa butir C1–C7 dicatat · system-design, open-questions, ai-service/.env.example, backend/.env.example
 - 2026-11-24 · [AI-01] Dokumentasi final definisi empat intent, routing, parameter, format dataset intent dan sentimen, guardrail OOS, serta metrik evaluasi · docs/intent-definition.md
 - 2026-11-24 · [AI-03] Selaraskan dengan Project Plan revisi 19 Nov: Gemini API engine utama generation, Ollama cadangan; urutan failover Gemini → Ollama → fallback response; env `GEMINI_*`; skenario uji failover diperbarui · system-design (D4), PRD, README, ai-service/AGENTS.md, ai-service/.env.example, open-questions
 - 2026-11-24 · [AI-01] Label intent final: `cek_stok_potongan` dipertahankan (skenario uji Project Plan) dengan cakupan semua produk; tabel jawaban untuk OOS, produk tidak terdaftar, lokasi tidak sah, dan periode omzet yang belum didukung; keluhan dicatat (bukan diteruskan); kontrak `/internal/stock-summary` jadi pertanyaan terbuka I3 · system-design, PRD, ai-service/AGENTS.md, README, open-questions
@@ -16,6 +17,9 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 - 2026-11-21 · [H-02] Istilah "bundle" diganti "paket" di seluruh dokumen (`paket_items`, `is_from_paket`, `v_paket_availability`, `fn_paket_availability`, `GET /paket-availability`); kolom dan enum `paket_mode` dihapus karena hanya menyisakan satu nilai · database-schema, system-design, open-questions
 - 2026-11-21 · [H-02] Pembatalan transaksi kini wajib `cancel_reason_code` + `cancel_reason` (≥5 karakter); `v_cancelled_transactions` sebagai buku kas pembatalan; `v_daily_losses` dipecah per kode alasan; penanggung kerugian diturunkan dari kode · database-schema, system-design, open-questions
 - 2026-11-21 · [H-02] Catatan perubahan sesi + versi PDF (Times New Roman, monokrom) untuk system design, rancangan database, dan catatan perubahan · docs/session-changes.md, docs/pdf/
+
+## Persiapan (sebelum 20 Nov 2026)
+
 - 2026-11-19 · [H-02] Audit akhir: `package_rules` dihapus, `fn_move_stock` diberi parameter sesi, perkedel bisa diproduksi pagi, tutup toko auto-koreksi, QR pending jadi `draft`, `loss_bearer`, endpoint user/threshold/reopen/payment · database-schema, system-design, open-questions
 - 2026-11-19 · [H-02] Audit akhir: 3 endpoint hilang ditambahkan (`POST /users`, `PUT /stock/thresholds`, `PATCH /transactions/:id/payment`), `v_bundle_availability` memfilter komponen nonaktif, `is_dummy` di semua view analitik · system-design, database-schema
 - 2026-11-19 · [H-02] Perbaikan bug pemblokir: DDL `stock_movements` di §6 belum memuat `closing_session_id` dan dua cabang constraint untuk sisa/produksi perkedel — tutup toko tidak akan bisa jalan · docs/database-schema.md
