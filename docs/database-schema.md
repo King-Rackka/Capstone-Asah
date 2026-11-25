@@ -24,7 +24,7 @@ Sumber yang dibaca: `[Asah 2026] Project Plan Template.docx` (Project Plan tim A
 | Risiko "pencatatan sementara melalui spreadsheet" | Tidak perlu tabel baru, tetapi ledger `stock_movements` harus bisa diekspor apa adanya (tanpa join wajib). |
 | Belanja ayam **50 kg setiap 2–3 hari**, sementara transaksi dihitung per potong | Satuan stok = `potong`; konversi kg → potong dilakukan di luar database. Ini konfirmasi pertanyaan terbuka PRD. |
 | Alur kerja: backend satu-satunya yang menyimpan "riwayat layanan AI secara persisten" | `chat_logs` dan `reviews` adalah tabel backend-only, tidak dibaca langsung frontend. |
-| Menu **paket** berkomposisi tetap, mis. Paket Ayam Besar = Dada Atas ×2 + Es Teh ×2 + Perkedel ×2 (atau dada + nasi + nugget); stok berkurang sesuai komposisi dan paket tidak bisa dipesan jika salah satu komponen kurang | Butuh tabel resep `paket_items` (bukan sekadar aturan pilihan), perhitungan ketersediaan turunan, dan penjagaan stok di fungsi transaksi. Lihat §5.8 dan §7.2. |
+| Menu **paket** berkomposisi tetap, mis. Paket Besar Dada Atas = Nasi ×1 + Dada Atas ×1, Mix Platter = French fries + sosis + nugget (resep lengkap di `data-dictionary.md` §2B); stok berkurang sesuai komposisi dan paket tidak bisa dipesan jika salah satu komponen kurang | Butuh tabel resep `paket_items` (bukan sekadar aturan pilihan), perhitungan ketersediaan turunan, dan penjagaan stok di fungsi transaksi. Lihat §5.8 dan §7.2. |
 
 ### 1.1.1 Catatan tentang mockup Figma
 
@@ -37,7 +37,7 @@ Karena itu rancangan ini **tidak** diturunkan dari Figma. Yang bisa dikonfirmasi
 
 | Pertanyaan | Memengaruhi |
 | --- | --- |
-| Komposisi Paket Besar | Isi `paket_items` per paket |
+| Komposisi Paket Besar | **Diputuskan 25 Nov:** mengikuti poster/brosur menu, resep di `data-dictionary.md` §2B (open-questions Q1) |
 | Batas minimum stok: per item saja atau per item **per lokasi**? | **Diputuskan:** per lokasi, tabel `stock_thresholds` (§5.3.1). Nilai angkanya masih menunggu Mas Fawad |
 | Apakah stok nasi dilacak (porsi/kg)? | **Diputuskan:** per `porsi` di `gudang` (§12) |
 | Siapa yang boleh mengoreksi angka stock opname | **Diputuskan:** hanya owner (`fn_correct_stock`) |
@@ -135,7 +135,7 @@ Menu dan bahan yang punya saldo. Harga jual ada di sini; batas minimum **tidak**
 | Kolom | Tipe | Constraint | Keterangan |
 | --- | --- | --- | --- |
 | `id` | `uuid` | PK default `gen_random_uuid()` | |
-| `nama` | `text` | not null | mis. "Paha Atas", "Paket Ayam Besar"; unik hanya di antara produk aktif |
+| `nama` | `text` | not null | mis. "Paha Atas", "Paket Besar Dada Atas"; unik hanya di antara produk aktif |
 | `kategori` | `product_category` | not null | **satu-satunya penentu lokasi penyimpanan dan penanda paket** (lihat catatan di bawah) |
 | `unit` | `product_unit` | not null | `potong` untuk ayam, `botol`/`gelas` untuk minuman, `porsi` untuk nasi, `paket` untuk menu paket |
 | `harga` | `numeric(12,2)` | not null, check `>= 0` | harga jual satuan |
@@ -249,7 +249,7 @@ constraint stock_movements_shape check (
 | Bahan dari potongan Dada Bawah | pagi/siang, setelah pemotongan | **staf dapur** lewat `POST /stock/perkedel-production` | null |
 | Sisa etalase saat tutup | malam | **kasir/owner** lewat `POST /store/close` | wajib terisi |
 
-Kalau produksi diwajibkan lewat `fn_close_store` saja, **perkedel tidak akan pernah punya stok sebelum tutup toko pertama** — dan karena perkedel adalah komponen Paket Besar, paket itu tidak bisa dijual sama sekali di hari pertama. Itu kegagalan demo, bukan kasus tepi.
+Kalau produksi diwajibkan lewat `fn_close_store` saja, **perkedel tidak akan pernah punya stok sebelum tutup toko pertama** — jadi perkedel tidak bisa dijual sama sekali di hari pertama, dan paket apa pun yang kelak memakai perkedel sebagai komponen ikut tidak bisa dipesan. Itu kegagalan demo, bukan kasus tepi.
 
 **`alokasi_perkedel` tetap tidak mengubah saldo**, karena ia mencatat bahan **mentah** yang baru akan diolah, bukan perkedel jadi. Yang menambah saldo perkedel adalah `produksi_perkedel`. Bila bahan dipisah lalu langsung diolah dalam satu langkah, staf mencatat **keduanya** di request yang sama: `alokasi_perkedel` (bahan) + `produksi_perkedel` (hasil).
 
@@ -381,13 +381,15 @@ Konsekuensinya, `paket_mode` (enum dan kolom) **ikut dihapus**: setelah tabel in
 
 ### 5.8 `paket_items`
 
-**Resep paket**: daftar komponen tetap yang harus dipenuhi satu menu paket. Satu baris = satu komponen, dan komponen **selalu menunjuk produk spesifik** — bukan kategori. Contoh untuk menu `Paket Ayam Besar`:
+**Resep paket**: daftar komponen tetap yang harus dipenuhi satu menu paket. Satu baris = satu komponen, dan komponen **selalu menunjuk produk spesifik** — bukan kategori. Contoh dari menu Madani (resep lengkap di `data-dictionary.md` §2B):
 
 | `paket_product_id` | `component_product_id` | `qty` |
 | --- | --- | --- |
-| Paket Ayam Besar | Dada Atas | 2 |
-| Paket Ayam Besar | Es Teh | 2 |
-| Paket Ayam Besar | Perkedel | 2 |
+| Paket Besar Dada Atas | Nasi | 1 |
+| Paket Besar Dada Atas | Dada Atas | 1 |
+| Mix Platter | French Fries | 1 |
+| Mix Platter | Sosis | 1 |
+| Mix Platter | Nugget | 1 |
 
 Menu satuan (hanya Nasi, hanya Dada Atas) tetap produk biasa di `products` tanpa baris `paket_items` — tidak perlu perlakuan khusus.
 
@@ -710,7 +712,7 @@ Algoritma:
 6. **Cek ketersediaan paket sebelum menyimpan apa pun:**
    - Kumpulkan kebutuhan per produk daun: `butuh(p) = Σ over item (qty item × qty komponen p)`. Untuk item satuan, `butuh = qty`.
    - Kunci baris saldo terkait dengan `select ... from stock_balances where (product_id, location) in (...) for update`. Penguncian dilakukan **terurut berdasarkan `product_id`** agar tidak deadlock antar transaksi bersamaan.
-   - Bila ada produk dengan `qty_saldo < butuh(p)` → `STOCK_INSUFFICIENT` dan **tidak ada** yang tersimpan. Pesan menyebut produk dan sisa stoknya (mis. "Paket Ayam Besar tidak bisa dipesan: Perkedel di gudang sisa 1, butuh 2"), sehingga kasir tahu komponen mana yang kurang.
+   - Bila ada produk dengan `qty_saldo < butuh(p)` → `STOCK_INSUFFICIENT` dan **tidak ada** yang tersimpan. Pesan menyebut produk dan sisa stoknya (mis. "Paket Besar Dada Atas tidak bisa dipesan: Dada Atas di etalase sisa 1, butuh 2"), sehingga kasir tahu komponen mana yang kurang.
    - Paket yang komponennya kurang **tidak bisa dipesan**, walaupun harga dan item induknya valid.
 7. **Hitung total dari database, lalu cocokkan dengan total di layar kasir.** Hitung `subtotal` per item dan `total` transaksi dari `products.harga`. Bila `p_total_confirm` tidak sama dengan `total` hasil hitung → `TOTAL_MISMATCH` dan transaksi **tidak** disimpan. Ini penjagaan utama terhadap salah input: jumlah yang tersimpan selalu berasal dari database, dan ketidaksesuaian dengan yang dilihat kasir menggagalkan transaksi alih-alih menyimpan angka keliru.
 8. `payment_status = 'paid'` + `paid_at = now()` bila tunai; `pending` bila `qr`. **`status = 'confirmed'` hanya bila pembayaran sudah selesai** (tunai); untuk QR `pending`, `status = 'draft'` sehingga transaksi **tidak** masuk omzet sampai `fn_settle_payment` (§7.2.5) menandainya lunas. `total_verified = true`.
@@ -720,7 +722,7 @@ Algoritma:
 
 Semua langkah dalam satu transaksi database; kegagalan di langkah mana pun membatalkan seluruhnya.
 
-**Contoh:** resep `Paket Ayam Besar` = Dada Atas ×2 + Es Teh ×2 + Perkedel ×2. Kasir menjual 2 paket. Yang tersimpan: 1 baris induk (qty 2) + 3 baris anak dengan `qty` 4, 4, 4. Yang dipotong: Dada Atas 4 (etalase), Es Teh 4 (gudang), Perkedel 4 (gudang). Kalau stok perkedel hanya 3, seluruh transaksi ditolak — bukan hanya komponen perkedelnya.
+**Contoh:** resep `Paket Besar Dada Atas` = Nasi ×1 + Dada Atas ×1. Kasir menjual 2 paket. Yang tersimpan: 1 baris induk (qty 2) + 2 baris anak dengan `qty` 2, 2. Yang dipotong: Nasi 2 (gudang), Dada Atas 2 (etalase). Kalau stok Dada Atas di etalase hanya 1, seluruh transaksi ditolak — bukan hanya komponen Dada Atas-nya.
 
 **Menjual satuan tetap bisa:** kalau pelanggan hanya membeli Nasi atau hanya Dada Atas, kasir memilih produk itu langsung, tidak lewat paket. Keduanya memotong saldo produk itu sendiri.
 
@@ -1088,7 +1090,7 @@ group by b.paket_product_id, p.nama;
 2. `where pp.is_active` **membuang** komponen nonaktif dari perhitungan — bukan menjadikan paket tidak tersedia. Kasir melihat `available: 5` lalu ditolak `VALIDATION_ERROR` saat menekan bayar, dan paket yang seluruh komponennya nonaktif hilang dari view alih-alih tampil 0. Sekarang `bool_and(pp.is_active)`.
 3. `case when ... then 'etalase' else 'gudang' end` tanpa cast diresolusi sebagai `text`, dan tidak ada operator `stock_location = text` → **`create view` gagal compile**. Sekarang lewat `fn_sales_location()` yang bertipe `stock_location`.
 
-`available` = 0 berarti paket tidak bisa dipesan. `komponen_penghambat` dipakai untuk pesan seperti "Paket Ayam Besar tidak bisa dipesan: Es Teh kurang". Nama kolom ini disamakan dengan System Design dan tabel view di atas. View hanya untuk tampilan; `fn_create_transaction` tetap menghitung ulang dengan data terkunci (§7.2 langkah 6).
+`available` = 0 berarti paket tidak bisa dipesan. `komponen_penghambat` dipakai untuk pesan seperti "Paket Besar Dada Atas tidak bisa dipesan: Dada Atas kurang". Nama kolom ini disamakan dengan System Design dan tabel view di atas. View hanya untuk tampilan; `fn_create_transaction` tetap menghitung ulang dengan data terkunci (§7.2 langkah 6).
 
 ---
 

@@ -70,9 +70,9 @@ Satu alur yang wajib jalan 100% di layar HP saat demo: input stok freezer → mu
 
 | Aturan | Dipakai oleh |
 | --- | --- |
-| Produk: ayam per potong (Dada Atas, Paha Atas, Paha Bawah, Sayap), Paket Besar, Nasi, Perkedel, Es Krim, Minuman | Semua |
+| Produk: ayam per potong (Dada Atas, Paha Atas, Paha Bawah, Sayap, Dada Bawah), menu paket, Nasi, Perkedel, lauk (French fries, nugget, sosis), saus, minuman racikan dan kemasan, Es Krim. Daftar dan harga lengkap di [data-dictionary.md](data-dictionary.md) §2 | Semua |
 | Dada Bawah yang kecil dipisah saat pemotongan untuk perkedel. Contoh interview: 50 ekor = 500 potong, jadi 400 potong layak jual | FS, DS |
-| Paket Besar = minimal 2 potongan besar, kombinasi (mis. Paha Atas + Dada Atas), tidak boleh satu jenis saja. Komposisi & harga pasti ? | FS, DS |
+| Menu paket berkomposisi tetap (resep `paket_items`), sesuai poster/brosur menu Madani lewat Rekap Data Madani 25 Nov; daftar lengkap di [data-dictionary.md](data-dictionary.md) §2: Paket Besar Dada Atas / Paha Atas = Nasi + 1 potongan (Rp16.500); Paket Hemat Paha Bawah / Dada Bawah = Nasi + 1 potongan (Rp14.750); Paket Sayap = Nasi + Sayap (Rp15.000); Mix Platter = French fries + sosis + nugget (Rp18.000, porsi menunggu konfirmasi Mas Fawad). Paket yang di menu punya pilihan potongan dicatat sebagai produk terpisah per pilihan. Ketentuan "minimal 2 paket" di brosur ditampilkan di layar kasir, bukan dijaga database. Diputuskan ketua 25 Nov (open-questions Q1) | FS, DS |
 | Stok ayam dua tahap (Freezer → Etalase Matang); minuman dan es krim satu tahap | FS, DS, AI |
 | Stok tidak boleh bernilai negatif di tahap mana pun | FS, DS |
 | Kasir hanya memotong stok Etalase Matang; jika etalase habis sebelum 20.00, dapur menggoreng lagi dari Freezer | FS |
@@ -281,8 +281,8 @@ Pertanyaan tambahan yang muncul saat rancangan database H-02 disusun — delapan
 
 **Untuk Mas Fawad** (dikirim lewat WhatsApp, sesuai catatan tindak lanjut use case):
 
-- [ ] Daftar menu dan harga jual lengkap, termasuk varian minuman dan es krim → DS-02, FS-06, FS-07
-- [ ] Komposisi pasti Paket Besar dan harganya (wajib Paha Atas + Dada Atas, atau bebas asal 2 potongan besar berbeda?) → FS-07, DS-03
+- [x] Daftar menu dan harga jual lengkap, termasuk varian minuman dan es krim → DS-02, FS-06, FS-07 — **terjawab 25 Nov** dari poster/brosur menu, lihat [data-dictionary.md](data-dictionary.md) §2
+- [x] Komposisi pasti Paket Besar dan harganya (wajib Paha Atas + Dada Atas, atau bebas asal 2 potongan besar berbeda?) → FS-07, DS-03 — **terjawab 25 Nov** dari poster/brosur menu: Nasi + 1 potongan besar (Dada Atas atau Paha Atas), Rp16.500; lihat tabel aturan bisnis di atas
 - [ ] Satuan belanja: 50 kg atau 50 ekor per 2–3 hari, dan berapa potong layak jual per ekor untuk tiap jenis → DS-03
 - [ ] Estimasi penjualan harian per jenis potongan dan pola hari (mis. Senin sepi) → DS-03, DS-07
 - [ ] Batas minimum stok per item untuk peringatan → FS-13

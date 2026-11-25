@@ -6,6 +6,7 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 1 · 20–26 Nov 2026
 
+- 2026-11-25 · [H-03] Q1 diputuskan: menu paket mengikuti poster/brosur menu Madani (Paket Besar Dada/Paha Atas = Nasi + 1 potongan, Paket Hemat, Paket Sayap, Mix Platter); aturan PRD "minimal 2 potongan besar" diganti; contoh paket lama (Dada Atas ×2 + Es Teh ×2 + Perkedel ×2) di skema dan system design disamakan dengan data dictionary · PRD, open-questions, database-schema, system-design, README
 - 2026-11-25 · [H-03] Data dictionary & format data antar-tim v1.2.0 (draf): master produk + resep paket, ambang stok per lokasi, format CSV transaksi dan mutasi stok, aturan impor header transaksi dan sesi tutup toko seed; usulan `track_stock` (F2) menunggu FS · data-dictionary, README
 - 2026-11-25 · [H-01] Kontrak REST API FS–AI **diusulkan**: skema 4 endpoint AI + 2 endpoint internal, auth service token, pemetaan intent→source mengikuti AI-01, konvensi JSON, `AI_ERROR` 502, timeout/budget generation; I3 (`stock-summary`) diputuskan, sisa butir C1–C7 dicatat · system-design, open-questions, ai-service/.env.example, backend/.env.example
 - 2026-11-24 · [AI-01] Dokumentasi final definisi empat intent, routing, parameter, format dataset intent dan sentimen, guardrail OOS, serta metrik evaluasi · docs/intent-definition.md

@@ -49,7 +49,7 @@ Madani Fried Chicken adalah UMKM ayam goreng di Kota Serang yang buka setiap har
 
 Dampaknya:
 
-- Kasir dan admin WhatsApp harus mengecek ke dapur sebelum bisa mengonfirmasi pesanan, terutama Paket Besar yang membutuhkan kombinasi Paha Atas dan Dada Atas.
+- Kasir dan admin WhatsApp harus mengecek ke dapur sebelum bisa mengonfirmasi pesanan, terutama Paket Besar yang membutuhkan stok Paha Atas atau Dada Atas.
 - Stok minuman dicatat dengan sistem centang yang rawan salah saat stock opname.
 - Owner baru melihat omzet dan sisa stok saat toko tutup.
 

@@ -113,7 +113,7 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 | stock_thresholds | product_id, location, min_stock | FS | Ambang menipis per produk per lokasi; `null` = belum ditetapkan |
 | transactions | id, kasir_id, channel, payment_method, payment_status, status, total, total_verified, loss_amount, is_dummy, created_at | FS, DS, AI | status: draft, confirmed, cancelled. Transaksi cancelled tidak dihitung di laporan omzet |
 | transaction_items | id, transaction_id, product_id, qty, unit_price, subtotal, parent_item_id, is_from_paket | FS, DS | Item anak lewat parent_item_id: komponen otomatis dari resep paket, `unit_price = 0` |
-| paket_items | paket_product_id, component_product_id, qty | FS, DS | Resep paket berkomposisi tetap, mis. Paket Ayam Besar = Dada Atas ×2 + Es Teh ×2 + Perkedel ×2. Komponen selalu produk spesifik; jenis paket bisa ditambah owner kapan saja |
+| paket_items | paket_product_id, component_product_id, qty | FS, DS | Resep paket berkomposisi tetap, mis. Paket Besar Dada Atas = Nasi ×1 + Dada Atas ×1 (resep lengkap di `data-dictionary.md` §2B). Komponen selalu produk spesifik; jenis paket bisa ditambah owner kapan saja |
 | closing_sessions | id, business_date, status, opened_by, opened_at, closed_by, closed_at, total_omzet, total_transaksi | FS, DS | Fitur tutup toko: setelah closed, transaksi tanggal itu ditolak. Sumber `sisa_ke_perkedel` dan `produksi_perkedel` |
 | opname_sessions | id, opened_by, status, opened_at, locked_at | FS | status: draft, locked. Setelah locked tidak bisa diubah |
 | opname_items | session_id, product_id, location, system_qty, physical_qty, diff | FS, DS | Dasar ukuran akurasi stock opname ≥ 95% |
@@ -234,9 +234,9 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
     "paket_availability": [
       {
         "paket_product_id": "<uuid>",
-        "paket_nama": "Paket Ayam Besar",
+        "paket_nama": "Paket Besar Dada Atas",
         "available": 3,
-        "komponen_penghambat": "Es Teh"
+        "komponen_penghambat": "Dada Atas"
       }
     ]
   }
@@ -245,7 +245,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
 
 - Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya. Lokasi produk yang belum dipastikan (mis. nugget) **tidak ditetapkan** sampai dikonfirmasi (open-questions O4).
 - `is_below_min` selalu boolean. Nilainya `false` bila ambang belum ditetapkan; `min_stock: null` adalah penanda bahwa ambang belum ada.
-- `komponen_penghambat` adalah **satu nama produk** (teks) dari `v_paket_availability`, bukan array UUID. Contoh: `"Es Teh"`.
+- `komponen_penghambat` adalah **satu nama produk** (teks) dari `v_paket_availability`, bukan array UUID. Contoh: `"Dada Atas"`.
 
 `GET /internal/sales-summary?date=YYYY-MM-DD`
 
@@ -352,12 +352,12 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 ```json
 {
   "client_ref": "<uuid v4, dibuat frontend saat keranjang dibuka>",
-  "total_confirm": 32000,
+  "total_confirm": 24500,
   "channel": "offline",
   "payment_method": "tunai",
   "items": [
-    { "product_id": "<uuid paket ayam besar>", "qty": 1 },
-    { "product_id": "<uuid minuman>", "qty": 2 }
+    { "product_id": "<uuid Paket Besar Dada Atas>", "qty": 1 },
+    { "product_id": "<uuid Es Teh>", "qty": 2 }
   ]
 }
 ```

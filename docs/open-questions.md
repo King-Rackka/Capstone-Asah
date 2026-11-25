@@ -151,7 +151,7 @@ Butir di bawah **sudah diterapkan strukturnya** di dokumen, tetapi isinya butuh 
 
 | # | Keputusan | Pilihan | Pemilik | Tenggat |
 | --- | --- | --- | --- | --- |
-| Q1 | Komposisi "Paket Besar" untuk demo — ada tiga versi berbeda: PRD ("2 potongan besar bebas"), jawaban Fawwaz 19 Nov (1 Dada + 2 Minuman + 1 Es Krim), dan contoh di dokumen (Dada ×2 + Es Teh ×2 + Perkedel ×2). Memblokir seed `paket_items` | Tetapkan satu komposisi final | Ketua | 23 Nov |
+| Q1 | Komposisi "Paket Besar" untuk demo — ada tiga versi berbeda: PRD ("2 potongan besar bebas"), jawaban Fawwaz 19 Nov (1 Dada + 2 Minuman + 1 Es Krim), dan contoh di dokumen (Dada ×2 + Es Teh ×2 + Perkedel ×2). Memblokir seed `paket_items` | **Diputuskan ketua, 25 Nov:** mengikuti poster/brosur menu Madani — Paket Besar Dada Atas / Paha Atas = Nasi + 1 potongan (Rp16.500), ditambah Paket Hemat, Paket Sayap, dan Mix Platter. Resep lengkap di `data-dictionary.md` §2B; PRD diperbarui | Ketua | selesai |
 | Q2 | Strategi seed: project Supabase terpisah, atau satu database dengan filter `is_dummy` | Terpisah (aman) vs satu DB (hemat) | Ketua + FS + DS | 23 Nov |
 | Q3 / D2 | Apakah "stok tidak kembali saat void" berlaku untuk semua kasus, atau hanya bila makanan sudah disiapkan? Kalau tidak semua, butuh `stock_returned` + movement `void_kembali` | Konfirmasi ke Mas Fawad | Ketua → Mas Fawad | 23 Nov |
 | O1 | Siapa boleh mencatat goreng? Sekarang hanya staf dapur/owner; kasir kena `STOCK_INSUFFICIENT` bila staf telat mencatat. Usul: kasir juga boleh, dengan `created_by` tercatat | FS + Mas Fawad | 23 Nov |
