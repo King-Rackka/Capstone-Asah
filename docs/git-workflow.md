@@ -7,11 +7,11 @@
 Repo tim (**upstream**) di akun GitHub ketua hanya menerima perubahan ke `main` lewat pull request (PR). Anggota bekerja dari **fork** pribadi; ketua, yang tidak bisa mem-fork repo miliknya sendiri, bekerja dengan **branch langsung di upstream**. Tidak ada yang push langsung ke `main`.
 
 1. **Upstream = repo tim di akun GitHub ketua.** Lima anggota lain bekerja di fork masing-masing (origin); ketua bekerja di branch di upstream.
-2. **Anggota tidak pernah push ke upstream**, termasuk branch; semua perubahan masuk lewat PR dari fork. **Ketua boleh push branch ke upstream, tetapi tidak ke `main`.** Branch `main` diproteksi dan aturannya juga berlaku untuk ketua.
+2. **Anggota tidak pernah push ke upstream**, termasuk branch; semua perubahan masuk lewat PR dari fork. **Ketua boleh push branch ke upstream, tetapi tidak ke `main`.** Branch `main` **tidak** diproteksi lewat pengaturan GitHub; larangan push langsung ke `main` dan merge tanpa review dijaga lewat kesepakatan tim (aturan 6) dan juga berlaku untuk ketua.
 3. **`main` di fork dan di laptop hanya cermin `upstream/main`.** Jangan pernah commit di `main`; semua kerja di branch.
 4. **Satu branch untuk satu kode tugas PRD** (mis. `DS-03`, `AI-04`, `FS-07`), dibuat dari `main` upstream terbaru. Usahakan di-merge paling lama 3 hari setelah dibuat.
 5. **Sinkronkan dengan upstream setiap mulai kerja** (tutorial di bagian berikut).
-6. **PR wajib lulus pengecekan otomatis dan disetujui minimal 1 reviewer**, termasuk PR ketua. Perubahan kontrak API wajib disetujui FS dan AI; perubahan skema database wajib disetujui FS dan DS.
+6. **PR wajib direview sebelum merge, dan hanya ketua yang melakukan merge.** Ketua mereview setiap PR anggota dan menekan **Approve** di GitHub sebelum merge, supaya jejak review tercatat di PR. PR ketua sendiri tetap butuh approval satu anggota lain. Perubahan kontrak API wajib disetujui FS dan AI, dan perubahan skema database wajib disetujui FS dan DS: ketua menunggu approval pemilik path itu sebelum merge. Begitu CI dipasang, PR juga wajib lulus pengecekan otomatis.
 7. **Merge memakai squash merge**, lalu branch tugas dihapus (di fork untuk anggota, di upstream untuk ketua).
 8. **Rahasia dan data mentah tidak pernah di-commit:** file `.env`, key Supabase, token service, dan data asli dari Mas Fawad.
 9. **Setiap PR menyebut kode tugasnya** di judul, supaya progres di PRD dan Notion bisa dilacak dari GitHub.
@@ -51,7 +51,7 @@ Setiap anggota selain ketua punya tiga salinan repo: upstream (repo tim), origin
 
 | Nama | Apa | Contoh alamat |
 | --- | --- | --- |
-| upstream | Repo tim di akun GitHub ketua; sumber kebenaran, `main` diproteksi | `https://github.com/rachmankirin/Capstone-Asah` |
+| upstream | Repo tim di akun GitHub ketua; sumber kebenaran, hanya ketua yang merge ke `main` | `https://github.com/rachmankirin/Capstone-Asah` |
 | origin | Fork milikmu; tempat push branch tugas | `https://github.com/<username-kamu>/Capstone-Asah` |
 | lokal | Folder hasil clone fork di laptop | `~/capstone/Capstone-Asah` |
 
@@ -331,10 +331,10 @@ Tag dibuat ketua dari `main` upstream, lewat halaman GitHub **Releases → Draft
 
 Selesaikan sebelum 19 Nov supaya semua anggota sudah memakai alur ini sejak hari pertama Minggu 1 (20 Nov).
 
-- [x] Buat repo upstream di akun GitHub ketua: `rachmankirin/Capstone-Asah` (public).
-- [ ] Undang 5 anggota sebagai collaborator dengan akses **Write**. Akses ini dibutuhkan agar approval mereka dihitung dan CODEOWNERS berlaku; aturan `main` mencegah push langsung, dan aturan tim melarang anggota push branch ke upstream.
-- [ ] Commit awal langsung di `main` upstream (satu-satunya pengecualian, sebelum `main` diproteksi): struktur folder, `.gitignore`, kerangka `README.md`, `.env.example` tiap service, `.github/pull_request_template.md`, `.github/CODEOWNERS` dengan username asli.
-- [ ] Lindungi `main` (Settings → Rules/Branches): wajib PR sebelum merge, minimal 1 approval, wajib review Code Owners, larang force push dan penghapusan branch. Pastikan pemilik repo **tidak** ada di daftar bypass (atau aktifkan opsi tidak boleh bypass) supaya aturan ini juga berlaku untuk ketua.
+- [x] Buat repo upstream di akun GitHub ketua: `rachmankirin/Capstone-Asah` (private).
+- [x] Undang 5 anggota sebagai collaborator dengan akses **Write**. Akses ini dibutuhkan agar approval mereka dihitung dan CODEOWNERS berlaku; aturan tim melarang push langsung ke `main` dan melarang anggota push branch ke upstream.
+- [ ] Commit awal langsung di `main` upstream (satu-satunya pengecualian): struktur folder, `.gitignore`, kerangka `README.md`, `.env.example` tiap service, `.github/pull_request_template.md`, `.github/CODEOWNERS` dengan username asli.
+- [x] Proteksi `main`: **tidak dipasang di Settings** (keputusan ketua, 25 Nov). Merge dijaga ketua sesuai aturan 6. Kalau nanti dipasang: Settings → Rules/Branches → wajib PR sebelum merge, minimal 1 approval, wajib review Code Owners, larang force push dan penghapusan branch, dan pemilik repo tidak boleh ada di daftar bypass.
 - [ ] Settings → General → Pull Requests: izinkan squash merge saja, aktifkan hapus branch otomatis setelah merge.
 - [ ] Buat label sesuai tabel di atas.
 - [ ] FS menghubungkan `frontend/` upstream ke Vercel. Preview untuk PR dari fork bisa tertahan sampai diotorisasi anggota tim di Vercel; cek setelan proteksi fork di proyek Vercel.
