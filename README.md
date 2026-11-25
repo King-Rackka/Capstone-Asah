@@ -176,7 +176,8 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 
 | Tabel | Isi |
 | --- | --- |
-| `products` | Menu, kategori, harga, batas minimum stok |
+| `products`, `paket_items` | Menu, kategori, unit, harga, dan resep paket |
+| `stock_thresholds` | Batas minimum stok per produk per lokasi |
 | `stock_movements` | Ledger perubahan stok per potongan, lokasi, dan waktu |
 | `transactions`, `transaction_items` | Transaksi kasir dan itemnya |
 | `opname_sessions`, `opname_items` | Sesi stock opname dan selisih fisik |
@@ -341,6 +342,7 @@ Terima kasih kepada Madani Fried Chicken yang bersedia menjadi mitra capstone in
 | [docs/PRD.md](docs/PRD.md) | Tugas per path, siapa menunggu siapa, aturan perubahan dan fitur baru |
 | [docs/system-design.md](docs/system-design.md) | Keputusan arsitektur, skema database, kontrak API |
 | [docs/database-schema.md](docs/database-schema.md) | Rancangan database terperinci (H-02): enum, tabel, constraint, fungsi stok, view |
+| [docs/data-dictionary.md](docs/data-dictionary.md) | Master produk, format CSV seed, dan aturan impor (H-03) |
 | [docs/open-questions.md](docs/open-questions.md) | Pertanyaan terbuka ke Mas Fawad, keputusan tim, dan asumsi rancangan yang perlu dikonfirmasi |
 | [docs/git-workflow.md](docs/git-workflow.md) | Fork, upstream, branch, commit, dan PR |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Satu baris per PR yang di-merge |

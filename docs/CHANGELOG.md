@@ -6,6 +6,7 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 1 · 20–26 Nov 2026
 
+- 2026-11-25 · [H-03] Data dictionary & format data antar-tim v1.2.0 (draf): master produk + resep paket, ambang stok per lokasi, format CSV transaksi dan mutasi stok, aturan impor header transaksi dan sesi tutup toko seed; usulan `track_stock` (F2) menunggu FS · data-dictionary, README
 - 2026-11-25 · [H-01] Kontrak REST API FS–AI **diusulkan**: skema 4 endpoint AI + 2 endpoint internal, auth service token, pemetaan intent→source mengikuti AI-01, konvensi JSON, `AI_ERROR` 502, timeout/budget generation; I3 (`stock-summary`) diputuskan, sisa butir C1–C7 dicatat · system-design, open-questions, ai-service/.env.example, backend/.env.example
 - 2026-11-24 · [AI-01] Dokumentasi final definisi empat intent, routing, parameter, format dataset intent dan sentimen, guardrail OOS, serta metrik evaluasi · docs/intent-definition.md
 - 2026-11-24 · [AI-03] Selaraskan dengan Project Plan revisi 19 Nov: Gemini API engine utama generation, Ollama cadangan; urutan failover Gemini → Ollama → fallback response; env `GEMINI_*`; skenario uji failover diperbarui · system-design (D4), PRD, README, ai-service/AGENTS.md, ai-service/.env.example, open-questions
