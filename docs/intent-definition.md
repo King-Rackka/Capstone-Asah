@@ -1,0 +1,641 @@
+# H-04 – Definisi Intent dan Format Dataset
+
+**Tanggal:** 24 November 2026
+**Tim:** A26-CS177
+**Revisi:** Berdasarkan Review H-04 Putaran 2 tanggal 24 November 2026
+
+## 1. Tujuan
+
+Dokumen ini bertujuan menentukan kategori intent, mekanisme routing, parameter yang perlu dikenali, serta format dataset yang digunakan dalam pengembangan model klasifikasi chatbot Madani Fried Chicken.
+
+Model klasifikasi intent digunakan untuk mengenali maksud pesan pengguna dan mengarahkan pesan ke sumber informasi atau proses yang sesuai, yaitu database, RAG (Retrieval-Augmented Generation), atau pencatatan keluhan.
+
+Chatbot pada MVP ditujukan untuk owner. Model klasifikasi memiliki empat kelas intent utama. Pesan di luar cakupan chatbot ditangani melalui mekanisme guardrail dan bukan merupakan kelas kelima pada proses training classifier.
+
+Dokumen ini menjadi acuan bagi tim Data Science dalam menyusun dataset training, validation, testing, serta dataset pengujian out-of-scope dan sentimen.
+
+## 2. Definisi Empat Intent
+
+### 2.1 Daftar Intent
+
+| No. | Label Intent        | Definisi                                                                                                                                                                                                      | Contoh Pesan                                      |
+| --- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| 1   | `cek_stok_potongan` | Pesan yang meminta informasi jumlah, ketersediaan, atau kondisi stok produk yang tersedia di lokasi penyimpanan. Cakupan meliputi seluruh produk aktif yang tercatat dalam sistem, bukan hanya potongan ayam. | Berapa stok paha atas di freezer?                 |
+| 2   | `cek_omzet`         | Pesan yang meminta informasi omzet atau hasil penjualan pada periode tertentu berdasarkan transaksi yang tercatat dan memenuhi ketentuan perhitungan omzet.                                                   | Berapa omzet penjualan hari ini?                  |
+| 3   | `tanya_sop`         | Pesan yang menanyakan prosedur, instruksi, atau tata cara operasional yang informasinya tersedia dalam dokumen SOP Madani Fried Chicken.                                                                      | Bagaimana prosedur pencatatan transaksi?          |
+| 4   | `keluhan`           | Pesan yang berisi laporan masalah, ketidaksesuaian, kendala, atau kejadian operasional yang dicatat oleh owner untuk ditinjau dan ditindaklanjuti.                                                            | Stok ayam di etalase tidak sesuai dengan catatan. |
+
+**Catatan:** Nama label `cek_stok_potongan` mengikuti Project Plan, PRD, System Design, dan skenario pengujian AI-04. Meskipun namanya mengandung kata potongan, cakupannya tetap seluruh produk aktif yang tercatat dalam database.
+
+### 2.2 Contoh Variasi Pesan per Intent
+
+Contoh ini bukan keseluruhan dataset training maupun testing.
+
+#### A. Intent `cek_stok_potongan`
+
+1. Berapa stok paha atas di freezer?
+2. Stok paha bawah di etalase ada berapa?
+3. Cek stok paha atas di freezer dong.
+4. Brp stk sayap ayam di freezer?
+5. Sisa nugget berapa?
+6. Tolong cek stok es teh di gudang.
+7. Perkedel masih ada berapa di gudang?
+8. Stok nasi sekarang berapa di gudang?
+9. Ada berapa paket ayam besar yang masih bisa dijual?
+10. Coba lihat stok minuman di gudang.
+
+#### B. Intent `cek_omzet`
+
+1. Berapa omzet penjualan hari ini?
+2. Omzet kemarin berapa?
+3. Tolong cek total penjualan tanggal 20 November.
+4. Brp omset hari ini?
+5. Berapa hasil penjualan toko hari ini?
+6. Cek pendapatan penjualan kemarin dong.
+7. Total transaksi penjualan hari ini berapa?
+8. Aku mau lihat omzet tanggal 22 November.
+9. Penjualan hari ini mencapai berapa rupiah?
+10. Berapa total omzet toko untuk hari ini?
+
+#### C. Intent `tanya_sop`
+
+1. Bagaimana prosedur pencatatan transaksi?
+2. Apa langkah-langkah membuka toko?
+3. Bagaimana cara melakukan penutupan kasir?
+4. Gimana prosedur penerimaan barang?
+5. Bagaimana cara mencatat stok masuk?
+6. Apa prosedur penyimpanan ayam di freezer?
+7. Tolong jelaskan tata cara pengecekan stok.
+8. Bagaimana prosedur membersihkan etalase?
+9. Cara melakukan pencatatan penjualan gimana?
+10. Apa saja langkah dalam proses tutup toko?
+
+#### D. Intent `keluhan`
+
+1. Stok ayam di etalase tidak sesuai dengan catatan.
+2. Stok paha atas habis, tetapi belum ada restock.
+3. Ada selisih antara jumlah stok fisik dan sistem.
+4. Penjualan hari ini sepertinya salah tercatat.
+5. Proses tutup kasir sering mengalami selisih.
+6. Ada kendala saat melakukan pencatatan transaksi.
+7. Freezer tidak berfungsi dengan baik sehingga penyimpanan ayam terganggu.
+8. Stok minuman di gudang berbeda dengan data sistem.
+9. Ada produk yang belum tercatat setelah penerimaan barang.
+10. Proses operasional hari ini mengalami kendala.
+
+### 2.3 Aturan Batas Antar-Intent
+
+- Jika pesan hanya meminta informasi atau angka stok, labelnya adalah `cek_stok_potongan`.
+- Jika pesan hanya meminta informasi omzet atau hasil penjualan, labelnya adalah `cek_omzet`.
+- Jika pesan hanya menanyakan tata cara atau prosedur yang tersedia dalam SOP, labelnya adalah `tanya_sop`.
+- Jika pesan berisi laporan masalah, ketidaksesuaian, kendala, atau kejadian operasional, labelnya adalah `keluhan`, meskipun pesan menyebut stok, omzet, atau prosedur.
+- Jika pesan mengandung dua maksud sekaligus dan salah satunya berupa laporan masalah, prioritaskan `keluhan`.
+- Jika pesan tidak berhubungan dengan fungsi chatbot Madani Fried Chicken, pesan ditangani oleh guardrail out-of-scope, bukan dipaksakan masuk ke salah satu intent.
+
+### 2.4 Tabel Kasus Batas Antar-Intent
+
+| Contoh Pesan                                             | Label               | Alasan                                                   |
+| -------------------------------------------------------- | ------------------- | -------------------------------------------------------- |
+| Stok paha atas di freezer berapa?                        | `cek_stok_potongan` | Murni meminta informasi jumlah stok.                     |
+| Paha atas udah habis?                                    | `cek_stok_potongan` | Menanyakan ketersediaan stok.                            |
+| Paha atas habis terus, nggak ada restock.                | `keluhan`           | Melaporkan masalah ketersediaan stok.                    |
+| Stok etalase beda sama catatan.                          | `keluhan`           | Melaporkan ketidaksesuaian data.                         |
+| Berapa omzet penjualan kemarin?                          | `cek_omzet`         | Murni meminta informasi omzet.                           |
+| Omzet turun terus, kayaknya ada yang salah input.        | `keluhan`           | Melaporkan dugaan masalah pencatatan penjualan.          |
+| Bagaimana prosedur tutup kasir?                          | `tanya_sop`         | Menanyakan tata cara operasional.                        |
+| Prosedur tutup kasir ribet, sering selisih.              | `keluhan`           | Mengeluhkan masalah operasional.                         |
+| Bagaimana cara mencatat stok masuk?                      | `tanya_sop`         | Menanyakan prosedur pencatatan.                          |
+| Stok masuk sudah dicatat, tetapi jumlahnya tidak sesuai. | `keluhan`           | Melaporkan ketidaksesuaian pencatatan.                   |
+| Cek stok nugget berapa?                                  | `cek_stok_potongan` | Meminta informasi stok produk tanpa menyebut lokasi.     |
+| Stok nugget tidak sesuai dengan data sistem.             | `keluhan`           | Melaporkan ketidaksesuaian stok tanpa menetapkan lokasi. |
+
+## 3. Mekanisme Routing Intent
+
+### 3.1 Tabel Routing Intent
+
+| Intent              | Sumber Informasi/Proses                              | Mekanisme                                                                                                                                   |
+| ------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cek_stok_potongan` | Database                                             | AI Service meminta data stok melalui endpoint internal backend. Data yang diterima digunakan untuk menyusun jawaban kepada owner.           |
+| `cek_omzet`         | Database                                             | AI Service meminta data omzet melalui endpoint internal backend berdasarkan periode yang didukung.                                          |
+| `tanya_sop`         | RAG (ChromaDB + Gemini API, Ollama sebagai fallback) | AI Service melakukan pencarian informasi pada dokumen SOP menggunakan mekanisme RAG, kemudian menyusun jawaban berdasarkan hasil pencarian. |
+| `keluhan`           | Pencatatan keluhan                                   | Pesan keluhan dicatat agar dapat ditinjau dan ditindaklanjuti oleh owner.                                                                   |
+
+### 3.2 Ketentuan Sumber Data dan Proses
+
+#### A. Database
+
+- Informasi stok dan omzet harus berasal dari database melalui endpoint internal backend.
+- AI Service tidak mengakses database Supabase secara langsung.
+- Jawaban stok dan omzet harus berdasarkan data yang dikembalikan backend.
+- AI Service tidak boleh membuat atau memperkirakan angka stok dan omzet apabila data tidak tersedia.
+
+#### B. RAG
+
+- Pertanyaan SOP dijawab berdasarkan dokumen SOP yang telah disiapkan.
+- ChromaDB digunakan untuk menyimpan dan mengambil informasi hasil embedding dokumen.
+- Gemini API digunakan sebagai engine utama generasi jawaban sesuai Project Plan Revisi.
+- Ollama (Local SLM) digunakan sebagai engine cadangan apabila Gemini API mengalami gangguan atau gagal memberikan respons.
+- Apabila proses generasi mengalami timeout atau kegagalan, sistem memberikan respons fallback yang sesuai.
+
+#### C. Keluhan
+
+- Keluhan merupakan pesan owner yang berisi catatan masalah operasional.
+- Pesan keluhan disimpan dalam tabel `chat_logs` dengan nilai `source = keluhan`.
+- Owner dapat melihat catatan keluhan melalui endpoint `GET /chat-logs?source=keluhan`.
+- Chatbot memberikan konfirmasi bahwa keluhan berhasil dicatat.
+- Chatbot tidak meneruskan pesan kepada owner karena pengguna chatbot pada MVP adalah owner sendiri.
+- Keluhan tidak diproses sebagai permintaan pencarian stok, omzet, atau SOP apabila maksud utamanya adalah melaporkan masalah.
+
+### 3.3 Ketentuan Nilai Source
+
+Nilai source harus mengikuti enum yang digunakan pada kontrak API dan database.
+
+| Source         | Keterangan                                                                   |
+| -------------- | ---------------------------------------------------------------------------- |
+| `database`     | Jawaban diperoleh dari data database melalui backend.                        |
+| `rag`          | Jawaban diperoleh melalui proses pencarian dokumen SOP.                      |
+| `fallback`     | Jawaban alternatif diberikan ketika proses generasi utama mengalami kendala. |
+| `out_of_scope` | Pesan ditolak karena berada di luar cakupan chatbot.                         |
+| `keluhan`      | Pesan diproses sebagai pencatatan keluhan.                                   |
+
+**Catatan:** `source` merupakan penanda asal atau proses jawaban, bukan nama intent. Karena itu, intent dan source harus disimpan sebagai dua nilai yang berbeda.
+
+### 3.4 Penanganan Out-of-Scope dan Kasus yang Tidak Didukung
+
+Pesan yang tidak berkaitan dengan fungsi chatbot atau tidak didukung oleh sistem ditangani sesuai keputusan berikut.
+
+| Kasus                                                                                                     | Intent              | Source         | Jawaban                                                    |
+| --------------------------------------------------------------------------------------------------------- | ------------------- | -------------- | ---------------------------------------------------------- |
+| Ditolak guardrail: topik di luar toko, sapaan, gaji, opname, kerugian/void, prediksi stok, dan jam sibuk. | `out_of_scope`      | `out_of_scope` | Penolakan secara sopan dan dihitung dalam pengujian AI-09. |
+| Produk tidak terdaftar, misalnya stok minyak goreng.                                                      | `cek_stok_potongan` | `database`     | "Produk itu belum terdaftar di sistem."                    |
+| Kombinasi produk dan lokasi tidak mungkin.                                                                | `cek_stok_potongan` | `database`     | Menyebutkan lokasi yang benar beserta stoknya.             |
+| Periode omzet selain per tanggal, misalnya omzet mingguan.                                                | `cek_omzet`         | `database`     | "Omzet baru bisa dicek per tanggal."                       |
+
+#### Contoh Pesan Out-of-Scope
+
+1. Bagaimana cara membuat rendang?
+2. Siapa presiden Indonesia sekarang?
+3. Berapa gaji karyawan bulan ini?
+4. Bagaimana cara membuat website?
+5. Ceritakan sejarah Indonesia.
+6. Berapa akurasi hasil opname terakhir?
+7. Halo, apa kabar?
+8. Apakah toko sedang ramai sekarang?
+9. Berapa prediksi stok ayam untuk besok?
+10. Berapa kerugian dari transaksi void?
+
+**Catatan penting:**
+
+- Pertanyaan stok minyak goreng bukan out-of-scope. Pertanyaan tersebut tetap masuk `cek_stok_potongan`, tetapi sistem menjelaskan bahwa produk belum terdaftar.
+- Pertanyaan omzet mingguan bukan out-of-scope. Pertanyaan tersebut tetap masuk `cek_omzet`, tetapi sistem menjelaskan bahwa omzet hanya dapat diperiksa per tanggal.
+- Pertanyaan tentang kerugian/void, prediksi stok, dan jam sibuk termasuk out-of-scope karena tidak didukung oleh fungsi chatbot.
+- Jika guardrail menolak pesan, respons `/chat` menggunakan:
+  - `intent: out_of_scope`
+  - `source: out_of_scope`
+
+Dengan demikian, `out_of_scope` bukan kelas training classifier, tetapi tetap dapat dicatat sebagai nilai intent ketika pesan ditolak oleh guardrail.
+
+## 4. Parameter per Intent
+
+Model klasifikasi intent tidak cukup hanya mengenali kategori pesan. Sistem juga perlu mengenali parameter yang diperlukan untuk mengambil data atau memberikan jawaban.
+
+### 4.1 Parameter `cek_stok_potongan`
+
+| Parameter | Keterangan                                | Nilai yang Didukung                                                                                              | Jika Tidak Disebut                                    |
+| --------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `produk`  | Nama produk yang ingin diperiksa stoknya. | Produk aktif pada database, termasuk potongan ayam, paket, nasi, perkedel, minuman, es krim, dan produk lainnya. | Menampilkan semua produk dalam cakupan yang tersedia. |
+| `lokasi`  | Tempat penyimpanan produk.                | Freezer, etalase, gudang sesuai kategori produk.                                                                 | Menampilkan stok dari seluruh lokasi yang tersedia.   |
+
+**Ketentuan:**
+
+- Daftar produk harus mengikuti data produk aktif pada database.
+- Potongan ayam hanya tersedia di lokasi freezer dan etalase.
+- Produk selain kategori potongan ayam hanya tersedia di gudang.
+- Apabila kombinasi produk dan lokasi tidak mungkin, chatbot harus menyebutkan lokasi yang benar beserta stoknya, bukan menjawab stok bernilai 0.
+- Daftar produk tidak boleh hanya ditentukan secara permanen (hardcode) pada model karena produk dapat berubah atau bertambah.
+- Sinonim seperti "paha atas", "pahas", dan singkatan lain dapat digunakan selama dipetakan ke produk yang sesuai.
+- Informasi paket yang masih bisa dijual dapat menggunakan data dari `v_paket_availability`.
+- Lokasi nugget mengikuti keputusan tim Full Stack. Sebelum keputusan tersebut ditetapkan, contoh pertanyaan nugget sebaiknya tidak menyebutkan lokasi.
+
+### 4.2 Parameter `cek_omzet`
+
+| Parameter | Keterangan                         | Nilai yang Didukung                      | Jika Tidak Disebut      |
+| --------- | ---------------------------------- | ---------------------------------------- | ----------------------- |
+| `periode` | Periode waktu untuk melihat omzet. | `hari_ini`, `kemarin`, tanggal tertentu. | Menggunakan `hari_ini`. |
+
+**Ketentuan:**
+
+- Perhitungan omzet mengikuti data `v_daily_sales` pada database.
+- Hanya transaksi dengan status `confirmed` yang dihitung.
+- Transaksi berstatus `draft` dan `cancelled` tidak dihitung.
+- Data dengan `is_dummy = true` tidak boleh dimasukkan.
+- Periode mingguan dan bulanan belum termasuk cakupan MVP karena endpoint saat ini hanya mendukung pencarian berdasarkan tanggal.
+- Jika owner menanyakan jumlah transaksi penjualan hari ini, jawaban harus mencakup `jumlah_transaksi` dan `total_omzet`.
+- Pengembangan periode mingguan dan bulanan memerlukan kesepakatan lebih lanjut dengan tim Full Stack.
+
+### 4.3 Parameter `tanya_sop`
+
+| Parameter | Keterangan                           | Nilai yang Didukung                    | Jika Tidak Disebut                                                 |
+| --------- | ------------------------------------ | -------------------------------------- | ------------------------------------------------------------------ |
+| `topik`   | Topik prosedur yang ingin diketahui. | Topik yang tersedia dalam dokumen SOP. | Sistem melakukan pencarian berdasarkan keseluruhan pesan pengguna. |
+
+**Ketentuan:**
+
+- Informasi yang diberikan harus berasal dari dokumen SOP yang tersedia.
+- Sistem tidak boleh mengarang prosedur yang tidak ditemukan pada dokumen.
+- Apabila informasi tidak ditemukan, chatbot memberikan informasi bahwa prosedur tersebut belum tersedia atau meminta pengguna memperjelas pertanyaan.
+
+### 4.4 Parameter `keluhan`
+
+| Parameter     | Keterangan                                      | Nilai yang Didukung                | Jika Tidak Disebut                                 |
+| ------------- | ----------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
+| `isi_keluhan` | Isi masalah atau kendala yang dilaporkan owner. | Teks pesan yang disampaikan owner. | Menggunakan keseluruhan pesan sebagai isi keluhan. |
+
+**Ketentuan:**
+
+- Pesan keluhan disimpan sebagai catatan untuk ditinjau.
+- Pesan yang mengandung masalah operasional diprioritaskan sebagai keluhan.
+- Sistem tidak boleh mengubah isi keluhan sehingga makna laporan berubah.
+
+### 4.5 Mekanisme Ekstraksi Parameter
+
+Untuk MVP, ekstraksi parameter dapat dilakukan menggunakan pendekatan rule-based, seperti kamus sinonim, pencocokan kata kunci, dan regex untuk tanggal.
+
+| Pesan                             | Intent              | Parameter yang Dikenali            |
+| --------------------------------- | ------------------- | ---------------------------------- |
+| Berapa stok paha atas di freezer? | `cek_stok_potongan` | produk: paha atas; lokasi: freezer |
+| Cek stok nugget berapa?           | `cek_stok_potongan` | produk: nugget                     |
+| Berapa omzet kemarin?             | `cek_omzet`         | periode: kemarin                   |
+| Cek omzet tanggal 22 November     | `cek_omzet`         | periode: tanggal 22 November       |
+| Bagaimana prosedur tutup kasir?   | `tanya_sop`         | topik: tutup kasir                 |
+| Stok etalase tidak sesuai catatan | `keluhan`           | isi_keluhan: keseluruhan pesan     |
+
+Contoh kombinasi produk dan lokasi yang tidak sesuai skema database tetap boleh dimasukkan ke dataset untuk menguji ekstraksi parameter, tetapi harus diberi penanda bahwa kombinasi tersebut tidak valid.
+
+Apabila hasil kesepakatan dengan tim Full Stack menetapkan bahwa ekstraksi parameter dilakukan oleh AI Service, respons `/predict-intent` dapat ditambahkan dengan field `entities`. Struktur final field tersebut harus disepakati bersama Fawwaz agar sesuai dengan kontrak API.
+
+## 5. Format dan Ketentuan Dataset Intent
+
+### 5.1 Struktur Dataset
+
+| Kolom      | Tipe Data | Keterangan                                                                                                                      |
+| ---------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | String    | Identitas unik setiap data.                                                                                                     |
+| `group_id` | String    | Identitas kelompok kalimat yang memiliki pola atau maksud sama. Digunakan untuk mencegah kebocoran data saat pembagian dataset. |
+| `text`     | String    | Pesan pengguna yang akan diklasifikasikan.                                                                                      |
+| `intent`   | String    | Label intent sesuai kategori yang telah ditetapkan.                                                                             |
+| `source`   | String    | Sumber data, yaitu `manual`, `llm`, atau `chat_log`.                                                                            |
+
+**Contoh:**
+
+| id     | group_id | text                                      | intent              | source |
+| ------ | -------- | ----------------------------------------- | ------------------- | ------ |
+| INT001 | GRP001   | Berapa stok paha atas di freezer?         | `cek_stok_potongan` | manual |
+| INT002 | GRP001   | Stok paha atas freezer ada berapa?        | `cek_stok_potongan` | manual |
+| INT003 | GRP002   | Berapa omzet penjualan hari ini?          | `cek_omzet`         | manual |
+| INT004 | GRP003   | Bagaimana prosedur tutup kasir?           | `tanya_sop`         | manual |
+| INT005 | GRP004   | Stok etalase tidak sesuai dengan catatan. | `keluhan`           | manual |
+
+### 5.2 Jumlah Dataset
+
+Target operasional yang disarankan adalah 200 data per kelas setelah proses deduplication.
+
+**Ketentuan jumlah data:**
+
+- Minimal 100 data training per intent.
+- Minimal 30 data validation per intent.
+- Minimal 30 data testing per intent.
+- Distribusi jumlah data antar-kelas dijaga agar tidak terlalu timpang. Kelas terbesar tidak lebih dari 1,5 kali kelas terkecil.
+
+| Dataset    | Persentase | Jumlah per Intent (Target 200) | Fungsi                                                   |
+| ---------- | ---------: | -----------------------------: | -------------------------------------------------------- |
+| Training   |        70% |                            140 | Melatih model klasifikasi intent.                        |
+| Validation |        15% |                             30 | Menentukan parameter model dan threshold guardrail.      |
+| Testing    |        15% |                             30 | Mengukur performa model setelah proses training selesai. |
+
+Target 200 data per kelas dihitung setelah proses deduplication selesai, bukan sebelum deduplication.
+
+### 5.3 Pembagian Dataset
+
+Dataset dibagi menjadi tiga bagian dengan rasio 70/15/15 untuk training, validation, dan testing. Pembagian dilakukan berdasarkan `group_id`, bukan berdasarkan baris data secara acak.
+
+Dengan cara ini, kalimat yang merupakan parafrase atau turunan dari pola yang sama tidak tersebar ke training, validation, dan testing sekaligus.
+
+### 5.4 Variasi Bahasa
+
+Dataset harus mencakup variasi bahasa yang umum digunakan owner dalam komunikasi sehari-hari.
+
+| Bentuk             | Contoh                                                 |
+| ------------------ | ------------------------------------------------------ |
+| Formal             | Berapa jumlah stok paha atas di freezer?               |
+| Informal           | Paha atas di freezer ada berapa?                       |
+| Singkatan          | Brp stk paha atas di freezer?                          |
+| Tanpa tanda baca   | cek stok paha atas freezer                             |
+| Typo               | brp stok paha ats di frezer                            |
+| Huruf kapital      | CEK STOK PAHA ATAS DI FREEZER                          |
+| Percakapan         | Tolong lihat stok paha atas yang masih ada di freezer. |
+| Bahasa Sunda       | Stok paha luhur di freezer masih aya sabaraha?         |
+| Bahasa Jawa Serang | Stok paha atas nang freezer isih pira?                 |
+
+Variasi wajib meliputi bahasa formal dan informal, singkatan, typo, tanpa tanda baca, huruf kapital acak, serta campuran bahasa Indonesia dan bahasa daerah, khususnya Sunda dan Jawa Serang.
+
+**Ketentuan variasi dan deduplication:**
+
+- Variasi harus memiliki perbedaan pada kata-kata yang digunakan, seperti pilihan kata, sinonim, singkatan, typo, atau urutan kata.
+- Perbedaan huruf kapital dan tanda baca saja tidak dihitung sebagai data baru.
+- Kalimat seperti "CEK STOK PAHA ATAS DI FREEZER" dan "cek stok paha atas di freezer." dianggap sebagai duplikat.
+- Normalisasi lowercase dapat diterapkan saat preprocessing untuk membantu model mengenali variasi kapitalisasi.
+- Variasi bahasa yang benar-benar berbeda tetap dipertahankan selama memiliki maksud yang sama dan tidak menjadi duplikat secara makna.
+
+### 5.5 Sumber Data
+
+| Source     | Keterangan                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `manual`   | Kalimat dibuat secara manual berdasarkan skenario operasional Madani Fried Chicken.                          |
+| `llm`      | Kalimat dibuat dengan bantuan Large Language Model untuk memperkaya variasi bahasa.                          |
+| `chat_log` | Pesan nyata yang berasal dari penggunaan chatbot dan telah melalui proses pemeriksaan serta pelabelan ulang. |
+
+**Ketentuan:**
+
+- Data dari LLM harus diperiksa kembali sebelum digunakan.
+- Data testing harus dibuat secara manual agar evaluasi tidak hanya mengukur kemampuan model mengenali pola kalimat sintetis.
+- Data dari `chat_log` harus melalui proses anonimisasi dan pelabelan ulang.
+- Tidak boleh memasukkan informasi identitas pribadi owner, karyawan, maupun pelanggan.
+- Dua orang pelabel melakukan pemeriksaan ulang terhadap minimal 50 sampel secara acak untuk menilai konsistensi pelabelan.
+
+### 5.6 Pencegahan Data Leakage dan Deduplication
+
+- Melakukan normalisasi teks untuk pemeriksaan duplikasi, yaitu mengubah huruf menjadi lowercase, menghapus tanda baca, dan merapikan spasi.
+- Menghapus data yang benar-benar duplikat setelah normalisasi.
+- Variasi yang hanya berbeda pada huruf kapital atau tanda baca tidak dihitung sebagai data baru.
+- Variasi kata, sinonim, singkatan, typo, atau urutan kata yang berbeda tetap dapat digunakan sebagai data baru apabila maksudnya sesuai dan tidak duplikat secara makna.
+- Memberikan `group_id` yang sama pada kalimat yang merupakan parafrase atau variasi dari pola yang sama.
+- Membagi dataset berdasarkan `group_id`.
+- Sebisa mungkin, dataset testing ditulis oleh orang yang berbeda dari penulis dataset training.
+- Kalimat yang telah digunakan sebagai skenario pengujian pada PRD tidak boleh dimasukkan ke dataset training.
+
+### 5.7 Format File dan Lokasi Penyimpanan
+
+**Ketentuan format:**
+
+- Encoding: UTF-8.
+- Menggunakan header.
+- Delimiter: koma.
+- Teks yang mengandung koma harus menggunakan tanda kutip.
+- Label intent menggunakan huruf kecil dan harus sesuai dengan nama label yang ditentukan.
+- File disimpan pada direktori `data-science/datasets/`.
+
+| Nama File          | Keterangan                                                        |
+| ------------------ | ----------------------------------------------------------------- |
+| `intent_train.csv` | Dataset training intent.                                          |
+| `intent_val.csv`   | Dataset validation intent.                                        |
+| `intent_test.csv`  | Dataset testing intent.                                           |
+| `oos_val.csv`      | Dataset validation out-of-scope untuk tuning threshold guardrail. |
+| `oos_test.csv`     | Dataset testing out-of-scope untuk evaluasi akhir guardrail.      |
+
+## 6. Mekanisme Guardrail Out-of-Scope
+
+### 6.1 Tujuan
+
+Guardrail digunakan untuk mencegah chatbot memberikan jawaban terhadap pesan yang berada di luar cakupan fungsi Madani Fried Chicken.
+
+Karena classifier hanya memiliki empat kelas intent, guardrail diperlukan agar pesan di luar cakupan tidak dipaksakan masuk ke salah satu kelas tersebut.
+
+### 6.2 Mekanisme
+
+Mekanisme guardrail yang diusulkan untuk MVP merupakan kombinasi:
+
+- **Confidence threshold:** memeriksa tingkat keyakinan model terhadap hasil klasifikasi.
+- **Pemeriksaan domain:** memeriksa apakah pesan berkaitan dengan fungsi operasional yang didukung chatbot.
+- **Pemeriksaan hasil klasifikasi:** memeriksa apakah pesan memiliki maksud yang cukup jelas untuk diproses.
+
+Threshold ditentukan melalui evaluasi menggunakan validation set, bukan testing set.
+
+Untuk tuning threshold, digunakan `oos_val.csv` yang berisi sekitar 20–30 kalimat out-of-scope. Pola kalimat dan penulisnya sebaiknya berbeda dari `oos_test.csv`.
+
+Selain mengukur kemampuan guardrail menolak pesan OOS, tim juga harus mengukur pesan valid yang salah ditolak oleh guardrail menggunakan `intent_test.csv`.
+
+Target usulan false rejection untuk pesan valid adalah maksimal 5%.
+
+Jika model tidak yakin atau pesan tidak berkaitan dengan fungsi chatbot, sistem dapat menolak pesan atau meminta pengguna memperjelas maksudnya.
+
+### 6.3 Dataset Out-of-Scope
+
+Dataset out-of-scope digunakan untuk menguji kemampuan guardrail menolak pesan yang tidak didukung oleh fungsi chatbot.
+
+| Kategori                             | Contoh                                 |
+| ------------------------------------ | -------------------------------------- |
+| Pengetahuan umum                     | Siapa presiden Indonesia sekarang?     |
+| Topik umum                           | Bagaimana cara membuat website?        |
+| Informasi pribadi                    | Berapa gaji owner bulan ini?           |
+| Sapaan                               | Halo, apa kabar?                       |
+| Data operasional yang belum didukung | Berapa akurasi opname terakhir?        |
+| Kerugian/void                        | Berapa kerugian dari transaksi void?   |
+| Prediksi stok                        | Berapa prediksi stok ayam untuk besok? |
+| Jam sibuk                            | Jam berapa toko paling ramai?          |
+
+**Ketentuan:**
+
+- `oos_val.csv` berisi sekitar 20–30 kalimat untuk tuning threshold guardrail.
+- `oos_test.csv` berisi sekitar 30–50 kalimat untuk pengujian akhir.
+- Penulis dan pola kalimat pada validation dan testing sebaiknya berbeda.
+- Dataset OOS tidak digunakan untuk melatih empat kelas intent.
+- Pertanyaan stok minyak goreng tidak dimasukkan sebagai OOS karena tetap diklasifikasikan sebagai `cek_stok_potongan`.
+- Pertanyaan omzet mingguan tidak dimasukkan sebagai OOS karena tetap diklasifikasikan sebagai `cek_omzet`.
+- Target pengujian mengikuti PRD AI-09, yaitu 10 dari 10 pertanyaan OOS yang diuji harus ditolak dengan benar.
+- False rejection pada pesan valid diukur menggunakan `intent_test.csv`, dengan target usulan maksimal 5%.
+- Hasil pengujian dicatat dalam dokumentasi proyek.
+
+## 7. Format Dataset Sentimen
+
+### 7.1 Tujuan
+
+Dataset sentimen digunakan untuk mengembangkan model analisis sentimen terhadap ulasan atau catatan yang dimasukkan ke dalam sistem Madani Fried Chicken. Hasil analisis sentimen digunakan untuk mengenali apakah pesan memiliki kecenderungan positif atau negatif.
+
+### 7.2 Label Sentimen
+
+| Label     | Definisi                                                                                           | Contoh                                       |
+| --------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `positif` | Pesan yang berisi penilaian, pengalaman, atau tanggapan positif terhadap produk maupun pelayanan.  | Makanannya enak dan pelayanannya cepat.      |
+| `negatif` | Pesan yang berisi keluhan, ketidakpuasan, atau penilaian negatif terhadap produk maupun pelayanan. | Ayamnya kurang matang dan pelayanannya lama. |
+
+Label netral belum dimasukkan karena enum database saat ini hanya menyediakan positif dan negatif. Jika tim memutuskan untuk menambahkan label netral, perubahan harus disepakati dengan tim Full Stack sebelum migrasi database dibuat.
+
+### 7.3 Struktur Dataset Sentimen
+
+| Kolom    | Tipe Data | Keterangan                                        |
+| -------- | --------- | ------------------------------------------------- |
+| `id`     | String    | Identitas unik data.                              |
+| `text`   | String    | Isi ulasan atau pesan.                            |
+| `label`  | String    | Label sentimen, yaitu positif atau negatif.       |
+| `source` | String    | Sumber data, misalnya manual, llm, atau chat_log. |
+
+**Contoh:**
+
+| id     | text                                     | label   | source |
+| ------ | ---------------------------------------- | ------- | ------ |
+| SEN001 | Ayamnya enak dan masih hangat            | positif | manual |
+| SEN002 | Pelayanannya cepat dan ramah             | positif | manual |
+| SEN003 | Ayam kurang matang dan terlalu berminyak | negatif | manual |
+| SEN004 | Pesanan saya lama sekali diproses        | negatif | manual |
+
+### 7.4 Jumlah dan Pembagian Dataset Sentimen
+
+**Ketentuan jumlah dataset:**
+
+- Minimal 150 data untuk setiap label setelah deduplication.
+- Jumlah data positif dan negatif dijaga agar seimbang dengan rasio maksimal 1,5 kali.
+- Pembagian dataset menggunakan rasio 70/15/15 untuk training, validation, dan testing.
+- Data testing ditulis secara manual.
+
+| Dataset    | Persentase | Jumlah per Label (Target 150) | Fungsi                                          |
+| ---------- | ---------: | ----------------------------: | ----------------------------------------------- |
+| Training   |        70% |                           105 | Melatih model analisis sentimen.                |
+| Validation |        15% |                            23 | Memantau performa dan membantu pemilihan model. |
+| Testing    |        15% |                            22 | Mengukur performa akhir model.                  |
+
+### 7.5 Format File dan Ketentuan Sentimen
+
+File disimpan pada direktori `data-science/datasets/`.
+
+| Nama File             | Keterangan                   |
+| --------------------- | ---------------------------- |
+| `sentiment_train.csv` | Dataset training sentimen.   |
+| `sentiment_val.csv`   | Dataset validation sentimen. |
+| `sentiment_test.csv`  | Dataset testing sentimen.    |
+
+**Ketentuan:**
+
+- Kalimat harus menggambarkan gaya ulasan yang mungkin dimasukkan oleh kasir atau owner.
+- Kalimat dapat berbentuk pendek, informal, dan menggunakan bahasa sehari-hari.
+- Dataset tidak boleh menggunakan informasi identitas pribadi.
+- Data dari LLM harus diperiksa sebelum digunakan.
+- Label harus sesuai dengan enum database.
+- Kalimat yang ambigu atau tidak memiliki kecenderungan positif maupun negatif yang jelas dibuang dari dataset.
+- Jumlah kalimat ambigu yang dibuang dicatat dalam README sebagai keterbatasan dataset.
+
+## 8. Metrik Evaluasi Model
+
+### 8.1 Metrik Klasifikasi Intent
+
+| Metrik              | Fungsi                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| Accuracy            | Mengukur persentase seluruh prediksi yang benar.                                             |
+| Precision per class | Mengukur ketepatan prediksi pada setiap kelas intent.                                        |
+| Recall per class    | Mengukur kemampuan model menemukan seluruh data yang benar-benar termasuk dalam suatu kelas. |
+| Macro-F1            | Mengukur rata-rata F1-score dari seluruh kelas dengan bobot yang sama.                       |
+| Confusion Matrix    | Menampilkan jumlah prediksi benar dan kesalahan klasifikasi antar-kelas.                     |
+| Confidence          | Menunjukkan tingkat keyakinan model terhadap prediksi yang dihasilkan.                       |
+
+### 8.2 Target Evaluasi Intent
+
+- Macro-F1 minimal 0,85.
+- Recall untuk intent `keluhan` minimal 0,90.
+- Confidence di atas 80% tetap dilaporkan sesuai kriteria PRD AI-04, tetapi tidak digunakan sebagai satu-satunya ukuran ketepatan model.
+- Hasil evaluasi harus disertai confusion matrix dan precision/recall masing-masing kelas.
+
+Recall `keluhan` perlu mendapat perhatian khusus karena kesalahan mengklasifikasikan keluhan sebagai permintaan cek stok atau omzet dapat menyebabkan laporan masalah tidak tercatat dengan benar.
+
+### 8.3 Metrik Evaluasi Sentimen
+
+Evaluasi model sentimen menggunakan:
+
+- Macro-F1 untuk mengukur performa keseluruhan dengan bobot yang sama pada setiap label.
+- Recall negatif untuk mengukur kemampuan model mengenali ulasan negatif.
+- Confusion matrix untuk melihat kesalahan klasifikasi antara label positif dan negatif.
+
+### 8.4 Evaluasi Guardrail
+
+- Menguji kemampuan guardrail menolak pesan out-of-scope.
+- Target PRD AI-09 adalah 10 dari 10 pertanyaan OOS ditolak dengan benar.
+- Mengukur false rejection terhadap pesan valid menggunakan `intent_test.csv`.
+- Target usulan false rejection maksimal 5%.
+- Threshold ditentukan menggunakan validation set dan tidak boleh dioptimalkan menggunakan testing set.
+
+## 9. Risiko dan Keterbatasan
+
+### 9.1 Pertanyaan Lanjutan Kehilangan Konteks
+
+Contoh percakapan:
+
+- Owner: "Stok paha atas di freezer berapa?"
+- Owner: "Kalau yang di etalase?"
+
+Pesan kedua tidak menyebutkan kembali produk yang ingin diperiksa. Jika klasifikasi dilakukan secara terpisah untuk setiap pesan, sistem dapat mengalami kesulitan memahami konteks.
+
+**Usulan penanganan:**
+
+- AI Service dapat menyimpan intent dan parameter terakhir untuk sementara waktu.
+- Pesan lanjutan yang tidak memiliki intent jelas dapat menggunakan konteks sebelumnya.
+- Jika mekanisme tersebut belum diterapkan pada MVP, keterbatasan ini harus dicatat dalam README.
+
+### 9.2 Model Ragu di antara Dua Intent
+
+Jika confidence dua kelas teratas memiliki nilai yang berdekatan, sistem berisiko memilih intent yang salah.
+
+**Usulan penanganan:**
+
+- Sistem meminta owner memperjelas maksud pertanyaan.
+- Contoh respons: "Maksudnya ingin mengecek jumlah stok atau melaporkan masalah stok?"
+- Threshold ditentukan berdasarkan evaluasi validation set.
+
+### 9.3 Data dari Penggunaan Nyata Belum Dimanfaatkan
+
+Setelah chatbot digunakan dalam demo internal, pesan yang memiliki confidence rendah dapat dikumpulkan untuk dievaluasi.
+
+**Langkah penanganan:**
+
+- Mengambil pesan dari `chat_logs`.
+- Mengidentifikasi pesan dengan confidence rendah.
+- Memeriksa dan memberi label ulang.
+- Menambahkan data yang telah divalidasi ke dataset training dengan `source = chat_log`.
+- Melakukan training dan evaluasi ulang.
+
+Penggunaan data nyata diharapkan membantu model mengenali gaya bahasa owner yang sebenarnya.
+
+### 9.4 Keterbatasan Data Sentimen
+
+Dataset sentimen dapat memiliki keterbatasan apabila jumlah ulasan yang tersedia belum mencukupi atau terdapat kalimat yang ambigu.
+
+**Penanganan:**
+
+- Menjaga jumlah data setiap label sesuai target minimal.
+- Menghapus kalimat ambigu dari dataset.
+- Mencatat jumlah data ambigu yang dibuang di README.
+- Melakukan evaluasi Macro-F1, recall negatif, dan confusion matrix.
+
+## 10. Riwayat Revisi
+
+| Versi | Tanggal          | Perubahan Utama                                                                                                                                                                                                                          |
+| ----- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0   | 24 November 2026 | Penyusunan definisi intent, mekanisme routing, parameter, format dataset intent dan sentimen, guardrail, serta metrik evaluasi berdasarkan Project Plan A26-CS177 dan hasil review H-04 Putaran 2.                                       |
+| 1.1   | 24 November 2026 | Penyempurnaan contoh kombinasi produk dan lokasi, penegasan aturan deduplication, penambahan dataset OOS validation, spesifikasi dataset sentimen, penanganan kasus yang tidak didukung, dan penyelarasan keputusan Project Plan Revisi. |
+
+## 11. Ketentuan Integrasi dengan Backend dan AI Service
+
+- Backend Express menjadi satu-satunya komponen yang berkomunikasi langsung dengan database Supabase.
+- AI Service menggunakan endpoint internal backend untuk mengambil data stok dan omzet.
+- AI Service tidak menyimpan kredensial database Supabase.
+- Backend memanggil endpoint AI Service sesuai kontrak API.
+- Hasil klasifikasi intent harus menggunakan nama label yang konsisten dengan dokumen System Design dan database.
+- Nama label stok yang digunakan adalah `cek_stok_potongan` dengan cakupan seluruh produk aktif.
+- Nilai source harus mengikuti enum yang telah ditentukan.
+- Pesan out-of-scope dapat menghasilkan `intent: out_of_scope` dan `source: out_of_scope`.
+- Keluhan dicatat dalam `chat_logs` dengan `source = keluhan` dan dapat dilihat owner melalui `GET /chat-logs?source=keluhan`.
+- Informasi stok dan omzet harus berasal dari endpoint internal backend, bukan hasil perkiraan model.
+- Gemini API menjadi engine utama generasi jawaban, sedangkan Ollama menjadi engine cadangan sesuai Project Plan Revisi.
+- Apabila layanan generasi mengalami timeout, sistem dapat memberikan jawaban fallback sesuai mekanisme yang telah ditentukan.
+- Kegagalan mengambil data stok atau omzet dari backend tidak boleh digantikan dengan angka yang dibuat oleh model.
+- Perubahan nama label intent harus diselaraskan dengan System Design, `ai-service/AGENTS.md`, dan constraint database sebelum migrasi dibuat.
+
+## 12. Referensi dan Dokumen Terkait
+
+- System Design A26-CS177.
+- Project Plan A26-CS177 (Revisi).
+- H-02 – Rancangan Database.
+- H-03 – Data Dictionary.
+- PRD AI-01 – Definisi Intent dan Format Dataset.
+- PRD AI-04 – Evaluasi Model Klasifikasi.
+- PRD AI-09 – Guardrail Out-of-Scope.
+- H-06 – Dataset Intent.
+- H-07 – Dataset Sentimen.
