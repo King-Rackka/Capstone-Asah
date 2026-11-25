@@ -11,7 +11,10 @@ Repo tim (**upstream**) di akun GitHub ketua hanya menerima perubahan ke `main` 
 3. **`main` di fork dan di laptop hanya cermin `upstream/main`.** Jangan pernah commit di `main`; semua kerja di branch.
 4. **Satu branch untuk satu kode tugas PRD** (mis. `DS-03`, `AI-04`, `FS-07`), dibuat dari `main` upstream terbaru. Usahakan di-merge paling lama 3 hari setelah dibuat.
 5. **Sinkronkan dengan upstream setiap mulai kerja** (tutorial di bagian berikut).
-6. **PR wajib direview sebelum merge, dan hanya ketua yang melakukan merge.** Ketua mereview setiap PR anggota dan menekan **Approve** di GitHub sebelum merge, supaya jejak review tercatat di PR. PR ketua sendiri tetap butuh approval satu anggota lain. Perubahan kontrak API wajib disetujui FS dan AI, dan perubahan skema database wajib disetujui FS dan DS: ketua menunggu approval pemilik path itu sebelum merge. Begitu CI dipasang, PR juga wajib lulus pengecekan otomatis.
+6. **PR wajib direview sebelum merge, dan hanya ketua yang melakukan merge.**
+   - **PR anggota:** ketua mereview dan menekan **Approve** di GitHub sebelum merge, supaya jejak review tercatat di PR. Perubahan kontrak API wajib disetujui FS dan AI, dan perubahan skema database wajib disetujui FS dan DS: ketua menunggu approval pemilik path itu sebelum merge.
+   - **PR ketua:** boleh di-merge ketua tanpa approval anggota lain, termasuk bila menyentuh kontrak API, skema database, atau PRD. Sebagai gantinya, setelah merge ketua mengumumkan PR itu di grup tim beserta ringkasan perubahannya. Anggota yang path-nya terdampak wajib sync fork, membaca perubahannya, lalu membalas di grup atau di PR bahwa sudah membaca. Keberatan disampaikan lewat komentar di PR atau PR koreksi.
+   - Begitu CI dipasang, semua PR juga wajib lulus pengecekan otomatis.
 7. **Merge memakai squash merge**, lalu branch tugas dihapus (di fork untuk anggota, di upstream untuk ketua).
 8. **Rahasia dan data mentah tidak pernah di-commit:** file `.env`, key Supabase, token service, dan data asli dari Mas Fawad.
 9. **Setiap PR menyebut kode tugasnya** di judul, supaya progres di PRD dan Notion bisa dilacak dari GitHub.
@@ -102,7 +105,7 @@ git remote -v
 | Konflik saat `git merge upstream/main` | Ada perubahan di file yang sama | Selesaikan di folder path sendiri; konflik di folder path lain ditanyakan ke pemiliknya dulu |
 | `git branch -d` menolak menghapus branch setelah PR di-merge | Squash merge membuat commit baru di upstream | Pakai `git branch -D <nama-branch>` setelah memastikan PR sudah merged |
 
-**Khusus ketua:** ketua meng-clone upstream langsung, sehingga `origin` miliknya adalah upstream itu sendiri. Branch tugas di-push ke upstream, lalu PR dibuka dari branch itu ke `main` di repo yang sama dan tetap butuh approval anggota lain. Langkah 3–5 di atas dilewati, dan jangan pernah menjalankan `git push origin main`.
+**Khusus ketua:** ketua meng-clone upstream langsung, sehingga `origin` miliknya adalah upstream itu sendiri. Branch tugas di-push ke upstream, lalu PR dibuka dari branch itu ke `main` di repo yang sama dan di-merge ketua sendiri, diikuti pengumuman di grup (aturan 6). Langkah 3–5 di atas dilewati, dan jangan pernah menjalankan `git push origin main`.
 
 ```bash
 # setup sekali
@@ -200,7 +203,7 @@ Nama model di contoh commit `model(ai)` hanya ilustrasi format; pilihan model te
 
 Reviewer adalah rekan satu path untuk perubahan di dalam path, dan perwakilan path lain untuk perubahan di titik sambungan (kontrak API, skema DB, dataset); review diberikan paling lambat 1 hari setelah diminta.
 
-**Judul PR:** `[KODE] ringkasan`, mis. `[FS-07] POS kasir memotong stok etalase`. Penulis PR yang menekan merge setelah disetujui.
+**Judul PR:** `[KODE] ringkasan`, mis. `[FS-07] POS kasir memotong stok etalase`. Hanya ketua yang menekan merge (aturan 6): PR anggota setelah approval yang dibutuhkan lengkap, PR ketua setelah selesai direview ketua sendiri.
 
 **Dokumentasi wajib ikut di PR yang sama** (tabel lengkap di PRD bagian "Perubahan dan fitur baru"), plus satu baris di `docs/CHANGELOG.md`. Reviewer menolak PR yang mengubah perilaku tanpa memperbarui dokumennya.
 
@@ -258,7 +261,7 @@ Tugas yang tidak lagi menunggu setelah PR ini di-merge:
 /.github/                    @[abdur] @[fawwaz]
 ```
 
-Setiap folder punya minimal dua pemilik karena GitHub tidak mengizinkan penulis PR menyetujui PR-nya sendiri; untuk PR ketua di `docs/`, `README.md`, atau `.github/`, approval datang dari pemilik kedua.
+Setiap folder punya minimal dua pemilik karena GitHub tidak mengizinkan penulis PR menyetujui PR-nya sendiri, sehingga PR anggota selalu bisa disetujui pemilik lain. PR ketua tidak butuh approval (aturan 6); permintaan review otomatis dari CODEOWNERS pada PR ketua berfungsi sebagai pemberitahuan ke pemilik folder.
 
 ## Yang tidak boleh masuk repo
 
