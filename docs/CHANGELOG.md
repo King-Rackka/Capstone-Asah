@@ -6,6 +6,7 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 1 · 20–26 Nov 2026
 
+- 2026-11-25 · [H-03] Data dictionary v1.2.1: rekonsiliasi 22 Nov dikembalikan ke 847 item = 796 potong ayam + 51 minuman (angka 847 sempat dihapus di v1.2.0 karena dikira tanpa sumber); rincian minuman dan status nasi dicatat sebagai butir terbuka · data-dictionary
 - 2026-11-25 · [docs] Git workflow disesuaikan dengan praktik: `main` tidak diproteksi lewat Settings, ketua mereview + Approve lalu merge setiap PR, PR ketua tetap butuh approval anggota; repo private; checklist setup diperbarui · git-workflow
 - 2026-11-25 · [H-03] Q1 diputuskan: menu paket mengikuti poster/brosur menu Madani (Paket Besar Dada/Paha Atas = Nasi + 1 potongan, Paket Hemat, Paket Sayap, Mix Platter); aturan PRD "minimal 2 potongan besar" diganti; contoh paket lama (Dada Atas ×2 + Es Teh ×2 + Perkedel ×2) di skema dan system design disamakan dengan data dictionary · PRD, open-questions, database-schema, system-design, README
 - 2026-11-25 · [H-03] Data dictionary & format data antar-tim v1.2.0 (draf): master produk + resep paket, ambang stok per lokasi, format CSV transaksi dan mutasi stok, aturan impor header transaksi dan sesi tutup toko seed; usulan `track_stock` (F2) menunggu FS · data-dictionary, README

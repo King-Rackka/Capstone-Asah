@@ -1,7 +1,7 @@
 # Data Dictionary & Format Data Antar-Tim (H-03)
 
 Kode tugas: DS-04 & DS-01 · Penanggung jawab: Anggun Ramadayanti, Abdur Rachman (DS)
-Versi 1.2.0 · 25 Nov 2026 · **Draf — menunggu review FS & DS**
+Versi 1.2.1 · 25 Nov 2026 · **Draf — menunggu review FS & DS**
 Acuan skema: [`docs/database-schema.md`](database-schema.md) · Rujukan dataset teks AI: [`docs/intent-definition.md`](intent-definition.md) (AI-01)
 
 Dokumen ini mendefinisikan master produk, format CSV seed, dan aturan impor ke database Supabase. Semua nama kolom, enum, dan constraint mengikuti `docs/database-schema.md`; kalau ada yang berbeda, skema yang menang dan dokumen ini yang diperbaiki.
@@ -209,7 +209,11 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 
 ## 5. Validasi, rekonsiliasi & privasi
 
-1. **Rekonsiliasi 22 Nov (796 potong ayam).** Dihitung dari baris daun (item satuan + anak paket), bukan baris induk paket: Dada Atas 125, Paha Atas 133, Sayap 94, Paha Bawah 226, Dada Bawah 218. Syarat tambahan: `v_stock_reconciliation` = 0 untuk data seed (N1).
+1. **Rekonsiliasi 22 Nov (847 item = 796 potong ayam + 51 minuman).** Angka dari rekap Mas Fawad 22 Nov. Dihitung dari baris daun (item satuan + anak paket), bukan baris induk paket.
+   - Ayam 796 potong: Dada Atas 125, Paha Atas 133, Sayap 94, Paha Bawah 226, Dada Bawah 218.
+   - Minuman 51: rincian per varian menyusul. Minuman racikan (`track_stock = false`) tidak tercatat di ledger, jadi dicocokkan lewat `transaction_items`, bukan `stock_movements`.
+   - Nasi, lauk, dan saus tidak termasuk dalam angka 847 (menunggu konfirmasi).
+   - Syarat tambahan: `v_stock_reconciliation` = 0 untuk data seed (N1).
 2. **Saldo non-negatif.** Saldo di `freezer`, `etalase`, dan `gudang` tidak boleh minus pada waktu mana pun (`CHECK qty >= 0`). Seed harus diawali mutasi `masuk` yang cukup sebelum `goreng` dan `jual`.
 3. **Kronologis.** Mutasi `goreng` untuk suatu potongan selalu terjadi sebelum `jual` yang memakai saldo etalase hasil goreng itu.
 4. **Dataset teks AI.** Format dataset intent dan sentimen mengikuti [`docs/intent-definition.md`](intent-definition.md) (AI-01); tidak ditulis ulang di sini (N6).
@@ -224,4 +228,5 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 | F2 | Kolom `products.track_stock` — usulan perubahan skema H-02 | DS + FS (Fawwaz, Raditya) |
 | O4 | Lokasi dan alur goreng nugget, French fries, sosis | FS + Mas Fawad |
 | — | Angka `min_stock` dan porsi komponen Mix Platter | Ketua → Mas Fawad |
+| — | Rincian 51 minuman per varian di rekap 22 Nov, dan konfirmasi bahwa nasi tidak ikut dihitung di angka 847 | DS (Anggun) |
 | Q2 | Seed di project Supabase terpisah atau impor lewat fungsi | Ketua + FS + DS |
