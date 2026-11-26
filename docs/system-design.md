@@ -108,7 +108,7 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 | --- | --- | --- | --- |
 | profiles | id (= auth.users.id), nama, role | FS | role: staf_dapur, kasir, owner |
 | products | id, nama, kategori, unit, harga, is_active, track_stock | Semua | kategori: potongan_ayam, paket, nasi, perkedel, minuman, es_krim, lainnya. `unit = 'paket'` menandai menu paket. Lokasi penyimpanan diturunkan dari kategori. Ambang minimum ada di `stock_thresholds` |
-| stock_balances | product_id, location, qty, updated_at | FS, AI | location: freezer, etalase, gudang (semua kategori selain potongan ayam). CHECK qty >= 0. Diubah hanya oleh fungsi Postgres. Baris dibuat di muka untuk semua produk × lokasi |
+| stock_balances | product_id, location, qty, updated_at | FS, AI | location: freezer, etalase, gudang (semua kategori selain potongan ayam). CHECK qty >= 0. Diubah hanya oleh fungsi Postgres. Baris dibuat di muka untuk semua produk ber-stok (`track_stock = true`) × lokasi |
 | stock_movements | id, product_id, type, from_location, to_location, qty, transaction_id, closing_session_id, is_dummy, created_by, created_at | FS, DS | type: masuk, goreng, jual, alokasi_perkedel, sisa_ke_perkedel, produksi_perkedel, koreksi. Sumber utama EDA jam sibuk goreng |
 | stock_thresholds | product_id, location, min_stock | FS | Ambang menipis per produk per lokasi; `null` = belum ditetapkan |
 | transactions | id, kasir_id, channel, payment_method, payment_status, status, total, total_verified, loss_amount, is_dummy, created_at | FS, DS, AI | status: draft, confirmed, cancelled. Transaksi cancelled tidak dihitung di laporan omzet |
@@ -212,7 +212,7 @@ Keduanya memakai token internal dan envelope `{success, data}`. Penanganan 401/4
 
 `GET /internal/stock-summary`
 
-Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh produk aktif × lokasi yang berlaku. Sumber: `v_stock_current` (saldo; `product_name` adalah alias kolom `nama`) di-join `products` untuk `kategori` dan `unit`, ditambah `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3).
+Query opsional: `product_id`, `location`. Tanpa filter, respons memuat **semua produk aktif**, termasuk yang `track_stock = false`. Sumber: `products` (daftar produk aktif + `kategori`/`unit`) LEFT JOIN `v_stock_current` (saldo; `product_name` adalah alias kolom `nama`) dan `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3). Produk tanpa saldo tetap dikirim dengan `qty: null`.
 
 ```json
 {
@@ -229,7 +229,19 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
         "qty": 12,
         "unit": "potong",
         "min_stock": 5,
-        "is_below_min": false
+        "is_below_min": false,
+        "track_stock": true
+      },
+      {
+        "product_id": "<uuid>",
+        "product_name": "Es Teh",
+        "kategori": "minuman",
+        "location": null,
+        "qty": null,
+        "unit": "gelas",
+        "min_stock": null,
+        "is_below_min": false,
+        "track_stock": false
       }
     ],
     "paket_availability": [
@@ -244,7 +256,8 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
 }
 ```
 
-- Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya. Produk `track_stock = false` (minuman racikan, saus) tidak muncul karena tidak punya baris saldo.
+- Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya.
+- Produk `track_stock = false` (minuman racikan, saus) dikirim di `items` dengan `qty: null`, `location: null`, `min_stock: null`, `is_below_min: false`, dan `track_stock: false`. AI memakai `track_stock` untuk membedakan **"terdaftar tapi stok tidak dicatat"** dari **"belum terdaftar"** — keputusan FS (26 Nov), opsi (a).
 - Lauk `lainnya` (nugget, French fries, sosis) memakai satu tahap `gudang`; usulan FS menunggu konfirmasi Mas Fawad (open-questions O4).
 - `is_below_min` selalu boolean. Nilainya `false` bila ambang belum ditetapkan; `min_stock: null` adalah penanda bahwa ambang belum ada.
 - `komponen_penghambat` adalah **satu nama produk** (teks) dari `v_paket_availability`, bukan array UUID. Contoh: `"Dada Atas"`.
@@ -284,6 +297,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
 | --- | --- | --- | --- |
 | Ditolak guardrail (topik di luar toko, sapaan, gaji, opname, kerugian/void, prediksi stok, jam sibuk) | `out_of_scope` | `out_of_scope` | Penolakan sopan; dihitung untuk uji AI-09 |
 | Produk tidak terdaftar di `products` (mis. "stok minyak goreng") | `cek_stok_potongan` | `database` | "Produk itu belum terdaftar di sistem"; tidak dihitung untuk AI-09 |
+| Produk terdaftar tetapi `track_stock = false` (mis. "stok es teh berapa?") | `cek_stok_potongan` | `database` | "Stok produk ini tidak dicatat di sistem" — bukan "belum terdaftar"; tidak dihitung untuk AI-09 |
 | Kombinasi produk–lokasi tidak mungkin (mis. "ayam di gudang") | `cek_stok_potongan` | `database` | Sebutkan lokasi yang benar beserta stoknya, bukan "0" |
 | Periode omzet selain per tanggal (mis. "omzet minggu ini") | `cek_omzet` | `database` | "Omzet baru bisa dicek per tanggal"; tidak dihitung untuk AI-09 |
 | Keluhan | `keluhan` | `keluhan` | Konfirmasi bahwa keluhan dicatat; owner melihatnya lewat `GET /chat-logs?source=keluhan` |
