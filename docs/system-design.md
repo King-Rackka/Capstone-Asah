@@ -212,7 +212,7 @@ Keduanya memakai token internal dan envelope `{success, data}`. Penanganan 401/4
 
 `GET /internal/stock-summary`
 
-Query opsional: `product_id`, `location`. Tanpa filter, respons memuat **semua produk aktif**, termasuk yang `track_stock = false`. Sumber: `products` (daftar produk aktif + `kategori`/`unit`) LEFT JOIN `v_stock_current` (saldo; `product_name` adalah alias kolom `nama`) dan `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3). Produk tanpa saldo tetap dikirim dengan `qty: null`.
+Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua produk aktif selain paket** (`kategori <> 'paket'`), termasuk yang `track_stock = false`. Paket hanya muncul di `paket_availability`. Sumber: `products` (daftar produk aktif + `kategori`/`unit`) LEFT JOIN `v_stock_current` (saldo; `product_name` adalah alias kolom `nama`) dan `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3). Produk tanpa saldo tetap dikirim dengan `qty: null`.
 
 **Ketentuan pemanggilan oleh AI Service:**
 
@@ -267,6 +267,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat **semua p
 ```
 
 - Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya.
+- Produk `kategori = 'paket'` **tidak dikirim di `items`**. Paket tidak punya saldo sendiri (stoknya dari komponen, `database-schema.md` §5.2), jadi kalau ikut ia akan muncul dengan `qty: null` tetapi `track_stock: true`, kombinasi yang tidak didefinisikan. Ketersediaan paket hanya ada di `paket_availability`.
 - Produk `track_stock = false` (minuman racikan, saus) dikirim di `items` dengan `qty: null`, `location: null`, `min_stock: null`, `is_below_min: false`, dan `track_stock: false`. AI memakai `track_stock` untuk membedakan **"terdaftar tapi stok tidak dicatat"** dari **"belum terdaftar"** — keputusan FS (26 Nov), opsi (a).
 - Lauk `lainnya` (nugget, French fries, sosis) memakai satu tahap `gudang`; usulan FS menunggu konfirmasi Mas Fawad (open-questions O4).
 - `is_below_min` selalu boolean. Nilainya `false` bila ambang belum ditetapkan; `min_stock: null` adalah penanda bahwa ambang belum ada.

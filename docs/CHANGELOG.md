@@ -4,6 +4,10 @@ Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Proje
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
+## Minggu 2 · 27 Nov–3 Des 2026
+
+- 2026-11-27 · [FS-02] `/internal/stock-summary`: `items` tidak memuat produk `kategori = 'paket'` (tidak punya saldo sendiri, menghindari `qty: null` + `track_stock: true`); paket hanya lewat `paket_availability` · system-design, database-schema
+
 ## Minggu 1 · 20–26 Nov 2026
 
 - 2026-11-26 · [H-01] Ketentuan pemanggilan AI Service untuk /internal/stock-summary: tanpa parameter product_id dan location; penyaringan lokasi di sisi AI; pencocokan nama produk dan paket; penanganan track_stock = false dan available: null · system-design
