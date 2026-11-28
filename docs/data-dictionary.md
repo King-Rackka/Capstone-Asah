@@ -172,7 +172,7 @@ File: `stock_movements_20261122.csv`. Ledger pergerakan stok untuk produk ber-st
 | `to_location` | varchar(20) | Ya | `etalase` | `freezer`, `etalase`, `gudang`; pihak luar dikosongkan |
 | `qty` | integer | Tidak | `25` | `qty > 0`, selalu nilai mutlak |
 | `transaction_kode` | varchar(32) | Ya | `TRX-20261122-001` | Wajib bila `type = 'jual'`; kosong untuk tipe lain |
-| `created_by` | varchar(50) | Tidak | `staf_dapur-seed` | Akun seed `staf_dapur-seed` (masuk, goreng, alokasi/produksi perkedel) atau `kasir-seed` (jual, sisa ke perkedel). Keduanya dibuat FS di Supabase Auth + `profiles` (V3) |
+| `created_by` | varchar(50) | Tidak | `staf_dapur-seed` | Akun seed: `staf_dapur-seed` (masuk, goreng, alokasi perkedel, **produksi_perkedel pagi**) atau `kasir-seed` (jual, sisa_ke_perkedel, **produksi_perkedel malam** via `fn_close_store`). Keduanya dibuat FS di Supabase Auth + `profiles` (V3) |
 | `reason` | text | Ya | `Selisih fisik opname` | Wajib bila `type = 'koreksi'` (V3) |
 | `closing_session_date` | date | Ya | `2026-11-22` | Wajib bila `type = 'sisa_ke_perkedel'`; bersama `closing_session_no` menunjuk satu baris `closing_sessions` (V3) |
 | `closing_session_no` | integer | Ya | `1` | Urutan siklus buka–tutup di tanggal itu (`closing_sessions.session_no`); wajib bila `closing_session_date` terisi |
@@ -209,10 +209,11 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 
 ## 5. Validasi, rekonsiliasi & privasi
 
-1. **Rekonsiliasi 22 Nov (847 item = 796 potong ayam + 51 minuman).** Angka dari rekap Mas Fawad 22 Nov. Dihitung dari baris daun (item satuan + anak paket), bukan baris induk paket.
+1. **Rekonsiliasi 22 Nov (796 potong ayam + 51 minuman).** Angka total penjualan disamakan dengan rekap Mas Fawad 22 Nov. Dihitung dari baris daun (item satuan + anak paket), bukan baris induk paket:
    - Ayam 796 potong: Dada Atas 125, Paha Atas 133, Sayap 94, Paha Bawah 226, Dada Bawah 218.
-   - Minuman 51: rincian per varian menyusul. Minuman racikan (`track_stock = false`) tidak tercatat di ledger, jadi dicocokkan lewat `transaction_items`, bukan `stock_movements`.
-   - Nasi, lauk, dan saus tidak termasuk dalam angka 847 (menunggu konfirmasi).
+   - Minuman 51: Es Teh 20, Es Rasa 10, Thai Tea 6, Lemon Tea 5, Prima Cup 5, TBL Pet 5 (simulasi varian minuman). Minuman racikan (`track_stock = false`) tidak tercatat di ledger, jadi dicocokkan lewat `transaction_items`, bukan `stock_movements`.
+   - Nasi, lauk, dan saus **diputuskan** tidak termasuk dalam angka rekap penjualan ayam.
+   - **Catatan simulasi:** Sesuai review Ketua (27 Nov), yang disamakan dengan rekap primer hanya angka total terjual (796 ayam + 51 minuman); alokasi stok masuk supplier, rincian varian minuman, dan sampel paket adalah simulasi dummy yang disetujui.
    - Syarat tambahan: `v_stock_reconciliation` = 0 untuk data seed (N1).
 2. **Saldo non-negatif.** Saldo di `freezer`, `etalase`, dan `gudang` tidak boleh minus pada waktu mana pun (`CHECK qty >= 0`). Seed harus diawali mutasi `masuk` yang cukup sebelum `goreng` dan `jual`.
 3. **Kronologis.** Mutasi `goreng` untuk suatu potongan selalu terjadi sebelum `jual` yang memakai saldo etalase hasil goreng itu.
@@ -228,5 +229,6 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 | F2 | Kolom `products.track_stock` — **diputuskan FS 25 Nov**, sudah masuk draf H-02 §5.2; menunggu review DS | DS + FS (Fawwaz, Raditya) |
 | O4 | Lokasi dan alur goreng nugget, French fries, sosis — **usulan FS:** tetap `lainnya` + satu tahap `gudang`, tanpa movement `goreng` | FS + Mas Fawad |
 | — | Angka `min_stock` dan porsi komponen Mix Platter | Ketua → Mas Fawad |
-| — | Rincian 51 minuman per varian di rekap 22 Nov, dan konfirmasi bahwa nasi tidak ikut dihitung di angka 847 | DS (Anggun) |
+| — | Konfirmasi harga: TBL Pet (kamus: Rp6.000, menu: Rp4.000), Es Rasa, TBL Kaca, FT Kaca belum pasti → menunggu konfirmasi ke Mas Fawad | DS (Anggun) → Mas Fawad |
+| — | ~~Rincian 51 minuman per varian di rekap 22 Nov, dan konfirmasi bahwa nasi tidak ikut dihitung di angka 847~~ → **Diputuskan Anggun 26 Nov**: rincian 51 minuman ditetapkan (Es Teh 20, Es Rasa 10, Thai Tea 6, Lemon Tea 5, Prima Cup 5, TBL Pet 5); nasi & lauk diposisikan di luar 847 | DS (Anggun) |
 | Q2 | Seed di project Supabase terpisah atau impor lewat fungsi | Ketua + FS + DS |

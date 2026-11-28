@@ -6,6 +6,7 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-11-28 · [DS-03] Generator dan dataset seed 22 Nov: 823 baris transaksi (796 ayam + 51 minuman, 20 paket), 812 mutasi stok; alur perkedel lengkap, stok awal semua produk, sisa etalase bersih 0 saat tutup · data-dictionary, data-science/README, README, CHANGELOG
 - 2026-11-27 · [FS-02] `/internal/stock-summary`: `items` tidak memuat produk `kategori = 'paket'` (tidak punya saldo sendiri, menghindari `qty: null` + `track_stock: true`); paket hanya lewat `paket_availability` · system-design, database-schema
 
 ## Minggu 1 · 20–26 Nov 2026
