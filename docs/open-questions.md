@@ -152,7 +152,7 @@ Butir di bawah **sudah diterapkan strukturnya** di dokumen, tetapi isinya butuh 
 | # | Keputusan | Pilihan | Pemilik | Tenggat |
 | --- | --- | --- | --- | --- |
 | Q1 | Komposisi "Paket Besar" untuk demo — ada tiga versi berbeda: PRD ("2 potongan besar bebas"), jawaban Fawwaz 19 Nov (1 Dada + 2 Minuman + 1 Es Krim), dan contoh di dokumen (Dada ×2 + Es Teh ×2 + Perkedel ×2). Memblokir seed `paket_items` | **Diputuskan ketua, 25 Nov:** mengikuti poster/brosur menu Madani — Paket Besar Dada Atas / Paha Atas = Nasi + 1 potongan (Rp16.500), ditambah Paket Hemat, Paket Sayap, dan Mix Platter. Resep lengkap di `data-dictionary.md` §2B; PRD diperbarui | Ketua | selesai |
-| Q2 | Strategi seed: project Supabase terpisah, atau satu database dengan filter `is_dummy` | Terpisah (aman) vs satu DB (hemat) | Ketua + FS + DS | 23 Nov |
+| Q2 | Strategi seed: project Supabase terpisah, atau satu database dengan filter `is_dummy` | **Diputuskan 28 Nov (ketua, disetujui FS lewat review PR):** project demo terpisah berisi seed DS, backend demo memakai `INCLUDE_DUMMY_DATA=true`; `stock_balances` di project demo wajib sama dengan ledger setelah impor, caranya ditentukan FS (`database-schema.md` §8) | Ketua + FS + DS | selesai |
 | Q3 / D2 | Apakah "stok tidak kembali saat void" berlaku untuk semua kasus, atau hanya bila makanan sudah disiapkan? Kalau tidak semua, butuh `stock_returned` + movement `void_kembali` | **Arah diputuskan ketua, 28 Nov:** stok **tidak selalu** hilang saat void, jadi `stock_returned` + `void_kembali` dibutuhkan. Rincian menyusul sebelum FS mengubah skema: siapa yang memilih stok kembali saat void, `loss_amount` saat stok kembali, dan apakah berlaku juga untuk ojol batal | Ketua → FS | rincian sebelum FS-07 |
 | O1 | Siapa boleh mencatat goreng? Sekarang hanya staf dapur/owner; kasir kena `STOCK_INSUFFICIENT` bila staf telat mencatat. Usul: kasir juga boleh, dengan `created_by` tercatat | **Diputuskan ketua, 28 Nov:** tetap staf dapur (dan owner); kasir tidak mencatat goreng. Matriks hak akses §9.2 tidak berubah | Ketua | selesai |
 | O4 | Kategori nugget: `potongan_ayam` (boleh dua tahap, tapi namanya salah) atau kategori baru (perlu migrasi enum + logika dua tahap) | **Diputuskan ketua, 28 Nov:** usulan FS dipakai — `kategori = 'lainnya'` + satu tahap `gudang` + `track_stock = true`; lauk digoreng saat dibutuhkan dan penggorengannya tidak dicatat (seperti memasak nasi) | Ketua | selesai |
@@ -176,7 +176,7 @@ Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kont
 
 | # | Keputusan | Pilihan | Pemilik | Tenggat |
 | --- | --- | --- | --- | --- |
-| C1 | Timeout dan budget generation | **Usulan FS:** jalur database < 5 dtk (internal 2 dtk, tanpa retry timeout); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 dtk; backend 25 dtk. Perlu konfirmasi AI | Ulya + Fawwaz | sebelum AI-05 |
+| C1 | Timeout dan budget generation | **Disepakati FS dan AI, 28 Nov:** jalur database < 5 dtk (internal 2 dtk, tanpa retry timeout, jawaban pakai template); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 dtk; backend 25 dtk | Ulya + Fawwaz | selesai |
 | C2 | Guardrail di `/predict-intent` | Tampilkan hasil OOS di endpoint ini vs hanya di `/chat` | Ulya | sebelum AI-05 |
 | C3 | `confidence` jawaban non-model | Simpan confidence intent untuk semua respons vs `null` untuk OOS/keluhan | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat data backend gagal | Error terstruktur; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |

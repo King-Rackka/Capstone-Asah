@@ -231,4 +231,4 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 | — | Angka `min_stock` dan porsi komponen Mix Platter | Ketua → Mas Fawad |
 | — | Konfirmasi harga: TBL Pet (kamus: Rp6.000, menu: Rp4.000), Es Rasa, TBL Kaca, FT Kaca belum pasti → menunggu konfirmasi ke Mas Fawad | DS (Anggun) → Mas Fawad |
 | — | ~~Rincian 51 minuman per varian di rekap 22 Nov, dan konfirmasi bahwa nasi tidak ikut dihitung di angka 847~~ → **Diputuskan Anggun 26 Nov**: rincian 51 minuman ditetapkan (Es Teh 20, Es Rasa 10, Thai Tea 6, Lemon Tea 5, Prima Cup 5, TBL Pet 5); nasi & lauk diposisikan di luar 847 | DS (Anggun) |
-| Q2 | Seed di project Supabase terpisah atau impor lewat fungsi | Ketua + FS + DS |
+| Q2 | ~~Seed di project Supabase terpisah atau impor lewat fungsi~~ → **diputuskan 28 Nov:** project demo terpisah, backend demo `INCLUDE_DUMMY_DATA=true`, saldo dibangun sesuai ledger (cara dari FS, `database-schema.md` §8) | Ketua + FS + DS |

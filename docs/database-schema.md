@@ -975,9 +975,12 @@ Semua view memakai `created_at at time zone 'Asia/Jakarta'` agar tanggal/jam men
 
 **Setiap view analitik yang membaca `transactions` atau `stock_movements` wajib mengekspos `is_dummy`** sebagai kolom (bukan filter). Alasannya: data seed DS diberi `is_dummy = true`, dan DS harus bisa memisahkan data dummy dari data asli di analisis mana pun. Kalau hanya `v_daily_sales` yang punya kolom itu, `v_hourly_sales`, `v_hourly_frying`, dan `v_perkedel_ratio` akan mencampur keduanya tanpa cara memisahkannya.
 
-**Tetapi mengekspos kolom saja tidak cukup — harus ada aturan filter default.** Endpoint `/reports/*` dan dashboard owner **memfilter `is_dummy = false`** secara default; parameter `include_dummy=true` (owner saja) membukanya. Tanpa aturan ini, data seed DS dan data asli bercampur di laporan yang dilihat Mas Fawad, dan angka omzet demo tidak bisa dibedakan dari data karangan.
+**Tetapi mengekspos kolom saja tidak cukup — harus ada aturan filter default.** Endpoint `/reports/*` dan dashboard owner **memfilter `is_dummy = false`** secara default. Default ini diatur env backend `INCLUDE_DUMMY_DATA`: `false` di project produksi, `true` di project demo yang hanya berisi seed DS (Q2). Urutan prioritasnya:
 
-> **Peringatan strategi seed:** impor langsung ke `transactions`/`transaction_items`/`stock_movements` **tidak** mengubah `stock_balances` (impor tidak lewat fungsi), sehingga `v_stock_reconciliation` menunjukkan selisih — yang oleh dokumen ini sendiri didefinisikan sebagai bug. Pilihan: seed di project Supabase terpisah, atau impor lewat fungsi dengan `created_at` eksplisit. Lihat `open-questions` Q2.
+1. Di `/reports/*`, parameter `include_dummy` (owner saja, `true` atau `false`) **menimpa** env untuk request itu. Tanpa parameter, nilai env yang dipakai.
+2. `/internal/sales-summary` **tidak menerima** parameter `include_dummy` dan selalu mengikuti env, supaya AI service tidak bisa ikut menghitung data seed di project produksi. Tanpa aturan ini, data seed DS dan data asli bercampur di laporan yang dilihat Mas Fawad, dan angka omzet demo tidak bisa dibedakan dari data karangan.
+
+> **Peringatan strategi seed:** impor langsung ke `transactions`/`transaction_items`/`stock_movements` **tidak** mengubah `stock_balances` (impor tidak lewat fungsi), sehingga `v_stock_reconciliation` menunjukkan selisih — yang oleh dokumen ini sendiri didefinisikan sebagai bug. **Keputusan Q2 (28 Nov):** seed diimpor ke **project Supabase demo yang terpisah** dari produksi, dan di project itu `stock_balances` wajib sama dengan ledger setelah impor (`v_stock_reconciliation = 0`). Caranya ditentukan FS: impor lewat fungsi dengan `created_at` eksplisit, atau langkah seed yang membangun saldo dari ledger. Lihat `open-questions` Q2.
 
 | View | Kolom utama | Dipakai |
 | --- | --- | --- |
@@ -1326,7 +1329,7 @@ Semua baris di bawah adalah **keputusan Radit & Fawwaz** sebagai pemilik H-02, d
 | A6 | **Nama produk mengikuti data master**, bukan snapshot di struk | MVP tidak mencetak ulang struk lama; menambah kolom snapshot menambah data yang harus dijaga tanpa manfaat demonstrasi |
 | A7 | **`produksi_perkedel` tidak mewajibkan `closing_session_id`** (§5.4.1): jalur pagi (staf dapur) = `null`, jalur malam (kasir/owner) = id sesi | Kalau diwajibkan, perkedel tidak punya stok sebelum tutup pertama sehingga Paket berisi perkedel tidak bisa dijual di hari pertama. **Catatan:** bahwa pengolahan benar-benar dilakukan pagi masih asumsi — perlu konfirmasi mitra |
 | A8 | **`payment_status` hanya `pending`, `paid`, `failed`**; `refunded` dan `unpaid` dihapus | PRD menegaskan "tanpa refund", dan `unpaid` tidak pernah ditulis fungsi mana pun |
-| A9 | **Batas qty per baris transaksi 1–99**, alasan void ≥ 5, satu sesi tutup toko per hari (bisa dibuka ulang owner) | Angka operasional yang wajar untuk warung; bisa dinaikkan tanpa mengubah struktur |
+| A9 | **Batas qty per baris transaksi 1–99**, alasan void ≥ 5, satu sesi tutup toko per hari (bisa dibuka ulang kasir atau owner dengan alasan, sesuai §9.2 dan `fn_open_store`) | Angka operasional yang wajar untuk warung; bisa dinaikkan tanpa mengubah struktur |
 
 **[butuh angka] dari Mas Fawad** (tidak memblokir FS-02): nilai `min_stock` per produk per lokasi, rasio potong per ekor untuk tiap jenis, dan harga jual lengkap. Struktur tabelnya sudah siap menerima angkanya — tanpa angka ini, peringatan stok dan seed tidak bisa berbunyi.
 

@@ -129,7 +129,7 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 - Hanya movement bertipe `masuk, goreng, jual, sisa_ke_perkedel, produksi_perkedel, koreksi` yang mengubah saldo; `alokasi_perkedel` hanya dicatat.
 - Paket berkomposisi tetap: komponennya dibuat fungsi dari `paket_items` (produk spesifik, varian ditentukan owner), dan transaksi ditolak bila salah satu komponen kurang.
 - Total transaksi dihitung database dan wajib cocok dengan total yang dikonfirmasi kasir; beda sedikit pun menggagalkan transaksi.
-- Setelah toko tutup, transaksi baru untuk tanggal itu ditolak; owner bisa membuka ulang dengan alasan tercatat.
+- Setelah toko tutup, transaksi baru untuk tanggal itu ditolak; kasir atau owner bisa membuka ulang dengan alasan tercatat (sesi baru, `POST /store/reopen`).
 - Transaksi yang dibatalkan tidak mengembalikan stok; kerugian dicatat dan dibedakan antara tanggungan kasir dan tanggungan toko.
 - Row Level Security aktif di semua tabel; backend memakai service key, frontend tidak pernah membaca tabel langsung (keputusan D2).
 - Semua waktu disimpan sebagai `timestamptz`, ditampilkan dalam WIB.
@@ -140,7 +140,7 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 
 ## Kontrak API
 
-Status: **diusulkan FS (Fawwaz), 25 Nov 2026; menunggu persetujuan AI (Ulya)**; butir yang belum final dicatat di akhir bagian ini. Model Pydantic di `ai-service/` adalah sumber kebenaran request/response AI Service; OpenAPI yang dihasilkan FastAPI diekspor ke `docs/` (checklist Gen AI D27). Backend tetap Express + Joi dan tidak menulis ulang skema AI.
+Status: **disepakati FS (Fawwaz) dan AI (Ulya)** lewat review PR sinkronisasi kontrak 28 Nov (diusulkan FS 25 Nov); butir yang belum final dicatat di akhir bagian ini. Model Pydantic di `ai-service/` adalah sumber kebenaran request/response AI Service; OpenAPI yang dihasilkan FastAPI diekspor ke `docs/` (checklist Gen AI D27). Backend tetap Express + Joi dan tidak menulis ulang skema AI.
 
 **Konvensi umum:**
 
@@ -277,7 +277,8 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 `GET /internal/sales-summary?date=YYYY-MM-DD`
 
 - `date` adalah `business_date` WIB; default hari ini.
-- Sumber `v_daily_sales`; hanya `status = 'confirmed'`. `draft`, `cancelled`, dan `is_dummy = true` tidak dihitung.
+- Sumber `v_daily_sales`; hanya `status = 'confirmed'`. `draft` dan `cancelled` tidak pernah dihitung.
+- Baris `is_dummy = true` mengikuti `INCLUDE_DUMMY_DATA` di backend, sama dengan `/reports/*`: `false` (default, project produksi) tidak menghitungnya; `true` (project demo berisi seed DS, open-questions Q2) menghitungnya, sehingga `cek_omzet` bisa diuji dengan seed (H-05). Endpoint ini tidak menerima parameter `include_dummy`; parameter itu hanya ada di `/reports/*` untuk owner dan menimpa env per request (`database-schema.md` §8). Saldo stok tidak punya penanda dummy, jadi data dummy hanya diimpor ke project demo.
 - Periode yang didukung: hari ini, kemarin, atau satu tanggal tertentu. Mingguan/bulanan belum didukung; pertanyaan seperti itu tetap intent `cek_omzet` dan dijawab bahwa omzet dicek per tanggal.
 - Hari tanpa transaksi → `200` dengan `total_omzet: 0` dan `jumlah_transaksi: 0`.
 
@@ -352,7 +353,7 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92, "answer": "
 - `user_role` berasal dari token terverifikasi backend (enum `profiles.role`), bukan input bebas klien. MVP: hanya `owner` yang boleh memanggil `/chat`; perluasan role butuh perubahan kontrak.
 - Input tidak valid → `422`. Pesan valid yang ditolak guardrail → `200` dengan `intent: out_of_scope` dan `source: out_of_scope`. Respons normal → `200`.
 - Klasifikasi intent, guardrail, dan routing dilakukan di dalam AI Service; backend tidak memanggil `/predict-intent` lebih dulu.
-- **Siapa menyusun jawaban:** backend mengirim data terstruktur dari endpoint internal; AI Service menyusun kalimatnya. Angka, satuan, lokasi, dan periode wajib sama dengan data backend — model tidak boleh mengubah atau mengarang. Ini syarat AI-06.
+- **Siapa menyusun jawaban:** untuk jalur database (`cek_stok_potongan`, `cek_omzet`), backend mengirim data terstruktur dari endpoint internal dan AI Service menyusun kalimatnya dengan **template**, tanpa LLM. Template wajib memakai angka, satuan, lokasi, dan periode persis dari data backend. Ini syarat AI-06 dan menjaga target < 5 detik. Generation (Gemini, cadangan Ollama) hanya untuk `tanya_sop`.
 - **`fallback`:** `false` selama jawaban masih berasal dari dokumen, termasuk saat Gemini gagal dan Ollama mengambil alih. `true` hanya bila Gemini dan Ollama sama-sama gagal sehingga dipakai jawaban cadangan.
 - **`latency_ms`:** backend mengukur total waktu request `/chat` dan menyimpannya ke `chat_logs`. AI Service boleh mencatat latency internal untuk debugging.
 - **`confidence`:** selalu confidence klasifikasi intent, bukan keyakinan atas angka database, dan tidak boleh diisi `1.0` hanya karena jawaban berasal dari database. Apakah nilainya `null` untuk `out_of_scope`/`keluhan` masih terbuka (C3).
@@ -442,7 +443,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 
 | # | Butir | Kondisi sekarang | Pemilik | Target |
 | --- | --- | --- | --- | --- |
-| C1 | Timeout dan budget generation | **Usulan FS:** jalur database < 5 detik (internal 2 detik, tanpa retry timeout); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 detik; backend 25 detik. Perlu konfirmasi AI | Ulya + Fawwaz | sebelum AI-05 |
+| C1 | Timeout dan budget generation | **Disepakati FS dan AI, 28 Nov:** jalur database < 5 detik (internal 2 detik, tanpa retry timeout, jawaban pakai template); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 detik; backend 25 detik | Ulya + Fawwaz | selesai |
 | C2 | Guardrail di `/predict-intent` | Belum diputuskan apakah endpoint ini juga menampilkan hasil `out_of_scope` | Ulya | sebelum AI-05 |
 | C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
@@ -490,7 +491,7 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | Service | Variabel |
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
-| Backend | SUPABASE_URL, SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN |
+| Backend | SUPABASE_URL, SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
 | AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
 
