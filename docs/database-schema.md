@@ -159,7 +159,7 @@ Index: `products(kategori) where is_active`; unique parsial `products(lower(nama
 
 **Lokasi diturunkan dari kategori, bukan disimpan sebagai kolom.** `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`. Satu kolom skalar tidak bisa menyatakan "ayam ada di dua lokasi", jadi menambah `storage_location` justru menciptakan sumber kebenaran kedua yang bisa bertentangan dengan trigger saldo dan cek di `fn_move_stock`. Kalau nanti sebuah menu perlu lokasi jual khusus (pasca-MVP), tambahkan `sales_location` yang **hanya** menimpa lokasi jual — bukan lokasi penyimpanan.
 
-**Nugget, French fries, dan sosis: usulan alur satu tahap `gudang` (usulan FS, menunggu konfirmasi Mas Fawad di `open-questions` O4).** Ketiganya tetap `kategori = 'lainnya'` dengan `track_stock = true`, jadi hanya punya lokasi `gudang`: barang masuk dicatat `masuk`, penjualan memotong `gudang`. Penggorengan **tidak** dicatat sebagai movement, sama seperti memasak nasi, karena tipe `goreng` khusus alur ayam `freezer → etalase` yang dipakai analisis jam sibuk goreng (`v_hourly_frying`). Konsekuensinya, kalau toko menyimpan lauk **sudah digoreng di etalase**, saldo `gudang` akan lebih besar dari fisik; itu butuh tahap kedua dan dibahas pasca-MVP sebagai kategori baru — jangan dipindah ke `potongan_ayam`, karena akan merusak arti lokasi dan mencampur EDA jam sibuk ayam dengan lauk.
+**Nugget, French fries, dan sosis: alur satu tahap `gudang` (usulan FS, diputuskan ketua 28 Nov di `open-questions` O4; lauk digoreng saat dibutuhkan).** Ketiganya tetap `kategori = 'lainnya'` dengan `track_stock = true`, jadi hanya punya lokasi `gudang`: barang masuk dicatat `masuk`, penjualan memotong `gudang`. Penggorengan **tidak** dicatat sebagai movement, sama seperti memasak nasi, karena tipe `goreng` khusus alur ayam `freezer → etalase` yang dipakai analisis jam sibuk goreng (`v_hourly_frying`). Konsekuensinya, kalau toko menyimpan lauk **sudah digoreng di etalase**, saldo `gudang` akan lebih besar dari fisik; itu butuh tahap kedua dan dibahas pasca-MVP sebagai kategori baru — jangan dipindah ke `potongan_ayam`, karena akan merusak arti lokasi dan mencampur EDA jam sibuk ayam dengan lauk.
 
 **Perubahan kategori atau `track_stock` ditolak bila produk sudah punya jejak.** Trigger saldo (§9.3) berjalan pada `after update of kategori, track_stock`. Kalau produk sudah punya baris `stock_movements`/`transaction_items`, perubahan itu ditolak `PRODUCT_HAS_HISTORY` — mengubah kategori memindahkan lokasi saldo, dan mengubah `track_stock` mengharuskan baris saldo ditambah/dihapus, keduanya membingungkan opname dan riwayat kalau produk sudah bergerak. Untuk produk yang belum punya jejak: `false → true` membuat baris `stock_balances`/`stock_thresholds`, dan `true → false` menghapus baris saldo serta ambang produk itu.
 
@@ -299,7 +299,7 @@ Index:
 | `id` | `uuid` | PK default `gen_random_uuid()` | |
 | `client_ref` | `uuid` | not null, **unique** | dibuat frontend saat keranjang dibuka; idempotency key (§7.2 langkah 1) |
 | `kasir_id` | `uuid` | not null, FK → `profiles` restrict | |
-| `channel` | `transaction_channel` | not null default `offline` | `ojol` menunggu jawaban Mas Fawad |
+| `channel` | `transaction_channel` | not null default `offline` | Satu nilai `ojol` untuk semua platform; nama platform di `note` (§12 nomor 5) |
 | `payment_method` | `payment_method` | not null default `tunai` | `qr` untuk FS-15 |
 | `payment_status` | `payment_status` | not null default `paid` | tunai langsung `paid`; QR mulai `pending` |
 | `payment_ref` | `text` | null | string QR / referensi provider |
@@ -769,7 +769,7 @@ Algoritma:
 
    Selain itu → `FORBIDDEN`. Alasannya: tanpa batas ini, kasir yang salah input cukup memilih `pelanggan_batal` atau `lainnya`, dan kerugiannya pindah dari kasir ke toko — keputusan "kerugian ditanggung kasir" hilang. Pembatalan karena pelanggan/kurir/stok habis adalah urusan owner karena menyangkut uang toko.
 
-   **Konsekuensi operasional yang disadari:** kasir tidak bisa membereskan pembatalan non-`salah_input` saat owner tidak ada di tempat. Mitigasinya jalur usulan: `POST /transactions/:id/void-request` oleh kasir → owner menyetujui dari HP. Lihat `open-questions` C7.
+   **Konsekuensi operasional yang disadari:** kasir tidak bisa membereskan pembatalan non-`salah_input` saat owner tidak ada di tempat. Mitigasinya jalur usulan: `POST /transactions/:id/void-request` oleh kasir → owner menyetujui dari HP. Lihat `open-questions` Q4.
 
 4. **Tentukan penanggung kerugian** dari `reason_code`:
 

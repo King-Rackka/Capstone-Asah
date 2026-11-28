@@ -29,7 +29,7 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 
 ### 3. Validasi & Rekonsiliasi (100% Lolos)
 - **Saldo Non-Negatif:** Saldo di `freezer`, `etalase`, dan `gudang` terbukti `>= 0` di setiap detik operasional (07:15–20:35 WIB).
-- **Konsistensi Ledger (`v_stock_reconciliation = 0`):** Selisih saldo akhir dengan akumulasi `total_movement_in - total_movement_out` adalah 0 untuk setiap produk dan lokasi.
+- **Konsistensi ledger di simulasi generator:** Selisih saldo akhir simulasi dengan akumulasi `total_movement_in - total_movement_out` adalah 0 untuk setiap produk dan lokasi. Ini syarat yang sama dengan `v_stock_reconciliation = 0`, tetapi angka di database baru bisa dicek setelah impor: impor langsung ke tabel tidak mengubah `stock_balances` (`docs/database-schema.md` §8), jadi hasilnya bergantung pada strategi impor (open-questions Q2).
 
 ### 4. Label dan Keterbatasan Data Dummy
 - Semua baris memiliki kolom `is_dummy = TRUE`.

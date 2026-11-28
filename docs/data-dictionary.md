@@ -1,7 +1,7 @@
 # Data Dictionary & Format Data Antar-Tim (H-03)
 
 Kode tugas: DS-04 & DS-01 · Penanggung jawab: Anggun Ramadayanti, Abdur Rachman (DS)
-Versi 1.2.1 · 25 Nov 2026 · **Draf — menunggu review FS & DS**
+Versi 1.2.2 · 28 Nov 2026 · **Berlaku** — dipakai seed DS-03 (PR #16); butir yang belum final ada di §6
 Acuan skema: [`docs/database-schema.md`](database-schema.md) · Rujukan dataset teks AI: [`docs/intent-definition.md`](intent-definition.md) (AI-01)
 
 Dokumen ini mendefinisikan master produk, format CSV seed, dan aturan impor ke database Supabase. Semua nama kolom, enum, dan constraint mengikuti `docs/database-schema.md`; kalau ada yang berbeda, skema yang menang dan dokumen ini yang diperbaiki.
@@ -41,7 +41,7 @@ Lokasi stok diturunkan dari kategori: `potongan_ayam` → `freezer` + `etalase`;
 | `side-nugget` | Nugget | Nugget | `lainnya` | `porsi` | 7.000 | true (V2) |
 | `side-sosis` | Sosis | Sosis | `lainnya` | `porsi` | 7.000 | true (V2) |
 
-Nugget, French fries, dan sosis memakai kategori `lainnya`, sehingga hanya punya satu tahap stok (`gudang`) dan tidak bisa melalui mutasi `goreng`. Alur goreng untuk ketiganya tidak dibuat di seed sampai open question O4 diputuskan.
+Nugget, French fries, dan sosis memakai kategori `lainnya`, sehingga hanya punya satu tahap stok (`gudang`) dan tidak bisa melalui mutasi `goreng`. Ketiganya digoreng saat dibutuhkan dan penggorengannya tidak dicatat sebagai movement (O4, **diputuskan ketua 28 Nov**).
 
 ### 2B. Menu paket (resep tetap di `paket_items`)
 
@@ -94,7 +94,7 @@ Semua paket: `kategori = paket`, `unit = paket`, tanpa saldo sendiri. Paket yang
 | `kms-ftpack` | FT Pack | `minuman` | `buah` | 4.000 | true |
 | `kms-ftkaca` | FT Kaca | `minuman` | `botol` | 4.000 | true |
 
-\* **`track_stock` sudah masuk draf skema H-02 (25 Nov) dan menunggu review DS.** Produk dengan `track_stock = false` (minuman racikan dan saus) dibuat saat dipesan, sehingga tidak punya saldo stok fisik: tidak dibuatkan baris `stock_balances`/`stock_thresholds` dan tidak menulis baris `jual` di ledger. Definisi kolomnya ada di `docs/database-schema.md` §5.2; daftar nilai per produk tetap di tabel-tabel bagian ini.
+\* **`track_stock` sudah masuk skema H-02 (25 Nov) dan disetujui DS di PR #12.** Produk dengan `track_stock = false` (minuman racikan dan saus) dibuat saat dipesan, sehingga tidak punya saldo stok fisik: tidak dibuatkan baris `stock_balances`/`stock_thresholds` dan tidak menulis baris `jual` di ledger. Definisi kolomnya ada di `docs/database-schema.md` §5.2; daftar nilai per produk tetap di tabel-tabel bagian ini.
 
 ### 2E. Ambang minimum stok (`stock_thresholds`) (F1)
 
@@ -214,7 +214,7 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
    - Minuman 51: Es Teh 20, Es Rasa 10, Thai Tea 6, Lemon Tea 5, Prima Cup 5, TBL Pet 5 (simulasi varian minuman). Minuman racikan (`track_stock = false`) tidak tercatat di ledger, jadi dicocokkan lewat `transaction_items`, bukan `stock_movements`.
    - Nasi, lauk, dan saus **diputuskan** tidak termasuk dalam angka rekap penjualan ayam.
    - **Catatan simulasi:** Sesuai review Ketua (27 Nov), yang disamakan dengan rekap primer hanya angka total terjual (796 ayam + 51 minuman); alokasi stok masuk supplier, rincian varian minuman, dan sampel paket adalah simulasi dummy yang disetujui.
-   - Syarat tambahan: `v_stock_reconciliation` = 0 untuk data seed (N1).
+   - Syarat tambahan: `v_stock_reconciliation` = 0 untuk data seed (N1). Generator sudah memvalidasi syarat ini di simulasinya, tetapi angka di database baru bisa dipastikan setelah impor: impor langsung ke tabel tidak mengubah `stock_balances` (`database-schema.md` §8), jadi hasilnya bergantung pada strategi impor Q2.
 2. **Saldo non-negatif.** Saldo di `freezer`, `etalase`, dan `gudang` tidak boleh minus pada waktu mana pun (`CHECK qty >= 0`). Seed harus diawali mutasi `masuk` yang cukup sebelum `goreng` dan `jual`.
 3. **Kronologis.** Mutasi `goreng` untuk suatu potongan selalu terjadi sebelum `jual` yang memakai saldo etalase hasil goreng itu.
 4. **Dataset teks AI.** Format dataset intent dan sentimen mengikuti [`docs/intent-definition.md`](intent-definition.md) (AI-01); tidak ditulis ulang di sini (N6).
@@ -226,8 +226,8 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 
 | # | Butir | Pemilik |
 | --- | --- | --- |
-| F2 | Kolom `products.track_stock` — **diputuskan FS 25 Nov**, sudah masuk draf H-02 §5.2; menunggu review DS | DS + FS (Fawwaz, Raditya) |
-| O4 | Lokasi dan alur goreng nugget, French fries, sosis — **usulan FS:** tetap `lainnya` + satu tahap `gudang`, tanpa movement `goreng` | FS + Mas Fawad |
+| F2 | ~~Kolom `products.track_stock`~~ → **selesai:** diputuskan FS 25 Nov, masuk H-02 §5.2, disetujui DS di PR #12 | DS + FS (Fawwaz, Raditya) |
+| O4 | ~~Lokasi dan alur goreng nugget, French fries, sosis~~ → **diputuskan ketua 28 Nov:** tetap `lainnya` + satu tahap `gudang`, digoreng saat dibutuhkan, tanpa movement `goreng` | Ketua |
 | — | Angka `min_stock` dan porsi komponen Mix Platter | Ketua → Mas Fawad |
 | — | Konfirmasi harga: TBL Pet (kamus: Rp6.000, menu: Rp4.000), Es Rasa, TBL Kaca, FT Kaca belum pasti → menunggu konfirmasi ke Mas Fawad | DS (Anggun) → Mas Fawad |
 | — | ~~Rincian 51 minuman per varian di rekap 22 Nov, dan konfirmasi bahwa nasi tidak ikut dihitung di angka 847~~ → **Diputuskan Anggun 26 Nov**: rincian 51 minuman ditetapkan (Es Teh 20, Es Rasa 10, Thai Tea 6, Lemon Tea 5, Prima Cup 5, TBL Pet 5); nasi & lauk diposisikan di luar 847 | DS (Anggun) |

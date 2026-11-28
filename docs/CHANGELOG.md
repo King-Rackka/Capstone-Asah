@@ -6,6 +6,7 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-11-28 · [docs] Sinkronisasi dokumen antar-tim: format split dataset intent/sentimen disamakan dengan H-04 (train/val/test 70/15/15, `group_id`, set OOS); akses Streamlit lewat `DS_DATABASE_URL`; kode error `STORE_ALREADY_OPEN` tidak dobel dan `PRODUCT_HAS_HISTORY` dilengkapi; O1, O4, I4 diputuskan dan arah Q3 ditetapkan (rincian menyusul); kode `C7` ganda di open-questions jadi `Q4`; data dictionary v1.2.2; klaim `v_stock_reconciliation` di README diperjelas sebagai hasil simulasi generator · PRD, system-design, database-schema, data-dictionary, open-questions, data-science/AGENTS, data-science/README, README
 - 2026-11-28 · [DS-03] Generator dan dataset seed 22 Nov: 823 baris transaksi (796 ayam + 51 minuman, 20 paket), 812 mutasi stok; alur perkedel lengkap, stok awal semua produk, sisa etalase bersih 0 saat tutup · data-dictionary, data-science/README, README, CHANGELOG
 - 2026-11-27 · [FS-02] `/internal/stock-summary`: `items` tidak memuat produk `kategori = 'paket'` (tidak punya saldo sendiri, menghindari `qty: null` + `track_stock: true`); paket hanya lewat `paket_availability` · system-design, database-schema
 

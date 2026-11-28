@@ -269,7 +269,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 - Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya.
 - Produk `kategori = 'paket'` **tidak dikirim di `items`**. Paket tidak punya saldo sendiri (stoknya dari komponen, `database-schema.md` §5.2), jadi kalau ikut ia akan muncul dengan `qty: null` tetapi `track_stock: true`, kombinasi yang tidak didefinisikan. Ketersediaan paket hanya ada di `paket_availability`.
 - Produk `track_stock = false` (minuman racikan, saus) dikirim di `items` dengan `qty: null`, `location: null`, `min_stock: null`, `is_below_min: false`, dan `track_stock: false`. AI memakai `track_stock` untuk membedakan **"terdaftar tapi stok tidak dicatat"** dari **"belum terdaftar"** — keputusan FS (26 Nov), opsi (a).
-- Lauk `lainnya` (nugget, French fries, sosis) memakai satu tahap `gudang`; usulan FS menunggu konfirmasi Mas Fawad (open-questions O4).
+- Lauk `lainnya` (nugget, French fries, sosis) memakai satu tahap `gudang` dan digoreng saat dibutuhkan, tanpa movement `goreng` — **diputuskan ketua, 28 Nov** (open-questions O4).
 - `is_below_min` selalu boolean. Nilainya `false` bila ambang belum ditetapkan; `min_stock: null` adalah penanda bahwa ambang belum ada.
 - `komponen_penghambat` adalah **satu nama produk** (teks) dari `v_paket_availability`, bukan array UUID. Contoh: `"Dada Atas"`.
 - `paket_availability[].available` boleh bernilai `null` bila semua komponen paket `track_stock = false`; artinya ketersediaan tidak dibatasi stok, jadi tampilkan sebagai tersedia — jangan diperlakukan sebagai 0.
@@ -413,12 +413,11 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | 409 | OPNAME_LOCKED | Mengubah sesi opname yang sudah terkunci |
 | 409 | STORE_CLOSED | Transaksi baru untuk tanggal yang sudah ditutup |
 | 409 | STORE_NOT_OPEN | Menutup toko yang belum dibuka, atau membuka ulang sesi yang belum ditutup |
-| 409 | STORE_ALREADY_OPEN | Membuka toko padahal sesi hari itu sudah terbuka |
 | 409 | STORE_ALREADY_OPEN | Membuka toko padahal masih ada sesi `open` — tutup dulu sebelum buka ulang |
 | 409 | STORE_OPEN | Membuka opname padahal toko sedang melayani (hanya boleh sebelum buka / setelah tutup) |
 | 409 | OPNAME_ALREADY_OPEN | Membuka sesi opname kedua saat masih ada sesi `draft` |
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
-| 409 | PRODUCT_HAS_HISTORY | Menghapus produk yang sudah punya riwayat transaksi/stok |
+| 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
 | 502 | AI_ERROR | AI Service membalas 5xx, JSON rusak, atau respons tidak sesuai kontrak |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi atau timeout; frontend menampilkan pesan jelas |
@@ -458,8 +457,8 @@ DS memakai database yang sama dengan aplikasi: data dummy masuk sebagai seed ber
 1. **Seed (Minggu 1):** data primer estimasi dari Mas Fawad + data dummy realistis disusun dan divalidasi di notebook, lalu diimpor ke `transactions`, `transaction_items`, dan `stock_movements` dengan waktu historis. Setiap baris seed diberi penanda `is_dummy = true` supaya bisa dipisah dari data asli dan dijelaskan di README.
 2. **Analisis (Minggu 2):** EDA dan model prediksi membaca data dari Supabase (atau ekspor CSV-nya). Untuk prediksi harian, pembagian train/test berdasarkan waktu (periode awal untuk latih, periode akhir untuk uji), bukan acak, agar tidak bocor.
 3. **Hasil ke web:** DS membuat view SQL (`v_daily_sales`, `v_hourly_sales`, `v_hourly_frying`, `v_perkedel_ratio`) yang dibaca dashboard owner, dan job batch yang menulis `stock_forecasts`. Job dijalankan manual sebelum demo; dijadwalkan otomatis hanya jika waktu cukup.
-4. **Dasbor Streamlit:** membaca Supabase dengan kunci read-only dan menerima unggahan CSV; file dengan kolom salah atau kosong ditolak dengan pesan jelas (skenario uji Project Plan F).
-5. **Dataset teks AI:** dataset intent dan sentimen disimpan sebagai file terpisah train dan test, tanpa teks duplikat di antara keduanya, lalu diserahkan ke AI.
+4. **Dasbor Streamlit:** membaca Supabase lewat connection string Postgres `DS_DATABASE_URL` (role `ds_reader`, `database-schema.md` §9.1.1) dan menerima unggahan CSV; file dengan kolom salah atau kosong ditolak dengan pesan jelas (skenario uji Project Plan F).
+5. **Dataset teks AI:** dataset intent dan sentimen dibagi train/val/test 70/15/15 sebagai file terpisah. Dataset intent dibagi per `group_id` agar parafrase dari pola yang sama tidak tersebar lintas file, ditambah set out-of-scope untuk guardrail. Format lengkap di `intent-definition.md` §5 dan §7.
 
 | Artefak | Format | Lokasi | Dipakai oleh |
 | --- | --- | --- | --- |
@@ -467,8 +466,8 @@ DS memakai database yang sama dengan aplikasi: data dummy masuk sebagai seed ber
 | Seed operasional | CSV + script impor | data-science/ di repo | FS (demo), DS |
 | View analisis | SQL view di Supabase | Supabase | FS (dashboard), Streamlit |
 | Prediksi stok | Tabel `stock_forecasts` | Supabase | FS (FS-11) |
-| Dataset intent | CSV: train dan test, kolom text, intent | data-science/datasets/ | AI (AI-04) |
-| Dataset sentimen | CSV: train dan test, kolom text, label | data-science/datasets/ | AI (AI-10) |
+| Dataset intent | CSV `intent_train/val/test.csv` (kolom `id, group_id, text, intent, source`) + `oos_val.csv`, `oos_test.csv` | data-science/datasets/ | AI (AI-04, AI-09) |
+| Dataset sentimen | CSV `sentiment_train/val/test.csv` (kolom `id, text, label, source`) | data-science/datasets/ | AI (AI-10) |
 
 Data mentah dari Mas Fawad tidak di-commit ke repo; yang masuk repo hanya data yang sudah dibersihkan dan tidak memuat identitas atau data finansial keluarga.
 
@@ -484,7 +483,7 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | AI service FastAPI + ChromaDB | Free tier online (keputusan D4) | Cek dulu apakah RAM free tier cukup untuk model intent dan embedding |
 | Gemini API | Layanan Google, API key di AI service | Engine utama generation; kuota gratis terbatas |
 | Ollama SLM | Laptop tim lewat tunnel | Cadangan best effort saat Gemini gagal; ikut gagal → fallback |
-| Dasbor Streamlit | Hosting gratis, dipilih DS | Kunci Supabase read-only |
+| Dasbor Streamlit | Hosting gratis, dipilih DS | Connection string `DS_DATABASE_URL` (role `ds_reader`) |
 
 **Environment variable** (nama usulan; tiap folder punya `.env.example`, file `.env` tidak pernah di-commit):
 

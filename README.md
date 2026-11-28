@@ -160,7 +160,7 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya.
 | --- | --- | --- | --- |
 | Harga jual dan estimasi pengeluaran stok | Pengelola Madani Fried Chicken | Primer (estimasi) | Catatan rekap 22 Nov 2026 dari Mas Fawad |
 | Transaksi harian (`transactions_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 823 baris item transaksi merekonsiliasi 796 potong ayam + 51 minuman sesuai rekap 22 Nov, dilengkapi 20 transaksi paket untuk pengujian FS-07 |
-| Mutasi stok (`stock_movements_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 812 mutasi stok kronologis (masuk supplier, 5 kloter goreng mulai 07:30, jual, alokasi/produksi/sisa perkedel, stok awal produk lain aman); saldo non-negatif & `v_stock_reconciliation = 0` |
+| Mutasi stok (`stock_movements_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 812 mutasi stok kronologis (masuk supplier, 5 kloter goreng mulai 07:30, jual, alokasi/produksi/sisa perkedel, stok awal produk lain aman); saldo non-negatif dan ledger konsisten di simulasi generator |
 | Dataset intent | [TODO] | [TODO] | [TODO] |
 | Dataset sentimen ulasan | [TODO] | [TODO] | [TODO] |
 
@@ -171,7 +171,7 @@ Semua baris dummy di database ditandai `is_dummy = true`. Keterbatasan data dumm
 Data seed 22 Nov diproses dan divalidasi dengan aturan ketat:
 - **Missing values & duplikasi:** 0 missing values pada kolom wajib, nomor unik transaksi dan item unik.
 - **Integritas stok:** Saldo fisik pada `freezer`, `etalase`, dan `gudang` dijamin selalu `>= 0` di setiap detik operasional (07:15–20:35 WIB).
-- **Rekonsiliasi penuh:** Akumulasi pergerakan mutasi tepat sama dengan saldo akhir (`v_stock_reconciliation` selisih = 0). Total daun transaksi tepat 796 potong ayam (Dada Atas 125, Paha Atas 133, Sayap 94, Paha Bawah 226, Dada Bawah 218) dan 51 minuman.
+- **Rekonsiliasi di simulasi generator:** Akumulasi pergerakan mutasi tepat sama dengan saldo akhir hasil simulasi. `v_stock_reconciliation` di database baru bisa dicek setelah impor, dan hasilnya bergantung pada strategi impor (open-questions Q2). Total daun transaksi tepat 796 potong ayam (Dada Atas 125, Paha Atas 133, Sayap 94, Paha Bawah 226, Dada Bawah 218) dan 51 minuman.
 
 ### Kamus data
 

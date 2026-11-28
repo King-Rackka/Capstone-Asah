@@ -122,7 +122,7 @@ Baca dari kiri ke kanan: artefak di kanan baru bisa dikerjakan setelah artefak d
 | H-03 | Format data antar-tim + data dictionary | DS (Abdur, Anggun) | FS (seed DB), AI (dataset) | Minggu 1, target internal 23 Nov |
 | H-04 | Definisi 4 intent + format dataset teks | AI (Ulya) | DS (dataset intent & sentimen) | Minggu 1, target internal 21 Nov |
 | H-05 | Dataset operasional bersih (stok & transaksi, dummy berlabel) | DS | FS (data demo), AI (uji cek stok/omzet), DS (EDA) | 26 Nov |
-| H-06 | Dataset intent siap latih, split train/test tanpa leakage | DS (Abdur) + AI (Ulya) | AI (Meiza, training) | 26 Nov |
+| H-06 | Dataset intent siap latih, split train/val/test per `group_id` tanpa leakage + set OOS val/test (format `intent-definition.md` §5) | DS (Abdur) + AI (Ulya) | AI (Meiza, training) | 26 Nov |
 | H-07 | Dataset sentimen positif/negatif | DS | AI (model sentimen) | 26 Nov |
 | H-08 | Mockup Figma mobile-first | FS | FS (frontend), DS (tata letak dasbor) | 26 Nov |
 | H-09 | Endpoint FastAPI teruji di Swagger UI (/predict-intent, chatbot, /analyze-sentiment) | AI | FS (integrasi) | 3 Des |
@@ -145,8 +145,8 @@ DS menyediakan data yang dipakai semua path di Minggu 1, lalu menjawab pertanyaa
 | DS-02 | Kumpulkan data primer estimasi dari Mas Fawad: catatan stok harian, estimasi pengeluaran per potongan, harga jual | Abdur, Anggun | Wajib | F15 | Jawaban Mas Fawad (bagian terakhir) | DS-03 | 1 | Angka estimasi tercatat dengan sumbernya |
 | DS-03 | Data wrangling (gathering, assessing, cleaning) data stok freezer, etalase, minuman, dan transaksi; buat data dummy realistis berlabel | Abdur, Anggun | Wajib | F5, F15, F18 | DS-02, H-02 | H-05, DS-07, DS-08 | 1 | Tanpa missing value dan duplikat, stok tidak negatif, kolom dummy berlabel + cara pembuatan + keterbatasan |
 | DS-04 | Data dictionary dan format data yang disepakati dengan FS & AI (CSV/JSON/tabel DB) + cara pakainya | Abdur, Anggun | Wajib | F8, F20, F18 | H-02 | H-03 untuk FS dan AI | 1 | Kamus data per kolom (arti, tipe, satuan, aturan valid) disetujui FS dan AI |
-| DS-05 | Dataset intent bersama Ulya: pelabelan 4 intent, pembagian train/test tanpa kebocoran | Abdur | Wajib | F19, F21 | H-04 | H-06 → AI-04 | 1 | Label jelas dan diperiksa, split tanpa teks duplikat lintas train/test |
-| DS-06 | Dataset sentimen ulasan (positif/negatif) berbahasa Indonesia, tanpa identitas pribadi | Abdur, Anggun | Tambahan | F19, F21 | H-04 | H-07 → AI-10 | 1 | Dataset berlabel + split train/test |
+| DS-05 | Dataset intent bersama Ulya: pelabelan 4 intent, pembagian train/val/test 70/15/15 per `group_id` tanpa kebocoran, plus `oos_val`/`oos_test` untuk guardrail | Abdur | Wajib | F19, F21 | H-04 | H-06 → AI-04 | 1 | Label jelas dan diperiksa, satu `group_id` tidak tersebar lintas train/val/test (`intent-definition.md` §5) |
+| DS-06 | Dataset sentimen ulasan (positif/negatif) berbahasa Indonesia, tanpa identitas pribadi | Abdur, Anggun | Tambahan | F19, F21 | H-04 | H-07 → AI-10 | 1 | Dataset berlabel + split train/val/test 70/15/15 (`intent-definition.md` §7) |
 | DS-07 | EDA: jam sibuk penggorengan, tren penjualan per potongan/Paket Besar, rasio sisa ayam untuk perkedel; rekomendasi jadwal goreng | Abdur, Anggun | Wajib | F6, F7, F9 | DS-03 | H-11 → FS-08 | 2 | Setiap pertanyaan DS-01 terjawab dengan visualisasi + penjelasan proses + rekomendasi yang mudah dipahami UMKM |
 | DS-08 | Model prediksi penjualan terlaris / kebutuhan stok potongan harian: feature engineering, test set terpisah, bandingkan model | Abdur, Anggun | Tambahan | F23–F26 | DS-03 | H-11 → FS-11 | 2 | Metrik di test set + tabel perbandingan + keterbatasan di README |
 | DS-09 | Dasbor analisis interaktif (Streamlit atau di web FS): indikator bisnis, grafik jam sibuk, filter periode/item, update data via unggah file atau koneksi DB | Abdur, Anggun | Tambahan | F12–F16 | DS-07, H-10 | FS-11 | 2–3 | Filter berjalan; file dengan kolom salah/kosong ditolak dengan pesan jelas |
