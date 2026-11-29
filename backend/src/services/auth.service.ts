@@ -1,0 +1,68 @@
+import { AppError } from '../lib/errors.js';
+import { supabaseAdmin, supabaseAuth } from '../lib/supabase.js';
+import type { AuthRole } from '../middleware/auth.js';
+
+export interface LoginResult {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  token_type: 'bearer';
+  user: { id: string; nama: string; role: AuthRole };
+}
+
+export async function login(email: string, password: string): Promise<LoginResult> {
+  const { data, error } = await supabaseAuth().auth.signInWithPassword({ email, password });
+  if (error || !data.session || !data.user) {
+    throw new AppError('UNAUTHORIZED', 'Email atau password salah');
+  }
+
+  const { data: profile, error: profileErr } = await supabaseAdmin()
+    .from('profiles')
+    .select('id, nama, role, is_active')
+    .eq('id', data.user.id)
+    .maybeSingle();
+  if (profileErr) throw profileErr;
+  if (!profile) {
+    throw new AppError('UNAUTHORIZED', 'Profil tidak ditemukan');
+  }
+
+  const typed = profile as { id: string; nama: string; role: AuthRole; is_active: boolean };
+  if (!typed.is_active) {
+    throw new AppError('UNAUTHORIZED', 'Akun dinonaktifkan');
+  }
+
+  return {
+    access_token: data.session.access_token,
+    refresh_token: data.session.refresh_token,
+    expires_in: data.session.expires_in ?? 3600,
+    token_type: 'bearer',
+    user: { id: typed.id, nama: typed.nama, role: typed.role },
+  };
+}
+
+export async function refresh(refreshToken: string) {
+  const { data, error } = await supabaseAuth().auth.refreshSession({ refresh_token: refreshToken });
+  if (error || !data.session) {
+    throw new AppError('UNAUTHORIZED', 'Refresh token tidak valid');
+  }
+  return {
+    access_token: data.session.access_token,
+    refresh_token: data.session.refresh_token,
+    expires_in: data.session.expires_in ?? 3600,
+    token_type: 'bearer' as const,
+  };
+}
+
+export async function me(userId: string) {
+  const { data: profile, error } = await supabaseAdmin()
+    .from('profiles')
+    .select('id, nama, role, is_active')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!profile) {
+    throw new AppError('UNAUTHORIZED', 'Profil tidak ditemukan');
+  }
+  const typed = profile as { id: string; nama: string; role: AuthRole; is_active: boolean };
+  return { id: typed.id, nama: typed.nama, role: typed.role, is_active: typed.is_active };
+}

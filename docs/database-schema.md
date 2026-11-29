@@ -680,7 +680,7 @@ fn_move_stock(
 Algoritma:
 
 1. Tolak `p_qty` null atau ≤ 0 → `VALIDATION_ERROR`. **Produk `track_stock = false` dan paket juga ditolak di sini** — keduanya tidak punya baris `stock_balances`, jadi movement apa pun untuknya selalu gagal di langkah 4; lebih baik ditolak sejak awal dengan pesan jelas.
-2. Cocokkan `p_type` dengan bentuk sah di §5.4.1, **termasuk kolom sesi**: `jual` wajib `p_transaction_id`; `sisa_ke_perkedel`/`produksi_perkedel` wajib `p_closing_session_id`; `koreksi` wajib `p_reason`. Salah satu tidak terpenuhi → `VALIDATION_ERROR` **sebelum** menyentuh saldo.
+2. Cocokkan `p_type` dengan bentuk sah di §5.4.1, **termasuk kolom sesi**: `jual` wajib `p_transaction_id`; `sisa_ke_perkedel` wajib `p_closing_session_id`; `produksi_perkedel` `p_closing_session_id` **boleh null** (jalur pagi staf dapur — selaras §5.4.1 dan §7.5); `koreksi` wajib `p_reason`. Salah satu tidak terpenuhi → `VALIDATION_ERROR` **sebelum** menyentuh saldo.
 3. Cocokkan `products.kategori` dengan lokasi: `potongan_ayam` hanya `freezer`/`etalase`, kategori lain hanya `gudang`. `jual` wajib dari `fn_sales_location(kategori)` (§7.0) — ini yang menegakkan "kasir hanya memotong stok etalase".
 4. Jika `p_from` terisi: `select qty from stock_balances ... for update`. Tidak ada baris atau `qty < p_qty` → `STOCK_INSUFFICIENT` (seluruh aksi batal).
 5. Kurangi saldo `p_from`, tambah/upsert saldo `p_to`.
@@ -767,7 +767,7 @@ Algoritma:
    | `kasir` | **hanya `salah_input`** |
    | `owner` | semua nilai |
 
-   Selain itu → `FORBIDDEN`. Alasannya: tanpa batas ini, kasir yang salah input cukup memilih `pelanggan_batal` atau `lainnya`, dan kerugiannya pindah dari kasir ke toko — keputusan "kerugian ditanggung kasir" hilang. Pembatalan karena pelanggan/kurir/stok habis adalah urusan owner karena menyangkut uang toko.
+   Selain itu → `FORBIDDEN`. Alasannya: tanpa batas ini, kasir yang salah input cukup memilih `pelanggan_batal` atau `lainnya`, dan kerugiannya pindah dari kasir ke toko — keputusan "kerugian ditanggung kasir" hilang. **Dan sejak 0014 (RT-03) hanya untuk transaksi miliknya sendiri:** bila `p_actor` ber-role `kasir`, fungsi menolak bila `kasir_id` transaksi ≠ `p_actor` — `FORBIDDEN: kasir hanya bisa membatalkan transaksi miliknya sendiri`; owner boleh membatalkan transaksi siapa pun. Pembatalan karena pelanggan/kurir/stok habis adalah urusan owner karena menyangkut uang toko.
 
    **Konsekuensi operasional yang disadari:** kasir tidak bisa membereskan pembatalan non-`salah_input` saat owner tidak ada di tempat. Mitigasinya jalur usulan: `POST /transactions/:id/void-request` oleh kasir → owner menyetujui dari HP. Lihat `open-questions` Q4.
 
@@ -828,20 +828,19 @@ Jalur keluar untuk transaksi QR yang belum lunas. Tanpa fungsi ini, `pending` + 
 fn_settle_payment(
   p_transaction_id uuid,
   p_actor          uuid,
-  p_result         payment_status   -- 'paid' | 'failed'
+  p_result         payment_status,   -- 'paid' | 'failed'
+  p_switch_to_cash boolean default false
 ) returns transactions
 ```
 
-Algoritma:
+Mesin status yang dijaga fungsi (semua cabang divalidasi di dalam transaksi):
 
-1. Transaksi harus `payment_status = 'pending'` dan `status = 'draft'`; selain itu `VALIDATION_ERROR`.
-2. `paid` → `payment_status = 'paid'`, `paid_at = now()`, **`status = 'confirmed'`**. Transaksi baru masuk omzet sekarang.
-3. `failed` → `payment_status = 'failed'`, `status` **tetap `draft`**, dan kasir wajib memilih satu dari dua jalan keluar berikut (backend menolak respons tanpa pilihan):
-   - **ganti ke tunai:** set `payment_method = 'tunai'`, `payment_status = 'paid'`, `paid_at = now()`, `status = 'confirmed'`; atau
-   - **batalkan:** panggil `fn_void_transaction` (§7.2.2).
+1. Transaksi harus `payment_status = 'pending'` **atau** `'failed'`, keduanya dengan `status = 'draft'`; selain itu `VALIDATION_ERROR`. Dari `failed`, panggilan tanpa `p_switch_to_cash` ditolak — satu-satunya jalan keluar selain itu adalah `fn_void_transaction` (§7.2.2).
+2. `p_switch_to_cash = true` → **ganti ke tunai** dalam satu langkah atomik: `payment_method = 'tunai'`, `payment_status = 'paid'`, `paid_at = now()`, `status = 'confirmed'`. Sah dari `pending` (kasir langsung memilih tunai saat QR gagal) maupun dari `failed` (keputusan menyusul).
+3. Tanpa `p_switch_to_cash`: `paid` → `payment_status = 'paid'`, `paid_at = now()`, **`status = 'confirmed'`** (transaksi masuk omzet); `failed` → `payment_status = 'failed'`, `status` **tetap `draft`**, dan kasir wajib memilih jalan keluar — ganti tunai (panggil ulang dengan `p_switch_to_cash`) atau void.
 4. `fn_close_store` (§7.6) mengembalikan `warnings[]` bila masih ada transaksi `draft` pada tanggal itu, supaya QR yang terlupakan ketahuan sebelum toko dikunci.
 
-**Bila memakai payment gateway sungguhan**, status **tidak boleh** diubah kasir. Yang mengubah adalah `POST /payments/webhook` dengan verifikasi signature, dan `fn_settle_payment` hanya boleh dipanggil oleh owner untuk kasus manual. Lihat `open-questions` R1.
+**Bila memakai payment gateway sungguhan** (R1), kebijakan pemanggil berubah — status tidak boleh diubah kasir: `POST /payments/webhook` dengan verifikasi signature yang memanggil, dan pemanggilan manual dibatasi owner di backend. Mesin status di database **tidak berubah** oleh R1; hanya kebijakan siapa boleh memanggil yang ditetapkan backend.
 
 ### 7.3 `fn_correct_stock`
 
@@ -907,14 +906,19 @@ Mencatat porsi yang dipisahkan saat pemotongan untuk perkedel. Tidak mengubah sa
 Dua fungsi untuk siklus operasional harian. **Radit & Fawwaz, 19 Nov:** fitur tutup toko ada di MVP, dan owner maupun kasir boleh melakukannya.
 
 ```sql
-fn_open_store(p_actor uuid) returns uuid
+fn_open_store(p_actor uuid, p_note text default null) returns uuid
 fn_close_store(
   p_actor           uuid,
   p_sisa_etalase    jsonb,   -- [{product_id, qty_sisa}]
   p_hasil_perkedel  jsonb,   -- [{product_id, qty_hasil}]
   p_note            text default null
-) returns closing_sessions
+) returns jsonb   -- { session, warnings }
 ```
+
+Dua penyesuaian signature terhadap draf awal (diterapkan di migrasi 0010 dan teruji):
+
+- `fn_open_store` menerima `p_note` opsional. Langkah 4 di bawah mewajibkan alasan bila `session_no > 1`, padahal signature lama `fn_open_store(p_actor uuid)` tidak punya parameternya — fungsi kini menolak buka ulang tanpa alasan dengan `VALIDATION_ERROR`.
+- `fn_close_store` mengembalikan `{session, warnings}`, bukan baris `closing_sessions` mentah, karena langkah 3 mewajibkan peringatan (selisih fisik lebih banyak dari sistem, transaksi QR `draft` yang tersisa) sampai ke kasir — tipe `closing_sessions` tidak bisa membawanya.
 
 **`fn_open_store`** — dipakai untuk buka pertama **dan** buka ulang:
 
@@ -973,7 +977,7 @@ Karena owner juga boleh menutup toko, `fn_close_store` menerima `p_actor` bertip
 
 Semua view memakai `created_at at time zone 'Asia/Jakarta'` agar tanggal/jam mengikuti WIB.
 
-**Setiap view analitik yang membaca `transactions` atau `stock_movements` wajib mengekspos `is_dummy`** sebagai kolom (bukan filter). Alasannya: data seed DS diberi `is_dummy = true`, dan DS harus bisa memisahkan data dummy dari data asli di analisis mana pun. Kalau hanya `v_daily_sales` yang punya kolom itu, `v_hourly_sales`, `v_hourly_frying`, dan `v_perkedel_ratio` akan mencampur keduanya tanpa cara memisahkannya.
+**Setiap view analitik yang membaca `transactions` atau `stock_movements` wajib mengekspos `is_dummy`** sebagai kolom (bukan filter). Alasannya: data seed DS diberi `is_dummy = true`, dan DS harus bisa memisahkan data dummy dari data asli di analisis mana pun. Kalau hanya `v_daily_sales` yang punya kolom itu, `v_hourly_sales`, `v_hourly_frying`, dan `v_perkedel_ratio` akan mencampur keduanya tanpa cara memisahkannya. `v_stock_reconciliation` adalah pengecualian yang disengaja: ia membandingkan saldo dengan **seluruh** ledger dalam satu pembanding, jadi memecah perhitungannya per penanda dummy justru menghasilkan selisih palsu.
 
 **Tetapi mengekspos kolom saja tidak cukup — harus ada aturan filter default.** Endpoint `/reports/*` dan dashboard owner **memfilter `is_dummy = false`** secara default. Default ini diatur env backend `INCLUDE_DUMMY_DATA`: `false` di project produksi, `true` di project demo yang hanya berisi seed DS (Q2). Urutan prioritasnya:
 
@@ -988,7 +992,7 @@ Semua view memakai `created_at at time zone 'Asia/Jakarta'` agar tanggal/jam men
 | `v_hourly_sales` | `tanggal`, `jam`, `product_id`, `qty`, `omzet`, `is_dummy` | FS-08, DS-07 |
 | `v_hourly_frying` | `tanggal`, `jam`, `product_id`, `qty_goreng`, `is_dummy` (dari `stock_movements.type = 'goreng'`) | DS-07 (jam sibuk) |
 | `v_perkedel_ratio` | `tanggal`, `qty_alokasi_potong`, `qty_sisa_tutup`, `qty_produksi_perkedel`, `is_dummy` | DS-07 |
-| `v_stock_current` | `product_id`, `nama`, `location`, `qty`, `min_stock`, `is_below_min` | FS-13, AI-06 |
+| `v_stock_current` | `product_id`, `nama`, `kategori`, `location`, `qty`, `min_stock`, `is_below_min` | FS-13, AI-06 |
 | `v_paket_availability` | `paket_product_id`, `paket_nama`, `available`, `komponen_penghambat` | FS-07 (kasir), FS-13 |
 | `v_daily_losses` | `tanggal`, `reason_code`, `jumlah_void`, `total_kerugian`, `kerugian_kasir`, `kerugian_toko` | FS-08 (owner) |
 | `v_cancelled_transactions` | `tanggal`, `transaction_id`, `kasir`, `total`, `reason_code`, `cancel_reason`, `loss_bearer`, `loss_settled_at`, `cancelled_by`, `cancelled_at` | FS-07, FS-08 (buku kas) |
@@ -1066,7 +1070,7 @@ where p.is_active;
 `v_paket_availability` menurunkan ketersediaan tiap paket dari stok komponennya:
 
 ```sql
-create view v_paket_availability with (security_invoker = true) as
+create view v_paket_availability as
 select b.paket_product_id,
        p.nama as paket_nama,
        -- komponen nonaktif => paket tidak tersedia, bukan diabaikan
@@ -1110,7 +1114,7 @@ group by b.paket_product_id, p.nama;
 - RLS aktif di **semua** tabel.
 - **Tidak ada policy sama sekali.** Tidak ada policy untuk `anon`, tidak ada policy tulis untuk `authenticated`, dan **tidak ada policy baca untuk `profiles`** — frontend tidak pernah memanggil Supabase langsung (keputusan D2), backend memakai `service_role` yang melewati RLS, sehingga policy baca `profiles` untuk `GET /auth/me` tidak akan pernah dievaluasi. RLS tanpa policy lebih mudah diaudit daripada RLS dengan satu policy yang tidak terpakai.
 - Semua tabel memakai `revoke all ... from anon, authenticated`; akses penuh hanya `service_role`.
-- View dibuat dengan `with (security_invoker = true)`; akses hanya lewat backend.
+- View dijalankan dengan **hak pemilik** (tanpa `security_invoker`), disengaja dan teruji: dengan `security_invoker`, pembaca view harus punya `select` pada tabel dasar — padahal tabel dasar dikunci RLS tanpa policy, sehingga role `ds_reader` (§9.1.1) mustahil membaca apa pun (terbukti `permission denied for table transactions` saat probe). Dengan hak pemilik, base table tetap terkunci untuk semua non-owner, dan akses view dikendalikan murni lewat grant: `anon`/`authenticated` tidak diberi hak apa pun pada view (dicabut di 0013 — loop revoke 0012 hanya mencakup `pg_tables`, view luput), `service_role` dan role DS diberi `select` view secara eksplisit.
 - **Fungsi wajib dicabut EXECUTE-nya** — lihat §7 pembuka. Tanpa itu semua poin di atas tidak berarti, karena fungsi `security definer` bisa dipanggil langsung lewat `/rest/v1/rpc/` dan melewati RLS.
 
 ### 9.1.1 Akses Data Science
@@ -1128,7 +1132,7 @@ Variabel di `data-science/.env.example` diganti dari `SUPABASE_URL`/`SUPABASE_RE
 
 ### 9.2 Matriks hak akses per role
 
-**Radit & Fawwaz, 19 Nov** menulis tiga kalimat: owner boleh semuanya, kasir melihat stok saja, staf dapur input stok. **Tabel per kemampuan di bawah adalah perluasan saya** atas tiga kalimat itu — misalnya hak kasir membuat transaksi dan menutup toko adalah keputusan desain saya, bukan pernyataan Fawwaz. Tabel ini dipakai backend untuk cek role di setiap endpoint.
+**Radit & Fawwaz, 19 Nov** menulis tiga kalimat: owner boleh semuanya, kasir melihat stok saja, staf dapur input stok. **Tabel per kemampuan di bawah adalah perluasan saya** atas tiga kalimat itu — misalnya hak kasir membuat transaksi dan menutup toko adalah keputusan desain saya, bukan pernyataan Fawwaz. Tabel ini dipakai backend untuk cek role di setiap endpoint. **Sejak migrasi 0014 (hasil red team), sebagian besar baris matriks juga ditegakkan di dalam fungsi Postgres** — bukan hanya backend: `fn_create_transaction`/`fn_open_store`/`fn_close_store`/`fn_settle_payment`/`fn_cancel_ojol_order` menolak selain kasir–owner, `fn_move_stock` menolak sesuai tipe movement (masuk/goreng → staf dapur–owner; jual/sisa_ke_perkedel → kasir–owner; koreksi → kasir–owner, jalur API tetap `fn_correct_stock` owner-only), dan `fn_void_transaction` menolak kasir yang membatalkan transaksi milik orang lain.
 
 | Kemampuan | Owner | Kasir | Staf dapur |
 | --- | :---: | :---: | :---: |
@@ -1253,7 +1257,11 @@ Pembuatan: lewat Supabase Admin API (`auth.admin.createUser`) agar password mema
 | Riwayat chatbot tersimpan (checklist B21) | `chat_logs` |
 | Akurasi stock opname ≥ 95% bisa diukur | `opname_items.diff` generated + rumus di §5.10 |
 | Harga dihitung dari database, bukan frontend | `transaction_items.unit_price` diisi `fn_create_transaction` |
-| Hak akses per role | matriks §9.2 dicek backend di setiap endpoint |
+| Hak akses per role | matriks §9.2 dicek backend di setiap endpoint **dan dijaga ulang di dalam fungsi Postgres** (0014) |
+| Teks bebas tidak dipakai menyimpan payload berlebihan | CHECK 500 karakter pada `transactions.note`, `transactions.cancel_reason`, `stock_movements.note/reason` (0014, RT-05) |
+| Replay `client_ref` dengan keranjang berbeda ditolak | fingerprint channel+method+item dibandingkan sebelum dedup (0014, RT-06) |
+| `qty` wajib JSON number | `jsonb_typeof` dicek sebelum cast di `fn_create_transaction` (0014, RT-07) |
+| `alokasi_perkedel` hanya lewat jalur tunggal | `fn_move_stock` menolak tipe itu (0014, RT-04) |
 
 ---
 

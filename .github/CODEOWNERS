@@ -2,13 +2,17 @@
 # Baris yang masih dikomentari menunggu username GitHub anggota.
 # Ganti [nama] dengan username asli, hapus tanda # di depannya, lalu commit lewat PR.
 # Setiap folder butuh minimal dua pemilik karena penulis PR tidak bisa menyetujui PR-nya sendiri.
+#
+# Status 29 Nov: jalur FS aktif (faizkacu + King-Rackka terverifikasi dari
+# aktivitas fork). Jalur AI/DS masih menunggu username GitHub Ulya, Meiza,
+# Abdur, dan Anggun — lengkapi lalu hapus tanda #.
 
-# /frontend/                   @[fawwaz] @[raditya]
-# /backend/                    @[fawwaz] @[raditya]
-# /backend/supabase/           @[fawwaz] @[raditya] @rachmankirin @[anggun]
+/frontend/                   @faizkacu @King-Rackka
+/backend/                    @faizkacu @King-Rackka
+/backend/supabase/           @faizkacu @King-Rackka @rachmankirin
 # /ai-service/                 @[ulya] @[meiza]
 # /data-science/               @rachmankirin @[anggun]
 # /data-science/datasets/      @rachmankirin @[anggun] @[ulya] @[meiza]
 # /docs/                       @rachmankirin @[anggun]
 # /README.md                   @rachmankirin @[anggun]
-# /.github/                    @rachmankirin @[fawwaz]
+/.github/                    @rachmankirin @faizkacu

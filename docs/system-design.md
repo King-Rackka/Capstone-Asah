@@ -415,10 +415,12 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | 409 | STORE_CLOSED | Transaksi baru untuk tanggal yang sudah ditutup |
 | 409 | STORE_NOT_OPEN | Menutup toko yang belum dibuka, atau membuka ulang sesi yang belum ditutup |
 | 409 | STORE_ALREADY_OPEN | Membuka toko padahal masih ada sesi `open` — tutup dulu sebelum buka ulang |
+| 409 | STORE_ALREADY_CLOSED | Menutup toko padahal sesi terbaru hari itu sudah `closed` (dipancarkan `fn_close_store`, `database-schema.md` §7.6) |
 | 409 | STORE_OPEN | Membuka opname padahal toko sedang melayani (hanya boleh sebelum buka / setelah tutup) |
 | 409 | OPNAME_ALREADY_OPEN | Membuka sesi opname kedua saat masih ada sesi `draft` |
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
+| 429 | RATE_LIMITED | Terlalu banyak percobaan login/refresh dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
 | 502 | AI_ERROR | AI Service membalas 5xx, JSON rusak, atau respons tidak sesuai kontrak |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi atau timeout; frontend menampilkan pesan jelas |
@@ -491,7 +493,7 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | Service | Variabel |
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
-| Backend | SUPABASE_URL, SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
+| Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
 | AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
 
