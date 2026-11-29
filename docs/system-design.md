@@ -420,6 +420,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | 409 | OPNAME_ALREADY_OPEN | Membuka sesi opname kedua saat masih ada sesi `draft` |
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
+| 429 | RATE_LIMITED | Terlalu banyak percobaan login/refresh dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
 | 502 | AI_ERROR | AI Service membalas 5xx, JSON rusak, atau respons tidak sesuai kontrak |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi atau timeout; frontend menampilkan pesan jelas |

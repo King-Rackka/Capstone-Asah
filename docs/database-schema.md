@@ -767,7 +767,7 @@ Algoritma:
    | `kasir` | **hanya `salah_input`** |
    | `owner` | semua nilai |
 
-   Selain itu → `FORBIDDEN`. Alasannya: tanpa batas ini, kasir yang salah input cukup memilih `pelanggan_batal` atau `lainnya`, dan kerugiannya pindah dari kasir ke toko — keputusan "kerugian ditanggung kasir" hilang. Pembatalan karena pelanggan/kurir/stok habis adalah urusan owner karena menyangkut uang toko.
+   Selain itu → `FORBIDDEN`. Alasannya: tanpa batas ini, kasir yang salah input cukup memilih `pelanggan_batal` atau `lainnya`, dan kerugiannya pindah dari kasir ke toko — keputusan "kerugian ditanggung kasir" hilang. **Dan sejak 0014 (RT-03) hanya untuk transaksi miliknya sendiri:** bila `p_actor` ber-role `kasir`, fungsi menolak bila `kasir_id` transaksi ≠ `p_actor` — `FORBIDDEN: kasir hanya bisa membatalkan transaksi miliknya sendiri`; owner boleh membatalkan transaksi siapa pun. Pembatalan karena pelanggan/kurir/stok habis adalah urusan owner karena menyangkut uang toko.
 
    **Konsekuensi operasional yang disadari:** kasir tidak bisa membereskan pembatalan non-`salah_input` saat owner tidak ada di tempat. Mitigasinya jalur usulan: `POST /transactions/:id/void-request` oleh kasir → owner menyetujui dari HP. Lihat `open-questions` Q4.
 
@@ -1132,7 +1132,7 @@ Variabel di `data-science/.env.example` diganti dari `SUPABASE_URL`/`SUPABASE_RE
 
 ### 9.2 Matriks hak akses per role
 
-**Radit & Fawwaz, 19 Nov** menulis tiga kalimat: owner boleh semuanya, kasir melihat stok saja, staf dapur input stok. **Tabel per kemampuan di bawah adalah perluasan saya** atas tiga kalimat itu — misalnya hak kasir membuat transaksi dan menutup toko adalah keputusan desain saya, bukan pernyataan Fawwaz. Tabel ini dipakai backend untuk cek role di setiap endpoint.
+**Radit & Fawwaz, 19 Nov** menulis tiga kalimat: owner boleh semuanya, kasir melihat stok saja, staf dapur input stok. **Tabel per kemampuan di bawah adalah perluasan saya** atas tiga kalimat itu — misalnya hak kasir membuat transaksi dan menutup toko adalah keputusan desain saya, bukan pernyataan Fawwaz. Tabel ini dipakai backend untuk cek role di setiap endpoint. **Sejak migrasi 0014 (hasil red team), sebagian besar baris matriks juga ditegakkan di dalam fungsi Postgres** — bukan hanya backend: `fn_create_transaction`/`fn_open_store`/`fn_close_store`/`fn_settle_payment`/`fn_cancel_ojol_order` menolak selain kasir–owner, `fn_move_stock` menolak sesuai tipe movement (masuk/goreng → staf dapur–owner; jual/sisa_ke_perkedel → kasir–owner; koreksi → kasir–owner, jalur API tetap `fn_correct_stock` owner-only), dan `fn_void_transaction` menolak kasir yang membatalkan transaksi milik orang lain.
 
 | Kemampuan | Owner | Kasir | Staf dapur |
 | --- | :---: | :---: | :---: |
@@ -1257,7 +1257,11 @@ Pembuatan: lewat Supabase Admin API (`auth.admin.createUser`) agar password mema
 | Riwayat chatbot tersimpan (checklist B21) | `chat_logs` |
 | Akurasi stock opname ≥ 95% bisa diukur | `opname_items.diff` generated + rumus di §5.10 |
 | Harga dihitung dari database, bukan frontend | `transaction_items.unit_price` diisi `fn_create_transaction` |
-| Hak akses per role | matriks §9.2 dicek backend di setiap endpoint |
+| Hak akses per role | matriks §9.2 dicek backend di setiap endpoint **dan dijaga ulang di dalam fungsi Postgres** (0014) |
+| Teks bebas tidak dipakai menyimpan payload berlebihan | CHECK 500 karakter pada `transactions.note`, `transactions.cancel_reason`, `stock_movements.note/reason` (0014, RT-05) |
+| Replay `client_ref` dengan keranjang berbeda ditolak | fingerprint channel+method+item dibandingkan sebelum dedup (0014, RT-06) |
+| `qty` wajib JSON number | `jsonb_typeof` dicek sebelum cast di `fn_create_transaction` (0014, RT-07) |
+| `alokasi_perkedel` hanya lewat jalur tunggal | `fn_move_stock` menolak tipe itu (0014, RT-04) |
 
 ---
 

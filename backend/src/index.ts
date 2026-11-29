@@ -3,6 +3,12 @@ import { getEnv } from './config/env.js';
 
 try {
   const env = getEnv();
+  if (env.INCLUDE_DUMMY_DATA) {
+    console.warn(
+      '[backend] INCLUDE_DUMMY_DATA=true — pastikan ini project demo; ' +
+        'data seed akan terhitung di laporan dan jawaban chatbot',
+    );
+  }
   const app = createApp();
   const server = app.listen(env.PORT, () => {
     console.log(`[backend] berjalan di http://localhost:${env.PORT}/api/v1`);

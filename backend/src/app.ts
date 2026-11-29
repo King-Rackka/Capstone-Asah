@@ -10,6 +10,9 @@ export function createApp() {
   const env = getEnv();
   const app = express();
 
+  // Deploy berada di belakang satu reverse proxy (Render/Vercel); tanpa ini
+  // req.ip untuk rate limit selalu IP proxy.
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(

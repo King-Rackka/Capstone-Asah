@@ -37,3 +37,25 @@ select has_table_privilege('ds_reader', 'public.v_daily_sales', 'select')  as vi
 
 **Checklist saat menambah view analitik baru:** tambahkan view itu ke daftar `grant select` di migrasi
 baru (jangan mengedit 0013), lalu `grant select on <view> to ds_reader, ds_writer, service_role;`.
+
+## Langkah manual yang butuh hak owner
+
+`revoke select on storage.objects, storage.buckets from anon, authenticated` (temuan red team RT-01)
+tidak bisa dijalankan dari role `postgres` karena grant-nya dibuat oleh `supabase_storage_admin`
+(pemilik tabel storage). Selama Storage tidak dipakai aplikasi, risikonya hanya metadata kosong.
+Begitu akses owner tersedia, jalankan:
+
+```sql
+set role supabase_storage_admin;
+revoke select on storage.objects, storage.buckets from anon, authenticated;
+reset role;
+```
+
+lalu buka komentar query ke-4 di `tests/05_acl_regression.sql` dan pastikan 0 baris.
+
+## Aturan menulis fungsi baru (hasil audit + red team)
+
+1. Akhiri migrasi dengan blok revoke eksekusi (lihat penutup 0012) — `create or replace function`
+   mengembalikan ACL `PUBLIC EXECUTE`.
+2. Fungsi bisnis wajib mengecek `profiles.role` pemanggil di dalam database (lihat `fn_move_stock`
+   di 0014), bukan mengandalkan backend sepenuhnya.

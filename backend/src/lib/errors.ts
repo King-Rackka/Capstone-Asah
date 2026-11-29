@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'PRODUCT_HAS_HISTORY'
   | 'AI_ERROR'
   | 'AI_UNAVAILABLE'
+  | 'RATE_LIMITED'
   | 'INTERNAL_ERROR';
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
@@ -36,6 +37,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   PRODUCT_HAS_HISTORY: 409,
   AI_ERROR: 502,
   AI_UNAVAILABLE: 503,
+  RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
 };
 
