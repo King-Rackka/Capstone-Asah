@@ -27,9 +27,13 @@ const authLimiter = rateLimit({
 });
 
 const loginSchema = Joi.object({
-  email: Joi.string().email().required(),
-  password: Joi.string().min(8).max(72).required(),
-});
+  email: Joi.string().email({
+    tlds: {
+        allow: ['com', 'id', 'net', 'org', 'local']
+    }
+  }).required(),
+    password: Joi.string().min(8).max(72).required(),
+  });
 
 const refreshSchema = Joi.object({
   refresh_token: Joi.string().required(),
