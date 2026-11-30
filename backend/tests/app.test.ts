@@ -75,6 +75,38 @@ describe('kontrak API', () => {
     expect(Array.isArray(res.body.error.details)).toBe(true);
   });
 
+  it('email domain lokal seed (@madani.local) lolos validasi', async () => {
+    state.auth = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: { user: null, session: null },
+          error: { message: 'Invalid login credentials' },
+        }),
+      },
+    };
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'owner-seed@madani.local', password: 'passwordku' });
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('email TLD Indonesia (.co.id) lolos validasi', async () => {
+    state.auth = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: { user: null, session: null },
+          error: { message: 'Invalid login credentials' },
+        }),
+      },
+    };
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'kasir@madani.co.id', password: 'passwordku' });
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
   it('auth/me dengan token valid mengembalikan profil', async () => {
     mockProfileSession({ id: 'u1', nama: 'Kasir Uji', role: 'kasir', is_active: true });
     const res = await request(app).get('/api/v1/auth/me').set('Authorization', 'Bearer token-uji');

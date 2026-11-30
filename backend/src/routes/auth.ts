@@ -27,13 +27,11 @@ const authLimiter = rateLimit({
 });
 
 const loginSchema = Joi.object({
-  email: Joi.string().email({
-    tlds: {
-        allow: ['com', 'id', 'net', 'org', 'local']
-    }
-  }).required(),
-    password: Joi.string().min(8).max(72).required(),
-  });
+  // tlds: false agar akun seed @madani.local dan TLD Indonesia nyata
+  // (.co.id, .ac.id, .sch.id, .or.id) tetap diterima; format email tetap dicek.
+  email: Joi.string().email({ tlds: false }).required(),
+  password: Joi.string().min(8).max(72).required(),
+});
 
 const refreshSchema = Joi.object({
   refresh_token: Joi.string().required(),
