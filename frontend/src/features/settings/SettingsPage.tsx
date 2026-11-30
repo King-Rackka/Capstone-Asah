@@ -14,8 +14,9 @@ export default function SettingsPage() {
   const isOwner = user?.role === 'owner';
 
   const tabClass = (value: SettingsTab) =>
-    `flex items-center justify-center gap-2 rounded-lg
-     px-4 py-2.5 text-sm font-medium transition-all
+    `flex flex-1 shrink-0 items-center justify-center gap-2
+     whitespace-nowrap rounded-lg px-4 py-2.5
+     text-sm font-medium transition-all @md:flex-none
      ${
        tab === value
          ? 'bg-white text-[#A0251B] shadow-sm'
@@ -23,9 +24,13 @@ export default function SettingsPage() {
      }`;
 
   return (
-    <section>
-      <h1 className="text-2xl font-bold tracking-tight
-                     text-gray-900 sm:text-3xl">
+    // @container: semua breakpoint "@..." di bawahnya mengikuti
+    // lebar area konten (bukan lebar layar), jadi aman walau sidebar lebar.
+    <section className="@container min-w-0">
+      <h1
+        className="text-[clamp(1.5rem,1.1rem+1.2vw,2rem)] font-bold
+                   leading-tight tracking-tight text-gray-900"
+      >
         Pengaturan
       </h1>
 
@@ -33,31 +38,38 @@ export default function SettingsPage() {
         Kelola informasi akun dan preferensi aplikasi.
       </p>
 
-      <div className="mt-6 inline-flex w-full gap-1
-                      rounded-xl bg-gray-200/60 p-1 sm:w-auto">
+      <div
+        role="tablist"
+        aria-label="Bagian pengaturan"
+        className="mt-6 flex w-full max-w-full gap-1 overflow-x-auto
+                   rounded-xl bg-gray-200/60 p-1
+                   @md:inline-flex @md:w-auto"
+      >
         <button
+          role="tab"
+          aria-selected={tab === 'profile'}
           onClick={() => setTab('profile')}
-          className={`${tabClass('profile')} flex-1`}
+          className={tabClass('profile')}
         >
-          <UserRound size={17} />
+          <UserRound size={17} className="shrink-0" />
           Profil saya
         </button>
 
         {isOwner && (
           <button
+            role="tab"
+            aria-selected={tab === 'users'}
             onClick={() => setTab('users')}
-            className={`${tabClass('users')} flex-1`}
+            className={tabClass('users')}
           >
-            <UsersRound size={17} />
+            <UsersRound size={17} className="shrink-0" />
             Pengguna
           </button>
         )}
       </div>
 
       <div className="mt-6">
-        {tab === 'users' && isOwner
-          ? <UserManagement />
-          : <ProfileSettings />}
+        {tab === 'users' && isOwner ? <UserManagement /> : <ProfileSettings />}
       </div>
     </section>
   );

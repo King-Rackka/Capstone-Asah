@@ -101,12 +101,8 @@ export default function Navbar({
           </button>
 
           <div className="min-w-0">
-            <p className="hidden text-xs text-gray-400 sm:block">
-              Madani POS & Stok
-            </p>
-
             <p
-              className="truncate text-sm font-semibold
+              className="truncate text-sm font-bold
                          text-gray-800"
             >
               {PAGE_LABELS[segment] ?? 'Dashboard'}

@@ -68,25 +68,32 @@ export default function ProfileSettings() {
   };
 
   const inputClass =
-    'mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 ' +
-    'text-sm outline-none focus:border-[#A0251B] ' +
-    'focus:ring-2 focus:ring-[#A0251B]/10 ' +
+    'mt-2 block h-12 w-full min-w-0 rounded-xl border border-gray-200 ' +
+    'bg-white px-4 text-sm outline-none transition-colors ' +
+    'focus:border-[#A0251B] focus:ring-2 focus:ring-[#A0251B]/10 ' +
     'disabled:bg-gray-100 disabled:text-gray-500';
 
+  const cardClass =
+    'min-w-0 rounded-2xl border border-gray-200 bg-white ' +
+    'p-4 @lg:p-6';
+
+  const primaryButton =
+    'w-full whitespace-nowrap rounded-xl bg-[#A0251B] px-5 py-3 ' +
+    'text-sm font-semibold text-white hover:bg-[#862017] ' +
+    'disabled:opacity-50 @md:w-auto';
+
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-2">
+    // Satu kolom di area konten sempit, dua kolom jika konten >= 768px
+    <div className="grid items-start gap-5 @3xl:grid-cols-2 @3xl:gap-6">
       {/* Informasi akun */}
-      <div className="rounded-2xl border border-gray-200
-                      bg-white p-5 sm:p-6">
+      <div className={cardClass}>
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-red-50 p-3 text-[#A0251B]">
+          <div className="shrink-0 rounded-xl bg-red-50 p-3 text-[#A0251B]">
             <UserRound size={21} />
           </div>
 
-          <div>
-            <h2 className="font-semibold text-gray-900">
-              Informasi akun
-            </h2>
+          <div className="min-w-0">
+            <h2 className="font-semibold text-gray-900">Informasi akun</h2>
             <p className="text-xs text-gray-500">
               Informasi pribadi pengguna aplikasi.
             </p>
@@ -131,27 +138,29 @@ export default function ProfileSettings() {
           </label>
 
           {message && (
-            <p role="status" className="rounded-lg bg-green-50
-                                      p-3 text-sm text-green-700">
+            <p
+              role="status"
+              className="rounded-lg bg-green-50 p-3 text-sm text-green-700"
+            >
               {message}
             </p>
           )}
 
           {error && (
-            <p role="alert" className="rounded-lg bg-red-50
-                                     p-3 text-sm text-red-700">
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+            >
               {error}
             </p>
           )}
 
           {isOwner && (
-            <div className="flex justify-end">
+            <div className="flex @md:justify-end">
               <button
                 type="submit"
                 disabled={saving || !nama.trim() || nama === user.nama}
-                className="rounded-xl bg-[#A0251B] px-5 py-3
-                           text-sm font-semibold text-white
-                           hover:bg-[#862017] disabled:opacity-50"
+                className={primaryButton}
               >
                 {saving ? 'Menyimpan...' : 'Simpan perubahan'}
               </button>
@@ -161,17 +170,14 @@ export default function ProfileSettings() {
       </div>
 
       {/* Keamanan akun */}
-      <div className="rounded-2xl border border-gray-200
-                      bg-white p-5 sm:p-6">
+      <div className={cardClass}>
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-red-50 p-3 text-[#A0251B]">
+          <div className="shrink-0 rounded-xl bg-red-50 p-3 text-[#A0251B]">
             <ShieldCheck size={21} />
           </div>
 
-          <div>
-            <h2 className="font-semibold text-gray-900">
-              Keamanan akun
-            </h2>
+          <div className="min-w-0">
+            <h2 className="font-semibold text-gray-900">Keamanan akun</h2>
             <p className="text-xs text-gray-500">
               Kelola keamanan kata sandi akun.
             </p>
@@ -195,17 +201,12 @@ export default function ProfileSettings() {
             </label>
           ))}
 
-          <p className="rounded-lg bg-amber-50 p-3
-                        text-xs leading-relaxed text-amber-800">
+          <p className="rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
             Fitur perubahan kata sandi belum tersedia.
           </p>
 
-          <div className="flex justify-end">
-            <button
-              disabled
-              className="rounded-xl bg-[#A0251B] px-5 py-3
-                         text-sm font-semibold text-white opacity-50"
-            >
+          <div className="flex @md:justify-end">
+            <button disabled className={primaryButton}>
               Ubah kata sandi
             </button>
           </div>

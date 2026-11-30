@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   ReceiptText,
@@ -54,10 +53,7 @@ const menus = [
   },
 ];
 
-export default function Sidebar({
-  isOpen,
-  onClose,
-}: SidebarProps) {
+export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -70,10 +66,12 @@ export default function Sidebar({
     navigate('/login', { replace: true });
   };
 
+  // Tinggi item menu & jarak vertikal mengikuti tinggi layar (dvh),
+  // jadi otomatis memadat di layar pendek / saat di-zoom in.
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex min-h-11 items-center gap-3 rounded-xl
-     px-3 py-2.5 text-sm font-medium
-     transition-colors
+    `flex min-h-[clamp(2.25rem,5.6dvh,2.75rem)] items-center gap-3
+     rounded-xl px-3 py-[clamp(0.25rem,1dvh,0.625rem)]
+     text-sm font-medium transition-colors
      md:justify-center xl:justify-start
      focus-visible:outline-2 focus-visible:outline-[#F9DB48]
      ${
@@ -83,6 +81,10 @@ export default function Sidebar({
      }`;
 
   const labelClass = 'md:hidden xl:block';
+
+  const sectionLabel =
+    'mb-[clamp(0.25rem,1.2dvh,0.75rem)] px-3 text-[10px] ' +
+    'font-semibold tracking-widest text-white/60 md:hidden xl:block';
 
   return (
     <>
@@ -112,31 +114,28 @@ export default function Sidebar({
       >
         {/* Brand */}
         <div
-          className="flex shrink-0 items-center gap-3
-                     px-5 py-6
+          className="flex shrink-0 items-center gap-3 px-5
+                     py-[clamp(0.625rem,2.8dvh,1.5rem)]
                      md:justify-center md:px-2
                      xl:justify-start xl:px-5"
         >
           <img
             src={logo}
             alt="Madani Fried Chicken"
-            className="h-12 w-12 shrink-0
-                       rounded-xl object-cover"
+            className="h-[clamp(2.25rem,6dvh,3rem)]
+                       w-[clamp(2.25rem,6dvh,3rem)]
+                       shrink-0 rounded-xl object-cover"
           />
 
-          <div className={labelClass}>
-            <h1 className="text-lg font-bold leading-tight">
-              Madani
-            </h1>
-            <p className="mt-1 text-xs text-white/80">
-              Fried Chicken
-            </p>
+          <div className={`min-w-0 ${labelClass}`}>
+            <p className="text-lg font-bold leading-tight">Madani</p>
+            <p className="mt-0.5 text-xs text-white/80">Fried Chicken</p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="ml-auto rounded-lg p-1.5
+            className="ml-auto shrink-0 rounded-lg p-1.5
                        hover:bg-white/10 md:hidden"
             aria-label="Tutup navigasi"
           >
@@ -144,19 +143,15 @@ export default function Sidebar({
           </button>
         </div>
 
-        {/* Navigation */}
+        {/* Navigation (scroll tipis & transparan jika terpaksa) */}
         <nav
           aria-label="Navigasi utama"
-          className="sidebar-scroll min-h-0 flex-1
-                     overflow-y-auto px-3 pb-4"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain
+                     px-3 pb-3
+                     [scrollbar-width:thin]
+                     [scrollbar-color:rgb(255_255_255/0.3)_transparent]"
         >
-          <p
-            className="mb-3 px-3 text-[10px] font-semibold
-                       tracking-widest text-white/60
-                       md:hidden xl:block"
-          >
-            MENU UTAMA
-          </p>
+          <p className={sectionLabel}>MENU UTAMA</p>
 
           <div className="space-y-1">
             {menus
@@ -176,22 +171,14 @@ export default function Sidebar({
                     className="shrink-0"
                   />
 
-                  <span className={labelClass}>
-                    {menu.label}
-                  </span>
+                  <span className={labelClass}>{menu.label}</span>
                 </NavLink>
               ))}
           </div>
 
-          <div className="my-5 border-t border-white/15" />
+          <div className="my-[clamp(0.625rem,2dvh,1.25rem)] border-t border-white/15" />
 
-          <p
-            className="mb-3 px-3 text-[10px] font-semibold
-                       tracking-widest text-white/60
-                       md:hidden xl:block"
-          >
-            PREFERENSI
-          </p>
+          <p className={sectionLabel}>PREFERENSI</p>
 
           <NavLink
             to={`${basePath}/settings`}
@@ -207,17 +194,16 @@ export default function Sidebar({
 
         {/* Account */}
         <div
-          className="mx-3 shrink-0 border-t
-                     border-white/20 py-4"
+          className="mx-3 shrink-0 border-t border-white/20
+                     py-[clamp(0.5rem,1.8dvh,1rem)]"
         >
           <div
             className="flex items-center gap-3 px-1
-                       md:flex-col xl:flex-row"
+                       md:flex-col md:gap-1.5 xl:flex-row xl:gap-3"
           >
             <div
-              className="flex h-10 w-10 shrink-0
-                         items-center justify-center
-                         rounded-full bg-[#F9DB48]
+              className="flex h-10 w-10 shrink-0 items-center
+                         justify-center rounded-full bg-[#F9DB48]
                          text-sm font-bold text-[#A0251B]"
               title={user.nama}
             >
@@ -225,11 +211,8 @@ export default function Sidebar({
             </div>
 
             <div className="min-w-0 flex-1 md:hidden xl:block">
-              <p className="truncate text-sm font-semibold">
-                {user.nama}
-              </p>
-
-              <p className="mt-0.5 text-xs text-white/70">
+              <p className="truncate text-sm font-semibold">{user.nama}</p>
+              <p className="mt-0.5 truncate text-xs text-white/70">
                 {ROLE_LABELS[user.role]}
               </p>
             </div>
@@ -239,7 +222,7 @@ export default function Sidebar({
               onClick={handleLogout}
               title="Keluar"
               aria-label="Keluar dari akun"
-              className="shrink-0 rounded-lg p-2.5
+              className="shrink-0 rounded-lg p-2
                          transition-colors hover:bg-white/10"
             >
               <LogOut size={19} />
