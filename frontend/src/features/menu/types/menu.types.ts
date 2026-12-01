@@ -1,7 +1,5 @@
-// ==========================================
-// DATABASE ENUMS
-// ==========================================
 
+// PRODUCT TYPES
 export type ProductCategory =
   | 'potongan_ayam'
   | 'paket'
@@ -11,10 +9,7 @@ export type ProductCategory =
   | 'es_krim'
   | 'lainnya';
 
-export type MenuCategory = Exclude<
-  ProductCategory,
-  'paket'
->;
+export type MenuCategory = Exclude<ProductCategory, 'paket'>;
 
 export type ProductUnit =
   | 'potong'
@@ -24,21 +19,14 @@ export type ProductUnit =
   | 'botol'
   | 'paket';
 
-export type MenuUnit = Exclude<
-  ProductUnit,
-  'paket'
->;
+export type MenuUnit = Exclude<ProductUnit, 'paket'>;
 
 export type StockLocation =
   | 'freezer'
   | 'etalase'
   | 'gudang';
 
-// ==========================================
-// DATABASE TABLES
-// ==========================================
-
-// Tabel products
+// DATABASE TYPES
 export interface Product {
   id: string;
   nama: string;
@@ -47,25 +35,22 @@ export interface Product {
   harga: number;
   is_active: boolean;
   track_stock: boolean;
-  created_at: string;
-  updated_at: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
-// Tabel paket_items
 export interface PackageItem {
   paket_product_id: string;
   component_product_id: string;
   qty: number;
 }
 
-// Field yang dibutuhkan dari stock_balances
 export interface StockBalance {
   product_id: string;
   location: StockLocation;
   qty: number;
 }
 
-// Tabel stock_thresholds
 export interface StockThreshold {
   product_id: string;
   location: StockLocation;
@@ -73,10 +58,7 @@ export interface StockThreshold {
   updated_at: string;
 }
 
-// ==========================================
-// FRONTEND VIEW MODELS
-// ==========================================
-
+// FRONTEND TYPES
 export interface MenuProduct extends Product {
   kategori: MenuCategory;
   unit: MenuUnit;
@@ -96,10 +78,6 @@ export interface MenuPackage extends Product {
   kapasitas: number | null;
 }
 
-// ==========================================
-// MENU STATUS
-// ==========================================
-
 export type MenuStatus =
   | 'available'
   | 'low_stock'
@@ -116,14 +94,65 @@ export interface MenuStatistics {
   unknown: number;
 }
 
-// ==========================================
-// DISPLAY LABELS
-// ==========================================
+// API RESPONSE TYPES
+export interface ApiResponse<T> {
+  success: true;
+  data: T;
+}
 
-export const CATEGORY_LABELS: Record<
-  MenuCategory,
-  string
-> = {
+export interface ApiProduct {
+  id: string;
+  nama: string;
+  kategori: ProductCategory;
+  unit: ProductUnit;
+  harga: number | string;
+  is_active: boolean;
+  track_stock: boolean;
+  ambang_minimum: Partial<
+    Record<StockLocation, number | null>
+  >;
+}
+
+export interface ApiPackageComponent {
+  product_id: string;
+  nama: string | null;
+  qty: number;
+}
+
+export interface ApiPackage {
+  product_id: string;
+  nama: string;
+  harga: number | string;
+  komposisi: ApiPackageComponent[];
+
+  ketersediaan: {
+    available: number | null;
+    komponen_penghambat: string | null;
+  };
+}
+
+export interface ProductsResponse {
+  products: ApiProduct[];
+  paket: ApiPackage[];
+}
+
+export interface ApiStock {
+  product_id: string;
+  nama: string;
+  kategori: ProductCategory;
+  location: StockLocation;
+  qty: number;
+  min_stock: number | null;
+  is_below_min: boolean | null;
+}
+
+export interface MenuData {
+  products: MenuProduct[];
+  packages: MenuPackage[];
+}
+
+// LABELS
+export const CATEGORY_LABELS: Record<MenuCategory, string> = {
   potongan_ayam: 'Ayam',
   nasi: 'Nasi',
   perkedel: 'Perkedel',
@@ -140,10 +169,7 @@ export const PRODUCT_CATEGORY_LABELS: Record<
   paket: 'Paket',
 };
 
-export const UNIT_LABELS: Record<
-  ProductUnit,
-  string
-> = {
+export const UNIT_LABELS: Record<ProductUnit, string> = {
   potong: 'Potong',
   porsi: 'Porsi',
   buah: 'Buah',
@@ -152,19 +178,13 @@ export const UNIT_LABELS: Record<
   paket: 'Paket',
 };
 
-export const LOCATION_LABELS: Record<
-  StockLocation,
-  string
-> = {
+export const LOCATION_LABELS: Record<StockLocation, string> = {
   freezer: 'Freezer',
   etalase: 'Etalase',
   gudang: 'Gudang',
 };
 
-export const STATUS_LABELS: Record<
-  MenuStatus,
-  string
-> = {
+export const STATUS_LABELS: Record<MenuStatus, string> = {
   available: 'Tersedia',
   low_stock: 'Stok Menipis',
   out_of_stock: 'Habis',
@@ -172,10 +192,7 @@ export const STATUS_LABELS: Record<
   unknown: 'Stok Belum Diketahui',
 };
 
-// ==========================================
-// MENU STATUS HELPER
-// ==========================================
-
+// MENU STATUS
 export function getMenuStatus(
   product: MenuProduct,
 ): MenuStatus {
@@ -205,10 +222,7 @@ export function getMenuStatus(
   return 'available';
 }
 
-// ==========================================
-// STATISTICS HELPER
-// ==========================================
-
+// MENU STATISTICS
 export function calculateMenuStatistics(
   products: MenuProduct[],
 ): MenuStatistics {
@@ -248,16 +262,50 @@ export function calculateMenuStatistics(
   return stats;
 }
 
-// ==========================================
-// FORMAT CURRENCY
-// ==========================================
-
-export function formatRupiah(
-  value: number,
-): string {
+// CURRENCY FORMATTER
+export function formatRupiah(value: number): string {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(value);
+}
+
+
+export interface CreateProductRequest {
+  nama: string;
+  kategori: ProductCategory;
+  unit: ProductUnit;
+  harga: number;
+  track_stock: boolean;
+}
+
+export interface UpdateProductRequest {
+  nama?: string;
+  kategori?: ProductCategory;
+  unit?: ProductUnit;
+  harga?: number;
+  track_stock?: boolean;
+  is_active?: boolean;
+}
+
+export interface ProductMutationResponse {
+  id: string;
+  nama: string;
+  kategori: ProductCategory;
+  unit: ProductUnit;
+  harga: number | string;
+  track_stock: boolean;
+  is_active?: boolean;
+}
+
+export interface ThresholdRequest {
+  product_id: string;
+  location: StockLocation;
+  min_stock: number | null;
+}
+
+export interface PackageRecipeItem {
+  product_id: string;
+  qty: number;
 }

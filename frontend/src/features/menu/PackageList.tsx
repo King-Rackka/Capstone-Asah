@@ -70,6 +70,7 @@ export default function PackageList({
               );
 
             const isAvailable =
+              item.items.length > 0 &&
               item.is_active &&
               !hasInactiveComponent &&
               (allUntracked ||

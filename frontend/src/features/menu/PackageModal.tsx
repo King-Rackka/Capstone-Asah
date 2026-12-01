@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import DeleteConfirmModal from './DeleteConfirmModal';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   X,
@@ -20,7 +21,8 @@ interface PackageModalProps {
   products: MenuProduct[];
   packages: MenuPackage[];
   onClose: () => void;
-  onSave: (item: MenuPackage) => void;
+  onSave: (item: MenuPackage) => Promise<void>;
+  onDelete: (item: MenuPackage) => Promise<void>;
 }
 
 interface ComponentInput {
@@ -40,6 +42,7 @@ export default function PackageModal({
   packages,
   onClose,
   onSave,
+  onDelete,
 }: PackageModalProps) {
   const [nama, setNama] = useState(item?.nama ?? '');
 
@@ -60,6 +63,19 @@ export default function PackageModal({
     );
 
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const lock = useRef(false);
+  function close() { if (!lock.current) onClose(); }
+  async function handleDelete() {
+    if (!item || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    try { await onDelete(item); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Gagal menghapus paket.'); setConfirmDelete(false); }
+    finally { lock.current = false; setBusy(false); }
+  }
 
   const availableProducts = products.filter(
     (product) => product.is_active,
@@ -153,22 +169,23 @@ export default function PackageModal({
     );
   }
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (lock.current || confirmDelete) return;
     setError('');
 
     const cleanName = nama.trim();
     const price = Number(harga);
 
-    if (!cleanName) {
-      setError('Nama paket wajib diisi.');
+    if (!cleanName || cleanName.length > 80) {
+      setError('Nama paket wajib diisi (maksimal 80 karakter).');
       return;
     }
 
     if (
       harga.trim() === '' ||
       !Number.isFinite(price) ||
-      price < 0
+      price < 0 || price > 9999999999.99
     ) {
       setError('Harga paket tidak valid.');
       return;
@@ -190,7 +207,7 @@ export default function PackageModal({
       components.some(
         (c) =>
           !Number.isInteger(c.qty) ||
-          c.qty <= 0 ||
+          c.qty <= 0 || c.qty > 99 ||
           !products.some(
             (p) =>
               p.id === c.productId &&
@@ -215,7 +232,7 @@ export default function PackageModal({
       return;
     }
 
-    const id = item?.id ?? crypto.randomUUID();
+    const id = item?.id ?? '';
     const timestamp = new Date().toISOString();
 
     const packageItems: PackageComponent[] =
@@ -228,7 +245,10 @@ export default function PackageModal({
         )!,
       }));
 
-    onSave({
+    lock.current = true;
+    setBusy(true);
+    try {
+    await onSave({
       id,
       nama: cleanName,
       kategori: 'paket',
@@ -241,11 +261,15 @@ export default function PackageModal({
       created_at: item?.created_at ?? timestamp,
       updated_at: timestamp,
     });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menyimpan paket.');
+    } finally { lock.current = false; setBusy(false); }
   }
 
   return (
+    <>
     <div
-      onClick={onClose}
+      onClick={close}
       className="
         fixed inset-0 z-[100] flex items-center
         justify-center bg-black/40 p-3
@@ -253,6 +277,7 @@ export default function PackageModal({
       "
     >
       <section
+        inert={confirmDelete}
         role="dialog"
         aria-modal="true"
         aria-labelledby="package-modal-title"
@@ -283,7 +308,8 @@ export default function PackageModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
+            disabled={busy || confirmDelete}
             aria-label="Tutup modal"
             className="
               rounded-lg p-2 text-gray-400
@@ -298,10 +324,8 @@ export default function PackageModal({
           onSubmit={handleSubmit}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="
-            min-h-0 flex-1 space-y-4
-            overflow-y-auto p-4 sm:p-5
-          ">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          <fieldset disabled={busy || confirmDelete} className="min-w-0 space-y-4">
             {error && (
               <div
                 role="alert"
@@ -322,6 +346,7 @@ export default function PackageModal({
 
               <input
                 required
+                maxLength={80}
                 autoFocus
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
@@ -340,7 +365,8 @@ export default function PackageModal({
                 required
                 type="number"
                 min="0"
-                step="1"
+                step="0.01"
+                max="9999999999.99"
                 value={harga}
                 onChange={(e) => setHarga(e.target.value)}
                 placeholder="15000"
@@ -401,6 +427,7 @@ export default function PackageModal({
                         }
                         className={`${inputClass} min-w-0 flex-1`}
                       >
+                        {!selectedProduct && <option value={component.productId} disabled>Komponen nonaktif — ganti atau hapus</option>}
                         {options.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.nama} — {formatRupiah(p.harga)}
@@ -460,6 +487,7 @@ export default function PackageModal({
                         <button
                           type="button"
                           aria-label="Tambah jumlah"
+                           disabled={component.qty >= 99}
                           onClick={() =>
                             updateComponent(index, {
                               qty: component.qty + 1,
@@ -579,6 +607,7 @@ export default function PackageModal({
 
               <input
                 type="checkbox"
+                disabled={!item || busy}
                 checked={isActive}
                 onChange={(e) =>
                   setIsActive(e.target.checked)
@@ -586,16 +615,20 @@ export default function PackageModal({
                 className="h-5 w-5 accent-brand"
               />
             </label>
+          </fieldset>
           </div>
 
           {/* Footer */}
           <footer className="
-            flex shrink-0 justify-end gap-2
+            flex shrink-0 flex-wrap justify-end gap-2 bg-white
             border-t border-gray-100 p-4 sm:p-5
           ">
+            {item && <button type="button" disabled={busy || confirmDelete} onClick={() => setConfirmDelete(true)}
+              className="mr-auto rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">Hapus</button>}
             <button
               type="button"
-              onClick={onClose}
+              disabled={busy || confirmDelete}
+              onClick={close}
               className="
                 rounded-lg border border-gray-200
                 px-5 py-2.5 text-sm font-medium
@@ -607,17 +640,28 @@ export default function PackageModal({
 
             <button
               type="submit"
+              disabled={busy || confirmDelete}
               className="
                 rounded-lg bg-brand px-5 py-2.5
                 text-sm font-semibold text-white
                 hover:bg-brand-dark
               "
             >
-              {item ? 'Simpan Perubahan' : 'Simpan Paket'}
+              {busy ? 'Memproses...' : item ? 'Simpan Perubahan' : 'Simpan Paket'}
             </button>
           </footer>
         </form>
       </section>
     </div>
+    {confirmDelete && item && (
+      <DeleteConfirmModal
+        name={item.nama}
+        kind="paket"
+        busy={busy}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => void handleDelete()}
+      />
+    )}
+    </>
   );
 }

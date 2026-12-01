@@ -1,13 +1,20 @@
-import { useState } from 'react';
+
+import { useEffect, useState } from 'react';
+
 import {
   Plus,
   PackagePlus,
   X,
-  CheckCircle2,
   AlertCircle,
+  RefreshCw,
+  LoaderCircle,
+  CheckCircle2,
 } from 'lucide-react';
 
-// Components
+// ==========================================
+// COMPONENTS
+// ==========================================
+
 import MenuStats from './MenuStats';
 import MenuFilters from './MenuFilters';
 import MenuTable from './MenuTable';
@@ -15,19 +22,31 @@ import PackageList from './PackageList';
 import MenuModal from './MenuModal';
 import PackageModal from './PackageModal';
 
-// Mock data
-import {
-  MOCK_PRODUCTS,
-  MOCK_PACKAGES,
-} from './menu.mock';
+// ==========================================
+// HOOKS & SERVICES
+// ==========================================
 
-// Helpers
+import { useAuth } from '../../hooks/useAuth';
+
+import {
+  getMenuData,
+  getMenuError,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  updateThresholds,
+  updatePackageRecipe,
+} from './services/menu.service';
+
+// ==========================================
+// HELPERS & TYPES
+// ==========================================
+
 import {
   calculateMenuStatistics,
   getMenuStatus,
 } from './types/menu.types';
 
-// Types
 import type {
   MenuCategory,
   MenuStatus,
@@ -36,20 +55,28 @@ import type {
 } from './types/menu.types';
 
 interface Notice {
-  type: 'success' | 'error';
+  type: 'success' | 'error' | 'info';
   message: string;
 }
 
 export default function MenuPage() {
+  const { accessToken } = useAuth();
+
   // ==========================================
   // DATA STATE
   // ==========================================
 
   const [products, setProducts] =
-    useState<MenuProduct[]>(MOCK_PRODUCTS);
+    useState<MenuProduct[]>([]);
 
   const [packages, setPackages] =
-    useState<MenuPackage[]>(MOCK_PACKAGES);
+    useState<MenuPackage[]>([]);
+
+  const [loading, setLoading] = useState(true);
+
+  const [fetchError, setFetchError] = useState('');
+
+  const [reloadKey, setReloadKey] = useState(0);
 
   // ==========================================
   // FILTER STATE
@@ -70,32 +97,300 @@ export default function MenuPage() {
   const [showMenuModal, setShowMenuModal] =
     useState(false);
 
-  const [showPackageModal, setShowPackageModal] =
-    useState(false);
-
   const [editingProduct, setEditingProduct] =
     useState<MenuProduct | null>(null);
 
-  const [editingPackage, setEditingPackage] =
-    useState<MenuPackage | null>(null);
-
-  // ==========================================
-  // NOTIFICATION STATE
-  // ==========================================
+  const [showPackageModal, setShowPackageModal] = useState(false);
+  const [editingPackage, setEditingPackage] = useState<MenuPackage | null>(null);
 
   const [notice, setNotice] =
     useState<Notice | null>(null);
 
   // ==========================================
-  // STATISTICS
+  // FETCH MENU DATA
+  // ==========================================
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadMenu() {
+      try {
+        if (!accessToken) {
+          throw new Error(
+            'Sesi login tidak tersedia.',
+          );
+        }
+
+        const data = await getMenuData(
+          accessToken,
+          controller.signal,
+        );
+
+        if (controller.signal.aborted) return;
+
+        setProducts(data.products);
+        setPackages(data.packages);
+        setFetchError('');
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        setFetchError(getMenuError(error));
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadMenu();
+
+    return () => {
+      controller.abort();
+    };
+  }, [accessToken, reloadKey]);
+
+  // ==========================================
+  // RELOAD DATA
+  // ==========================================
+
+  function handleReload() {
+    setLoading(true);
+    setFetchError('');
+
+    setReloadKey(
+      (previous) => previous + 1,
+    );
+  }
+
+  // ==========================================
+  // MODAL HANDLERS
+  // ==========================================
+
+  function handleAddMenu() {
+    setEditingProduct(null);
+    setShowMenuModal(true);
+    setNotice(null);
+  }
+
+  function handleEditMenu(product: MenuProduct) {
+    setEditingProduct(product);
+    setShowMenuModal(true);
+    setNotice(null);
+  }
+
+  function handleCloseMenuModal() {
+    setShowMenuModal(false);
+    setEditingProduct(null);
+  }
+
+  // ==========================================
+  // CREATE & UPDATE MENU
+  // ==========================================
+
+  async function handleSaveMenu(
+    product: MenuProduct,
+  ): Promise<void> {
+    if (!accessToken) {
+      throw new Error(
+        'Sesi login tidak tersedia.',
+      );
+    }
+
+    const isEditing = Boolean(editingProduct);
+
+    let productId = editingProduct?.id ?? '';
+
+    // Simpan produk terlebih dahulu.
+
+    try {
+      if (isEditing) {
+        await updateProduct(
+          productId,
+          {
+            nama: product.nama,
+            unit: product.unit,
+            harga: product.harga,
+            is_active: product.is_active,
+          },
+          accessToken,
+        );
+      } else {
+        const created = await createProduct(
+          {
+            nama: product.nama,
+            kategori: product.kategori,
+            unit: product.unit,
+            harga: product.harga,
+            track_stock: product.track_stock,
+          },
+          accessToken,
+        );
+
+        productId = created.id;
+      }
+    } catch (error) {
+      throw new Error(getMenuError(error));
+    }
+
+    // Simpan minimum stok secara terpisah.
+    // Produk sudah tersimpan pada tahap ini.
+
+    try {
+      if (
+        product.track_stock &&
+        product.lokasi
+      ) {
+        await updateThresholds(
+          [
+            {
+              product_id: productId,
+              location: product.lokasi,
+              min_stock: product.min_stock,
+            },
+          ],
+          accessToken,
+        );
+      }
+    } catch (error) {
+      handleCloseMenuModal();
+
+      setNotice({
+        type: 'error',
+        message:
+          `Menu "${product.nama}" sudah tersimpan, ` +
+          'tetapi minimum stok gagal diperbarui. ' +
+          getMenuError(error) +
+          ' Jangan membuat ulang menu tersebut.',
+      });
+
+      handleReload();
+      return;
+    }
+
+    // Reset filter ketika menambah menu.
+
+    if (!isEditing) {
+      setCategory('all');
+      setSearch('');
+      setStatus('all');
+    }
+
+    handleCloseMenuModal();
+
+    setNotice({
+      type: 'success',
+      message: !product.is_active
+        ? `Menu "${product.nama}" berhasil dinonaktifkan.`
+        : isEditing
+          ? `Menu "${product.nama}" berhasil diperbarui.`
+          : `Menu "${product.nama}" berhasil ditambahkan.`,
+    });
+
+    handleReload();
+  }
+
+  // ==========================================
+  // DELETE MENU
+  // ==========================================
+
+  async function handleDeleteMenu(
+    product: MenuProduct,
+  ): Promise<void> {
+    if (!accessToken) {
+      throw new Error(
+        'Sesi login tidak tersedia.',
+      );
+    }
+
+    try {
+      await deleteProduct(
+        product.id,
+        accessToken,
+      );
+    } catch (error) {
+      throw new Error(getMenuError(error));
+    }
+
+    handleCloseMenuModal();
+
+    setNotice({
+      type: 'success',
+      message:
+        `Menu "${product.nama}" berhasil dihapus.`,
+    });
+
+    handleReload();
+  }
+
+  // ==========================================
+  // PACKAGE HANDLER (TAHAP BERIKUTNYA)
+  // ==========================================
+
+  function handleAddPackage() {
+    setEditingPackage(null);
+    setShowPackageModal(true);
+    setNotice(null);
+  }
+
+  function handleEditPackage(item: MenuPackage) {
+    setEditingPackage(item);
+    setShowPackageModal(true);
+    setNotice(null);
+  }
+
+  function handleClosePackageModal() {
+    setShowPackageModal(false);
+    setEditingPackage(null);
+  }
+
+  async function handleSavePackage(item: MenuPackage): Promise<void> {
+    if (!accessToken) throw new Error('Sesi login tidak tersedia.');
+    const existing = editingPackage;
+    let id = existing?.id ?? '';
+    try {
+      if (existing) {
+        await updateProduct(id, { nama: item.nama, harga: item.harga }, accessToken);
+      } else {
+        const created = await createProduct({ nama: item.nama, harga: item.harga,
+          kategori: 'paket', unit: 'paket', track_stock: false }, accessToken);
+        id = created.id;
+      }
+    } catch (error) {
+      throw new Error(getMenuError(error));
+    }
+    try {
+      await updatePackageRecipe(id, item.items.map(component => ({
+        product_id: component.component_product_id, qty: component.qty,
+      })), accessToken);
+      if (existing && !item.is_active) {
+        await updateProduct(id, { is_active: false }, accessToken);
+      }
+    } catch (error) {
+      handleClosePackageModal();
+      setNotice({ type: 'error', message: `Data dasar paket "${item.nama}" sudah tersimpan, tetapi penyimpanan komposisi atau status belum tuntas. ${getMenuError(error)} Periksa paket yang ada dan edit kembali; jangan membuat duplikat.` });
+      handleReload();
+      return;
+    }
+    handleClosePackageModal();
+    setNotice({ type: 'success', message: `Paket "${item.nama}" berhasil ${!item.is_active ? 'dinonaktifkan' : existing ? 'diperbarui' : 'ditambahkan'}.` });
+    handleReload();
+  }
+
+  async function handleDeletePackage(item: MenuPackage): Promise<void> {
+    if (!accessToken) throw new Error('Sesi login tidak tersedia.');
+    try { await deleteProduct(item.id, accessToken); }
+    catch (error) { throw new Error(getMenuError(error)); }
+    handleClosePackageModal();
+    setNotice({ type: 'success', message: `Paket "${item.nama}" berhasil dihapus.` });
+    handleReload();
+  }
+
+  // ==========================================
+  // STATISTICS & FILTER
   // ==========================================
 
   const statistics =
     calculateMenuStatistics(products);
-
-  // ==========================================
-  // FILTER PRODUCTS
-  // ==========================================
 
   const filteredProducts = products.filter(
     (product) => {
@@ -120,340 +415,172 @@ export default function MenuPage() {
   );
 
   // ==========================================
-  // SYNCHRONIZE PACKAGE COMPONENTS
+  // LOADING
   // ==========================================
 
-  const synchronizedPackages: MenuPackage[] =
-    packages.map((item) => {
-      const items = item.items.map((component) => ({
-        ...component,
+  if (loading) {
+    return (
+      <div
+        role="status"
+        className="
+          flex min-h-[400px] flex-col
+          items-center justify-center gap-3
+          text-center
+        "
+      >
+        <LoaderCircle
+          size={36}
+          className="animate-spin text-brand"
+        />
 
-        product:
-          products.find(
-            (product) =>
-              product.id ===
-              component.component_product_id,
-          ) ?? component.product,
-      }));
+        <p className="text-sm font-medium text-gray-600">
+          Memuat data menu makanan...
+        </p>
 
-      const trackedItems = items.filter(
-        (component) =>
-          component.product.track_stock,
-      );
-
-      const hasMissingItem = items.some(
-        (component) =>
-          !products.some(
-            (product) =>
-              product.id ===
-              component.component_product_id,
-          ),
-      );
-
-      const hasInactiveItem = items.some(
-        (component) =>
-          !component.product.is_active,
-      );
-
-      const hasUnknownStock = trackedItems.some(
-        (component) =>
-          component.product.stok === null,
-      );
-
-      const hasEmptyStock = trackedItems.some(
-        (component) =>
-          component.product.stok !== null &&
-          component.product.stok < component.qty,
-      );
-
-      let kapasitas: number | null = null;
-
-      if (
-        hasMissingItem ||
-        hasInactiveItem ||
-        hasEmptyStock
-      ) {
-        kapasitas = 0;
-      } else if (
-        !hasUnknownStock &&
-        trackedItems.length > 0
-      ) {
-        kapasitas = Math.min(
-          ...trackedItems.map((component) =>
-            Math.floor(
-              (component.product.stok ?? 0) /
-                component.qty,
-            ),
-          ),
-        );
-      }
-
-      return {
-        ...item,
-        items,
-        kapasitas,
-      };
-    });
-
-  // ==========================================
-  // MENU MODAL HANDLERS
-  // ==========================================
-
-  function handleAddMenu() {
-    setNotice(null);
-    setEditingProduct(null);
-    setShowMenuModal(true);
-  }
-
-  function handleEditMenu(product: MenuProduct) {
-    setNotice(null);
-    setEditingProduct(product);
-    setShowMenuModal(true);
-  }
-
-  function handleCloseMenuModal() {
-    setShowMenuModal(false);
-    setEditingProduct(null);
-  }
-
-  // ==========================================
-  // SAVE MENU
-  // ==========================================
-
-  function handleSaveMenu(product: MenuProduct) {
-    const duplicate = [
-      ...products,
-      ...packages,
-    ].some(
-      (item) =>
-        item.id !== product.id &&
-        item.is_active &&
-        product.is_active &&
-        item.nama.trim().toLowerCase() ===
-          product.nama.trim().toLowerCase(),
+        <p className="text-xs text-gray-400">
+          Mengambil data produk dan persediaan.
+        </p>
+      </div>
     );
+  }
 
-    if (duplicate) {
-      setNotice({
-        type: 'error',
-        message:
-          'Nama tersebut sudah digunakan oleh menu atau paket aktif.',
-      });
+  // ==========================================
+  // ERROR STATE
+  // ==========================================
 
-      return;
-    }
+  if (fetchError) {
+    return (
+      <div
+        role="alert"
+        className="
+          flex min-h-[400px] flex-col
+          items-center justify-center
+          gap-3 px-4 text-center
+        "
+      >
+        <AlertCircle
+          size={40}
+          className="text-red-500"
+        />
 
-    const isEditing = editingProduct !== null;
+        <h2 className="text-lg font-semibold text-gray-800">
+          Gagal Memuat Menu
+        </h2>
 
-    setProducts((previous) =>
-      isEditing
-        ? previous.map((item) =>
-            item.id === product.id
-              ? product
-              : item,
-          )
-        : [...previous, product],
+        <p className="max-w-md text-sm text-gray-500">
+          {fetchError}
+        </p>
+
+        {notice && (
+          <p className="max-w-md text-sm text-gray-700">
+            {notice.message}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={handleReload}
+          className="
+            inline-flex items-center gap-2
+            rounded-lg bg-brand px-4 py-2.5
+            text-sm font-semibold text-white
+            hover:bg-brand-dark
+          "
+        >
+          <RefreshCw size={16} />
+          Coba Lagi
+        </button>
+      </div>
     );
-
-    handleCloseMenuModal();
-
-    // Reset filter agar menu baru dapat ditemukan.
-    if (!isEditing) {
-      setCategory('all');
-      setSearch('');
-      setStatus('all');
-    }
-
-    setNotice({
-      type: 'success',
-      message: isEditing
-        ? `Menu "${product.nama}" berhasil diperbarui.`
-        : `Menu "${product.nama}" berhasil ditambahkan.`,
-    });
   }
 
   // ==========================================
-  // PACKAGE MODAL HANDLERS
-  // ==========================================
-
-  function handleAddPackage() {
-    setNotice(null);
-    setEditingPackage(null);
-    setShowPackageModal(true);
-  }
-
-  function handleEditPackage(item: MenuPackage) {
-    setNotice(null);
-    setEditingPackage(item);
-    setShowPackageModal(true);
-  }
-
-  function handleClosePackageModal() {
-    setShowPackageModal(false);
-    setEditingPackage(null);
-  }
-
-  // ==========================================
-  // SAVE PACKAGE
-  // ==========================================
-
-  function handleSavePackage(item: MenuPackage) {
-    const duplicate = [
-      ...products,
-      ...packages,
-    ].some(
-      (product) =>
-        product.id !== item.id &&
-        product.is_active &&
-        item.is_active &&
-        product.nama.trim().toLowerCase() ===
-          item.nama.trim().toLowerCase(),
-    );
-
-    if (duplicate) {
-      setNotice({
-        type: 'error',
-        message:
-          'Nama tersebut sudah digunakan oleh menu atau paket aktif.',
-      });
-
-      return;
-    }
-
-    const isEditing = editingPackage !== null;
-
-    setPackages((previous) =>
-      isEditing
-        ? previous.map((product) =>
-            product.id === item.id
-              ? item
-              : product,
-          )
-        : [...previous, item],
-    );
-
-    handleClosePackageModal();
-
-    setNotice({
-      type: 'success',
-      message: isEditing
-        ? `Paket "${item.nama}" berhasil diperbarui.`
-        : `Paket "${item.nama}" berhasil ditambahkan.`,
-    });
-  }
-
-  // ==========================================
-  // RENDER
+  // RENDER PAGE
   // ==========================================
 
   return (
-    <section
-      className="
-        @container min-w-0 space-y-4
-        sm:space-y-5
-      "
-    >
-      {/* =====================================
-          PAGE HEADER
-      ====================================== */}
+    <section className="
+      @container min-w-0 space-y-4
+      sm:space-y-5
+    ">
+      {/* Header */}
 
-      <div
-        className="
-          flex flex-col gap-4
-          @min-[700px]:flex-row
-          @min-[700px]:items-center
-          @min-[700px]:justify-between
-        "
-      >
-        {/* Page title */}
-        <div className="min-w-0">
-          <h1
-            className="
-              text-xl font-bold text-gray-900
-              sm:text-2xl
-            "
-          >
+      <div className="
+        flex flex-col gap-4
+        @min-[760px]:flex-row
+        @min-[760px]:items-center
+        @min-[760px]:justify-between
+      ">
+        <div>
+          <h1 className="
+            text-xl font-bold text-gray-900
+            sm:text-2xl
+          ">
             Menu Makanan
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
-            Kelola menu makanan, minuman, dan paket
-            usaha.
+          <p className="
+            mt-1 text-xs text-gray-500 sm:text-sm
+          ">
+            Kelola daftar menu, harga,
+            dan paket makanan usaha.
           </p>
         </div>
 
-        {/* Action buttons */}
-        <div
-          className="
-            grid grid-cols-2 gap-2
-            @min-[700px]:flex
-            @min-[700px]:shrink-0
-          "
-        >
-          {/* Add menu */}
+        <div className="
+          flex flex-wrap items-center gap-2
+        ">
+          <button
+            type="button"
+            onClick={handleReload}
+            aria-label="Muat ulang data menu"
+            title="Muat ulang data"
+            className="
+              flex h-10 w-10 shrink-0
+              items-center justify-center
+              rounded-lg border border-gray-200
+              bg-white text-gray-600
+              hover:bg-gray-50
+            "
+          >
+            <RefreshCw size={17} />
+          </button>
+
           <button
             type="button"
             onClick={handleAddMenu}
             className="
-              flex min-h-11 items-center
-              justify-center gap-2
-              rounded-lg bg-brand
-              px-3 py-2 text-sm font-semibold
-              text-white transition-colors
+              inline-flex h-10 items-center
+              justify-center gap-2 rounded-lg
+              bg-brand px-4 text-sm
+              font-semibold text-white
               hover:bg-brand-dark
-              sm:px-4
             "
           >
-            <Plus
-              size={18}
-              className="shrink-0"
-            />
-
-            <span>Tambah Menu</span>
+            <Plus size={17} />
+            Tambah Menu
           </button>
 
-          {/* Add package */}
           <button
             type="button"
             onClick={handleAddPackage}
             className="
-              flex min-h-11 items-center
-              justify-center gap-2
-              rounded-lg bg-brand-accent
-              px-3 py-2 text-sm font-semibold
-              text-gray-900 transition-colors
-              hover:brightness-95
-              sm:px-4
+              inline-flex h-10 items-center
+              justify-center gap-2 rounded-lg
+              border border-brand bg-white
+              px-4 text-sm font-semibold
+              text-brand
+              disabled:cursor-not-allowed
+              disabled:opacity-50
             "
           >
-            <PackagePlus
-              size={18}
-              className="shrink-0"
-            />
-
-            <span>Tambah Paket</span>
+            <PackagePlus size={17} />
+            Tambah Paket
           </button>
         </div>
       </div>
 
-      {/* =====================================
-          DEVELOPMENT NOTICE
-      ====================================== */}
-
-      <div
-        className="
-          rounded-lg border border-amber-200
-          bg-amber-50 px-4 py-2.5
-          text-xs text-amber-800
-        "
-      >
-        Mode pengembangan — menggunakan data
-        simulasi.
-      </div>
-
-      {/* =====================================
-          NOTIFICATION
-      ====================================== */}
+      {/* Notification */}
 
       {notice && (
         <div
@@ -463,26 +590,28 @@ export default function MenuPage() {
               : 'status'
           }
           className={`
-            flex items-center justify-between
-            gap-3 rounded-lg border
-            px-4 py-3 text-sm
+            flex items-start justify-between
+            gap-3 rounded-lg border px-4 py-3
+            text-sm
             ${
               notice.type === 'success'
-                ? 'border-green-200 bg-green-50 text-green-800'
-                : 'border-red-200 bg-red-50 text-red-800'
+                ? 'border-green-200 bg-green-50 text-green-700'
+                : notice.type === 'error'
+                  ? 'border-red-200 bg-red-50 text-red-700'
+                  : 'border-blue-200 bg-blue-50 text-blue-700'
             }
           `}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2">
             {notice.type === 'success' ? (
               <CheckCircle2
-                size={18}
-                className="shrink-0"
+                size={17}
+                className="mt-0.5 shrink-0"
               />
             ) : (
               <AlertCircle
-                size={18}
-                className="shrink-0"
+                size={17}
+                className="mt-0.5 shrink-0"
               />
             )}
 
@@ -491,28 +620,20 @@ export default function MenuPage() {
 
           <button
             type="button"
-            aria-label="Tutup pemberitahuan"
             onClick={() => setNotice(null)}
-            className="
-              shrink-0 rounded-md p-1
-              transition-colors
-              hover:bg-black/5
-            "
+            aria-label="Tutup pemberitahuan"
+            className="shrink-0 rounded p-1 hover:bg-black/5"
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         </div>
       )}
 
-      {/* =====================================
-          MENU STATISTICS
-      ====================================== */}
+      {/* Statistics */}
 
       <MenuStats stats={statistics} />
 
-      {/* =====================================
-          MENU FILTERS
-      ====================================== */}
+      {/* Filters */}
 
       <MenuFilters
         category={category}
@@ -523,59 +644,44 @@ export default function MenuPage() {
         onStatusChange={setStatus}
       />
 
-      {/* =====================================
-          MAIN CONTENT
-      ====================================== */}
+      {/* Menu & package */}
 
-      <div
-        className="
-          grid min-w-0 grid-cols-1
-          items-start gap-4
-          @min-[1100px]:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]
-        "
-      >
-        {/* Menu table */}
+      <div className="
+        grid min-w-0 grid-cols-1 gap-4
+        @min-[1100px]:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]
+        sm:gap-5
+      ">
         <MenuTable
-          key={JSON.stringify([
+          key={JSON.stringify({
             category,
             search,
             status,
-          ])}
+            reloadKey,
+          })}
           products={filteredProducts}
           onEdit={handleEditMenu}
         />
 
-        {/* Package list */}
         <PackageList
-          packages={synchronizedPackages}
+          packages={packages}
           onEdit={handleEditPackage}
         />
       </div>
 
-      {/* =====================================
-          ADD / EDIT MENU MODAL
-      ====================================== */}
+      {showPackageModal && (
+        <PackageModal item={editingPackage} products={products} packages={packages}
+          onClose={handleClosePackageModal} onSave={handleSavePackage} onDelete={handleDeletePackage} />
+      )}
+
+      {/* Menu modal */}
 
       {showMenuModal && (
         <MenuModal
           product={editingProduct}
           products={products}
-          onSave={handleSaveMenu}
           onClose={handleCloseMenuModal}
-        />
-      )}
-
-      {/* =====================================
-          ADD / EDIT PACKAGE MODAL
-      ====================================== */}
-
-      {showPackageModal && (
-        <PackageModal
-          item={editingPackage}
-          products={products}
-          packages={synchronizedPackages}
-          onSave={handleSavePackage}
-          onClose={handleClosePackageModal}
+          onSave={handleSaveMenu}
+          onDelete={handleDeleteMenu}
         />
       )}
     </section>
