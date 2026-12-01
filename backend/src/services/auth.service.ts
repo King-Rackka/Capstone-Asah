@@ -1,4 +1,9 @@
 import { AppError } from '../lib/errors.js';
+import {
+  assertNotLocked,
+  clearAttempts,
+  recordFailure,
+} from '../lib/loginThrottle.js';
 import { supabaseAdmin, supabaseAuth } from '../lib/supabase.js';
 import type { AuthRole } from '../middleware/auth.js';
 
@@ -11,8 +16,12 @@ export interface LoginResult {
 }
 
 export async function login(email: string, password: string): Promise<LoginResult> {
+  // A07: brute-force per-akun — tolak sebelum menyentuh Supabase Auth.
+  assertNotLocked(email);
+
   const { data, error } = await supabaseAuth().auth.signInWithPassword({ email, password });
   if (error || !data.session || !data.user) {
+    recordFailure(email);
     throw new AppError('UNAUTHORIZED', 'Email atau password salah');
   }
 
@@ -31,6 +40,8 @@ export async function login(email: string, password: string): Promise<LoginResul
     throw new AppError('UNAUTHORIZED', 'Akun dinonaktifkan');
   }
 
+  clearAttempts(email);
+
   return {
     access_token: data.session.access_token,
     refresh_token: data.session.refresh_token,
@@ -45,6 +56,23 @@ export async function refresh(refreshToken: string) {
   if (error || !data.session) {
     throw new AppError('UNAUTHORIZED', 'Refresh token tidak valid');
   }
+
+  // A07: akun nonaktif tidak boleh mendapat token baru.
+  const { data: profile, error: profileErr } = await supabaseAdmin()
+    .from('profiles')
+    .select('is_active')
+    .eq('id', data.session.user.id)
+    .maybeSingle();
+  if (profileErr) throw profileErr;
+  if (!profile) {
+    throw new AppError('UNAUTHORIZED', 'Profil tidak ditemukan');
+  }
+
+  const typed = profile as { is_active: boolean };
+  if (!typed.is_active) {
+    throw new AppError('UNAUTHORIZED', 'Akun dinonaktifkan');
+  }
+
   return {
     access_token: data.session.access_token,
     refresh_token: data.session.refresh_token,

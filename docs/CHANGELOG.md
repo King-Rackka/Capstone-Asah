@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-11-29 · [FS-12] Hardening OWASP A07: `refresh()` kini cek `is_active` profile sebelum memberi token baru (akun nonaktif ditolak `UNAUTHORIZED`); brute-force login ditambah throttle per-email (`loginThrottle.ts`) — 5 gagal berturut-turut → akun terkunci 15 menit (`RATE_LIMITED`), sukses login menghapus counter; +5 tes regresi (throttle lockout/reset + refresh aktif/nonaktif) · backend/src/lib/loginThrottle.ts, backend/src/services/auth.service.ts, backend/tests/loginThrottle.test.ts, backend/tests/auth.service.test.ts
+
 - 2026-11-29 · [FS-10] Perbaikan: chat router di-mount tanpa prefix agar path sesuai kontrak (`POST /api/v1/chat` dan `GET /api/v1/chat-logs`, sebelumnya dobel `/chat/chat`); middleware auth/role dipindah ke inline per route · backend/src/routes/chat.ts, backend/src/routes/index.ts
 
 - 2026-11-29 · [FS-06] Perbaikan: `requireAuth` tertinggal di `POST/PUT/DELETE /products` dan `POST /chat` + `GET /chat-logs` — `requireRole` membaca `req.auth` yang hanya diisi `requireAuth`, sehingga token valid pun selalu 401 · backend/src/routes/products.ts, backend/src/routes/chat.ts

@@ -80,4 +80,73 @@ describe('auth.service', () => {
     const result = await authService.me('u1');
     expect(result).toMatchObject({ id: 'u1', role: 'owner', is_active: true });
   });
+
+  it('refresh akun nonaktif ditolak 401', async () => {
+    state.auth = {
+      auth: {
+        refreshSession: vi.fn().mockResolvedValue({
+          data: {
+            session: {
+              access_token: 'at',
+              refresh_token: 'rt',
+              expires_in: 3600,
+              user: { id: 'u1' },
+            },
+          },
+          error: null,
+        }),
+      },
+    };
+    state.admin = {
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: { is_active: false },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    };
+
+    await expect(authService.refresh('refresh-token-uji')).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+      message: 'Akun dinonaktifkan',
+    });
+  });
+
+  it('refresh akun aktif sukses', async () => {
+    state.auth = {
+      auth: {
+        refreshSession: vi.fn().mockResolvedValue({
+          data: {
+            session: {
+              access_token: 'at-baru',
+              refresh_token: 'rt-baru',
+              expires_in: 3600,
+              user: { id: 'u1' },
+            },
+          },
+          error: null,
+        }),
+      },
+    };
+    state.admin = {
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: { is_active: true },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    };
+
+    const result = await authService.refresh('refresh-token-uji');
+    expect(result.access_token).toBe('at-baru');
+    expect(result.token_type).toBe('bearer');
+  });
 });
