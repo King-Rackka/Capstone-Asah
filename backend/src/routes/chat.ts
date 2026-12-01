@@ -11,6 +11,9 @@ import { ok } from '../utils/response.js';
 
 const router = Router();
 
+// Chatbot hanya owner — semua endpoint butuh auth + role.
+router.use(requireAuth, requireRole('owner'));
+
 // S-E: panggilan chat menghabiskan kuota AI provider — dibatasi per IP.
 const chatLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -46,12 +49,12 @@ function chatServiceToday(): string {
 }
 
 // Kontrak: hanya owner yang memakai chatbot; MVP /chat hanya role owner.
-router.post('/chat', requireRole('owner'), chatLimiter, validate({ body: chatSchema }), async (req, res) => {
+router.post('/chat', chatLimiter, validate({ body: chatSchema }), async (req, res) => {
   const body = req.validated!.body as { text: string };
   ok(res, await chatService.ask(req.auth!.id, body.text, aiFetch));
 });
 
-router.get('/chat-logs', requireRole('owner'), validate({ query: logsQuery }), async (req, res) => {
+router.get('/chat-logs', validate({ query: logsQuery }), async (req, res) => {
   const query = req.validated!.query as { from: string; to: string; source?: string; intent?: string };
   ok(res, await chatService.listChatLogs(query.from, query.to, query.source, query.intent));
 });
