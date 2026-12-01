@@ -115,33 +115,74 @@ export async function updateProduct(
   return data;
 }
 
-// §9.4: hapus fisik hanya bila tanpa jejak; kalau ada, sarankan nonaktifkan.
 export async function deleteProduct(id: string) {
   const admin = supabaseAdmin();
+
+  const { data: product, error: productErr } = await admin
+    .from('products')
+    .select('id, nama, kategori')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (productErr) throw productErr;
+
+  if (!product) {
+    throw new AppError(
+      'NOT_FOUND',
+      'Produk tidak ditemukan',
+    );
+  }
+
   const jejak: Array<[string, number]> = [];
 
-  const cek = async (table: string, filter: string) => {
+  const cek = async (table: string, column: string) => {
     const { count, error } = await admin
       .from(table)
-      .select('id', { count: 'exact', head: true })
-      .or(filter);
-    if (error) throw error;
+      .select('*', {
+        count: 'exact',
+        head: true,
+      })
+      .eq(column, id);
+
+    if (error) {
+      console.error(`Gagal memeriksa tabel ${table}:`, error);
+      throw error;
+    }
+
     jejak.push([table, count ?? 0]);
   };
 
-  await cek('stock_movements', `product_id.eq.${id}`);
-  await cek('transaction_items', `product_id.eq.${id}`);
-  await cek('paket_items', `paket_product_id.eq.${id},component_product_id.eq.${id}`);
-  await cek('opname_items', `product_id.eq.${id}`);
-  await cek('stock_forecasts', `product_id.eq.${id}`);
+  await cek('stock_movements', 'product_id');
 
-  const ada = jejak.find(([, jumlah]) => jumlah > 0);
+  await cek('transaction_items', 'product_id');
+
+  await cek('opname_items', 'product_id');
+
+  await cek('stock_forecasts', 'product_id');
+
+  await cek('paket_items', 'component_product_id');
+
+  const ada = jejak.find(
+    ([, jumlah]) => jumlah > 0,
+  );
+
   if (ada) {
-    throw new AppError('PRODUCT_HAS_HISTORY', 'Produk sudah punya riwayat; nonaktifkan lewat is_active = false');
+    throw new AppError(
+      'PRODUCT_HAS_HISTORY',
+      'Produk sudah memiliki riwayat atau digunakan dalam paket lain. Silakan nonaktifkan produk.',
+    );
   }
 
-  const { error } = await admin.from('products').delete().eq('id', id);
-  if (error) throw error;
+  const { error } = await admin
+    .from('products')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    console.error('Gagal menghapus produk:', error);
+    throw error;
+  }
+
   return { terhapus: true };
 }
 

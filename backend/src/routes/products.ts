@@ -56,18 +56,18 @@ router.get('/', requireAuth, async (_req, res) => {
   ok(res, await productsService.listProducts());
 });
 
-router.post('/', requireRole('owner'), validate({ body: createSchema }), async (req, res) => {
+router.post('/', requireAuth, requireRole('owner'), validate({ body: createSchema }), async (req, res) => {
   const body = req.validated!.body as CreateProductBody;
   ok(res, await productsService.createProduct(body), 201);
 });
 
-router.put('/:id', requireRole('owner'), validate({ params: idSchema, body: updateSchema }), async (req, res) => {
+router.put('/:id', requireAuth, requireRole('owner'), validate({ params: idSchema, body: updateSchema }), async (req, res) => {
   const params = req.validated!.params as { id: string };
   const body = req.validated!.body as { nama?: string; kategori?: string; unit?: string; harga?: number; is_active?: boolean; track_stock?: boolean };
   ok(res, await productsService.updateProduct(params.id, body));
 });
 
-router.delete('/:id', requireRole('owner'), validate({ params: idSchema }), async (req, res) => {
+router.delete('/:id', requireAuth, requireRole('owner'), validate({ params: idSchema }), async (req, res) => {
   const params = req.validated!.params as { id: string };
   ok(res, await productsService.deleteProduct(params.id));
 });
