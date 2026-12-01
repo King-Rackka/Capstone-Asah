@@ -28,7 +28,7 @@ api.use('/transactions', transactionsRouter);
 api.use('/store', storeRouter);
 api.use('/reports', reportsRouter);
 api.use('/opname', opnameRouter);
-api.use('/chat', chatRouter);
+api.use(chatRouter);
 api.use('/reviews', reviewsRouter);
 api.use('/forecasts', forecastsRouter);
 api.use('/internal', internalRouter);

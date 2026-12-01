@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-11-29 · [FS-10] Perbaikan: chat router di-mount tanpa prefix agar path sesuai kontrak (`POST /api/v1/chat` dan `GET /api/v1/chat-logs`, sebelumnya dobel `/chat/chat`); middleware auth/role dipindah ke inline per route · backend/src/routes/chat.ts, backend/src/routes/index.ts
+
 - 2026-11-29 · [FS-06] Perbaikan: `requireAuth` tertinggal di `POST/PUT/DELETE /products` dan `POST /chat` + `GET /chat-logs` — `requireRole` membaca `req.auth` yang hanya diisi `requireAuth`, sehingga token valid pun selalu 401 · backend/src/routes/products.ts, backend/src/routes/chat.ts
 
 - 2026-11-29 · [FS-12] Hardening aplikasi hasil red team keamanan: `include_dummy` dibatasi owner (kasir selalu data riil — S-A); pesan 500 digeneralisasi + validasi kalender tanggal via `dateField` bersama di semua route (S-B); rate limit `/chat` dan `/reviews` 30/15 menit (S-E); token internal dibandingkan hash SHA-256 timing-safe (F-06); `answer` chatbot dibatasi 4000 karakter (F-07); stok masuk menolak produk duplikat (F-08); env `AI_SERVICE_TOKEN`/`INTERNAL_SERVICE_TOKEN` wajib ≥24 karakter bila diisi; terkonfirmasi red team: `INTERNAL_SERVICE_TOKEN` kosong gagal-tertutup, injeksi `intent`/`source` dari AI service ditolak CHECK/enum DB · backend/src
