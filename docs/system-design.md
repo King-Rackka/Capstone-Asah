@@ -163,6 +163,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 
 | Method | Path | Role | Fungsi | Tugas PRD |
 | --- | --- | --- | --- | --- |
+| GET | /health | — | Health check backend + status koneksi DB (tambahan implementasi FS-04; konfirmasi kontrak saat review AI) | FS-04 |
 | POST | /auth/login | Semua | Login, mengembalikan token + role | FS-05 |
 | POST | /auth/refresh | Semua | Perbarui access token (Supabase 1 jam; shift kasir ±12 jam) | FS-05 |
 | GET | /auth/me | Semua | Profil dan role user aktif; backend menolak token milik akun `is_active = false` | FS-05 |
@@ -493,7 +494,7 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | Service | Variabel |
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
-| Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
+| Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, LOG_LEVEL, NODE_ENV, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
 | AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
 

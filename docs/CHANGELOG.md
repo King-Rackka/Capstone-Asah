@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-11-29 · [FS-04] Dokumentasi menyusul kode: `/health` dicatat di tabel kontrak (konfirmasi saat review AI), env `LOG_LEVEL`/`NODE_ENV` masuk tabel environment, tabel endpoint `backend/README.md` diperbarui ke 24+17 endpoint · system-design, backend/README, backend/.env.example
+
 - 2026-11-29 · [FS-06] Endpoint stok & menu: `GET /products` (menu + ambang + komposisi paket + ketersediaan), `POST/PUT/DELETE /products(/:id)` (hapus fisik ditolak `PRODUCT_HAS_HISTORY` bila berjejak), `PUT /paket/:id/items` (ganti resep, validasi non-bersarang), `GET /stock?location=`, `POST /stock/in` (invariant masuk + alokasi = total potong), `POST /stock/fry`, `POST /stock/perkedel-production`, `GET /stock/movements?from=&to=&type=`; semua lewat `fn_move_stock`/`fn_log_perkedel_allocation` · backend/src
 - 2026-11-29 · [FS-13] `PUT /stock/thresholds` (owner): atur ambang per produk per lokasi, lokasi wajib sah untuk kategori; [FS-09] `POST /stock/corrections` (owner) via `fn_correct_stock` dengan alasan wajib · backend/src
 - 2026-11-29 · [AI-06] Endpoint internal untuk AI service: `GET /internal/stock-summary` (semua produk aktif non-paket; `track_stock=false` dengan qty/location/min_stock null; fallback qty 0) dan `GET /internal/sales-summary?date=` (v_daily_sales, ikut `INCLUDE_DUMMY_DATA`, hari kosong = 0); auth `Bearer INTERNAL_SERVICE_TOKEN` dengan perbandingan timing-safe · backend/src

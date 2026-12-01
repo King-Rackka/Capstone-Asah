@@ -1,57 +1,60 @@
 # Backend (FS)
 
 Express 5 + TypeScript + Joi, semua endpoint diawali `/api/v1` dan memakai envelope
-`{ success, data }` / `{ success, false, error: { code, message, details } }`.
+`{ success, data }` / `{ success, error: { code, message, details } }`.
+Seluruh 41 endpoint kontrak API (`docs/system-design.md` bagian Kontrak API) sudah terimplementasi.
 
 ## Cara menjalankan
 
 ```bash
 cd backend
 npm install
-cp .env.example .env    # isi SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY
+cp .env.example .env    # isi SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_KEY, INTERNAL_SERVICE_TOKEN
 npm run dev             # http://localhost:3000/api/v1/health
 ```
-
-Verifikasi cepat tanpa kunci asli: `npm run typecheck` lalu `npm test` (semua
-dependensi Supabase di-mock, tidak butuh koneksi database).
 
 | Perintah | Fungsi |
 | --- | --- |
 | `npm run dev` | server + reload otomatis (tsx watch) |
-| `npm run build` / `npm start` | build ke `dist/` dan jalankan (untuk deploy) |
+| `npm run build` / `npm start` | build ke `dist/` dan jalankan (deploy) |
 | `npm run typecheck` | tsc strict |
-| `npm test` | vitest |
+| `npm test` | vitest (41 tes; Supabase di-mock, tanpa kunci) |
 
-## Endpoint yang sudah ada (FS-04/FS-05)
+## Endpoint
 
-| Method | Path | Role | Keterangan |
-| --- | --- | --- | --- |
-| GET | `/api/v1/health` | publik | `{ status, db: up/down }` |
-| POST | `/api/v1/auth/login` | publik | token + profil; akun `is_active=false` ditolak |
-| POST | `/api/v1/auth/refresh` | publik | perbarui access token |
-| GET | `/api/v1/auth/me` | semua | profil + role dari `profiles` |
-| GET/POST | `/api/v1/users` | owner | daftar & buat akun (Supabase Admin API + `profiles`) |
-| PATCH | `/api/v1/users/:id` | owner | ubah nama/role/nonaktifkan; larang nonaktifkan diri sendiri |
+| Kelompok | Endpoint | Role |
+| --- | --- | --- |
+| Ops | `GET /health` | publik |
+| Auth (FS-05) | `POST /auth/login` · `POST /auth/refresh` · `GET /auth/me` | login publik; me semua role |
+| User (FS-05) | `GET/POST /users` · `PATCH /users/:id` | owner |
+| Menu (FS-06) | `GET /products` · `POST/PUT/DELETE /products(/:id)` · `PUT /paket/:id/items` · `GET /paket-availability` | GET semua; tulis owner |
+| Stok (FS-06/13/09) | `GET /stock?location=` · `POST /stock/in` · `POST /stock/fry` · `POST /stock/perkedel-production` | staf dapur, owner (GET semua) |
+| Stok (FS-13/09/06) | `PUT /stock/thresholds` · `POST /stock/corrections` · `GET /stock/movements?from=&to=&type=` | owner |
+| POS (FS-07) | `POST /transactions` · `POST /transactions/:id/void` · `PATCH /transactions/:id/payment` · `PATCH /transactions/:id/loss-settled` (owner) · `POST /transactions/:id/cancel-ojol` · `GET /transactions?date=` | kasir (dengan batasan), owner |
+| Toko (FS-06/07) | `POST /store/open` · `POST /store/close` · `POST /store/reopen` · `GET /store/current` | kasir, owner |
+| Laporan (FS-08) | `GET /reports/daily?date=` · `GET /reports/hourly?from=&to=` · `GET /reports/losses?from=&to=` · `GET /reports/cancellations?from=&to=` | owner (cancellations + kasir hari ini) |
+| Opname (FS-09) | `POST /opname` · `GET/PUT /opname/:id` · `POST /opname/:id/lock` | owner |
+| Chatbot (FS-10) | `POST /chat` · `GET /chat-logs?from=&to=&source=&intent=` | owner |
+| Sentimen (AI-10) | `POST /reviews` · `GET /reviews?from=&to=&sentiment=` | kasir (hari ini), owner |
+| Prediksi (FS-11) | `GET /forecasts?date=` | owner |
+| Internal (AI-06) | `GET /internal/stock-summary` · `GET /internal/sales-summary?date=` | AI service via `INTERNAL_SERVICE_TOKEN` |
 
-Role dicek dari tabel `profiles` (bukan klaim token), token diverifikasi ke
-Supabase Auth via `auth.getUser` (anon key), database diakses via service key.
+Detail request/response: `docs/system-design.md` bagian Kontrak API.
 
-## Koneksi ke frontend
+## Arsitektur singkat
 
-Frontend (folder `frontend/`) memanggil `VITE_API_BASE_URL`; isi `frontend/.env`
-dengan `VITE_API_BASE_URL=http://localhost:3000/api/v1`. CORS backend sudah
-mengizinkan origin itu lewat `CORS_ORIGIN`.
+- Semua perubahan stok/transaksi lewat fungsi Postgres (`fn_*`) via RPC — backend tidak pernah menulis tabel kejadian langsung.
+- Token diverifikasi ke Supabase Auth; role dibaca dari `profiles` (perubahan role langsung berlaku).
+- `/internal/*` diautentikasi `INTERNAL_SERVICE_TOKEN` (timing-safe) — khusus AI service, bukan frontend.
+- `/chat` dan `/reviews` mem-proxy AI service (`AI_SERVICE_URL` + timeout `AI_REQUEST_TIMEOUT_MS`): 422 AI → `VALIDATION_ERROR`, 5xx → `AI_ERROR`, tidak terjangkau → `AI_UNAVAILABLE` (503). Chatbot gagal tidak mematikan fitur lain.
+- Error `P0001` fungsi Postgres dengan prefix kode kontrak dipetakan otomatis ke HTTP di `src/lib/pgError.ts`.
 
 ## Database & seed
 
-- `supabase/migrations/` — sumber kebenaran skema (0001–0013), sudah diterapkan
-  ke project Supabase demo; rincian di `supabase/README.md`.
-- `supabase/seed/seed_users.mjs` — buat akun demo (kasir/staf_dapur/owner)
-  sebelum mencoba login; butuh `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
-  `SEED_PASSWORD` di environment.
+- `supabase/migrations/` — sumber kebenaran skema (0001–0014); rincian di `supabase/README.md`.
+- `supabase/seed/seed_users.mjs` — akun demo (butuh `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD`).
+- Data dummy untuk pengujian UI/AI sudah dimuat di project demo (7 produk inti + 4 transaksi berpola + chat_logs + reviews).
 
 ## Kontrak API
 
-Lihat `docs/system-design.md` bagian Kontrak API. Kode error mengikuti tabel
-kontrak; error `P0001` dari fungsi Postgres dipetakan otomatis ke HTTP di
-`src/lib/pgError.ts`.
+`docs/system-design.md` bagian Kontrak API. Perubahan endpoint wajib memperbarui dokumen itu di PR yang sama.
