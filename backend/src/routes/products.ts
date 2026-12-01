@@ -8,6 +8,9 @@ import { ok } from '../utils/response.js';
 
 const router = Router();
 
+// Semua endpoint produk butuh auth; tulis hanya owner.
+router.use(requireAuth);
+
 const KATEGORI = ['potongan_ayam', 'paket', 'nasi', 'perkedel', 'minuman', 'es_krim', 'lainnya'];
 const UNIT = ['potong', 'porsi', 'buah', 'gelas', 'botol', 'paket'];
 
@@ -52,7 +55,7 @@ interface CreateProductBody {
   track_stock: boolean;
 }
 
-router.get('/', requireAuth, async (_req, res) => {
+router.get('/', async (_req, res) => {
   ok(res, await productsService.listProducts());
 });
 
