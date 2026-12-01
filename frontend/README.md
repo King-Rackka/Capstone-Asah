@@ -1,75 +1,94 @@
-# React + TypeScript + Vite
+# Madani POS — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend aplikasi POS dan manajemen persediaan Madani Fried Chicken. Aplikasi dirancang mobile-first untuk Owner, Kasir, dan Staf Dapur.
 
-Currently, two official plugins are available:
+## Teknologi
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React, TypeScript, dan Vite
+- Tailwind CSS
+- React Router
+- Axios
+- Lucide React
+- ESLint
 
-## React Compiler
+## Menjalankan frontend
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Pastikan Node.js dan npm tersedia serta backend telah dikonfigurasi sesuai dokumentasinya. Dari root repository, jalankan:
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+cd frontend
+npm ci
+Copy-Item .env.example .env
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Sesuaikan `.env` dengan alamat backend:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```env
+VITE_API_BASE_URL=http://localhost:3000/api/v1
 ```
+
+Jalankan backend pada terminal terpisah, kemudian:
+
+```powershell
+npm run dev
+```
+
+Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan memasukkan kunci Supabase atau token internal ke environment frontend.
+
+## Fitur
+
+### FS-04 — Setup Frontend
+
+- Konfigurasi React, TypeScript, Vite, Tailwind CSS, dan ESLint.
+- Struktur folder berbasis fitur, routing, dan klien Axios.
+
+### FS-05 — Authentication
+
+- Login dan logout melalui aplikasi.
+- Pengelolaan sesi dan proteksi halaman berdasarkan role.
+- Dashboard dasar, sidebar, dan navbar responsif.
+- Pengaturan profil dan manajemen pengguna oleh Owner.
+
+### FS-06 — Menu Makanan
+
+- Katalog menu dan paket pada `/owner/menu`.
+- Tambah, edit, dan hapus menu serta paket beserta komposisinya.
+- Statistik ketersediaan, pencarian, filter kategori dan status.
+- Pengaturan minimum stok jual.
+- Konfirmasi penghapusan dan feedback aksi.
+- Tampilan desktop dan mobile.
+
+Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat ditolak penghapusannya oleh backend. Nonaktifkan produk jika penghapusan tidak diizinkan.
+
+Pengembangan halaman Persediaan masih berlangsung.
+
+## Struktur frontend
+
+```text
+src/
+├── assets/
+├── components/
+├── context/
+├── features/
+├── hooks/
+├── layouts/
+├── routes/
+├── services/
+├── types/
+└── utils/
+```
+
+## Integrasi API
+
+Frontend mengakses backend melalui Axios dengan `VITE_API_BASE_URL`. Frontend tidak mengakses Supabase atau AI service secara langsung. Hak akses tetap divalidasi oleh backend.
+
+Referensi: [Kontrak API](../docs/api-contract.md), [System Design](../docs/system-design.md), dan [Panduan Pengguna](../docs/user-guide.md).
+
+## Pemeriksaan kode
+
+```powershell
+npm run lint
+npm run build
+```
+
+Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan screenshot HP untuk perubahan tampilan pengguna.
