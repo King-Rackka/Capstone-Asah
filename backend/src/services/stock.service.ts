@@ -19,6 +19,12 @@ export async function stockIn(
   const admin = supabaseAdmin();
   const hasil: unknown[] = [];
 
+  // F-08: produk duplikat dalam satu submit ditolak (restock dobel).
+  const ids = new Set(items.map((i) => i.product_id));
+  if (ids.size !== items.length) {
+    throw new AppError('VALIDATION_ERROR', 'Ada produk yang duplikat dalam daftar stok masuk');
+  }
+
   for (const item of items) {
     const { data: product, error } = await admin
       .from('products')

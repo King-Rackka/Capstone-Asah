@@ -1,13 +1,33 @@
 import { Router } from 'express';
 import Joi from 'joi';
+import { rateLimit } from 'express-rate-limit';
 import { requireAuth } from '../middleware/auth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { validate } from '../middleware/validate.js';
+import { dateField } from '../utils/validation.js';
 import { aiFetch } from '../lib/aiClient.js';
 import * as chatService from '../services/chat.service.js';
 import { ok } from '../utils/response.js';
 
 const router = Router();
+
+// S-E: panggilan chat menghabiskan kuota AI provider — dibatasi per IP.
+const chatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      success: false,
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Terlalu banyak pertanyaan. Coba lagi beberapa menit lagi.',
+        details: [],
+      },
+    });
+  },
+});
 
 const chatSchema = Joi.object({
   // 1-2000 karakter setelah trim (kontrak POST /chat).
@@ -15,8 +35,8 @@ const chatSchema = Joi.object({
 });
 
 const logsQuery = Joi.object({
-  from: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).default(chatServiceToday()),
-  to: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).default(chatServiceToday()),
+  from: dateField.default(chatServiceToday()),
+  to: dateField.default(chatServiceToday()),
   source: Joi.string().valid('database', 'rag', 'fallback', 'out_of_scope', 'keluhan'),
   intent: Joi.string().valid('cek_stok_potongan', 'cek_omzet', 'tanya_sop', 'keluhan', 'out_of_scope'),
 });
@@ -26,7 +46,7 @@ function chatServiceToday(): string {
 }
 
 // Kontrak: hanya owner yang memakai chatbot; MVP /chat hanya role owner.
-router.post('/chat', requireRole('owner'), validate({ body: chatSchema }), async (req, res) => {
+router.post('/chat', requireRole('owner'), chatLimiter, validate({ body: chatSchema }), async (req, res) => {
   const body = req.validated!.body as { text: string };
   ok(res, await chatService.ask(req.auth!.id, body.text, aiFetch));
 });

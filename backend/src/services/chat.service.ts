@@ -39,7 +39,8 @@ export async function ask(userId: string, text: string, aiFetch: (path: string, 
       question: text,
       intent: r.intent,
       confidence: typeof r.confidence === 'number' ? r.confidence : null,
-      answer: r.answer,
+      // F-07: jawaban AI dibatasi agar tidak membebani database.
+      answer: r.answer.slice(0, 4000),
       source: r.source,
       latency_ms: latencyMs,
     })

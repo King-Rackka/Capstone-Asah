@@ -3,6 +3,7 @@ import Joi from 'joi';
 import { requireAuth } from '../middleware/auth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { validate } from '../middleware/validate.js';
+import { dateField } from '../utils/validation.js';
 import * as stockService from '../services/stock.service.js';
 import { wibToday } from '../utils/wib.js';
 import { ok } from '../utils/response.js';
@@ -62,8 +63,8 @@ const correctionsSchema = Joi.object({
 });
 
 const movementsQuery = Joi.object({
-  from: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).default(wibToday()),
-  to: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).default(wibToday()),
+  from: dateField.default(wibToday()),
+  to: dateField.default(wibToday()),
   type: Joi.string().valid('masuk', 'goreng', 'jual', 'alokasi_perkedel', 'sisa_ke_perkedel', 'produksi_perkedel', 'koreksi'),
 });
 

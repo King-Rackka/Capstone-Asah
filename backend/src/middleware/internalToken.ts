@@ -1,11 +1,16 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../lib/errors.js';
 import { getEnv } from '../config/env.js';
 
 // Auth antar-service (system-design.md): AI service memanggil /internal/*
-// dengan `Authorization: Bearer <INTERNAL_SERVICE_TOKEN>`. Perbandingan
-// timing-safe agar panjang/isi token tidak bocor lewat waktu respons.
+// dengan `Authorization: Bearer <INTERNAL_SERVICE_TOKEN>`.
+// F-06: kedua token di-hash SHA-256 dulu lalu dibandingkan timing-safe —
+// panjang token tidak lagi bocor lewat waktu respons.
+function hashToken(token: string): Buffer {
+  return createHash('sha256').update(token, 'utf8').digest();
+}
+
 export function verifyInternalToken(req: Request, _res: Response, next: NextFunction): void {
   const env = getEnv();
   const header = req.headers.authorization;
@@ -16,8 +21,8 @@ export function verifyInternalToken(req: Request, _res: Response, next: NextFunc
     return;
   }
 
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(env.INTERNAL_SERVICE_TOKEN, 'utf8');
+  const a = hashToken(provided);
+  const b = hashToken(env.INTERNAL_SERVICE_TOKEN);
   if (a.length === b.length && timingSafeEqual(a, b)) {
     next();
     return;
