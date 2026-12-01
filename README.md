@@ -130,25 +130,25 @@ flowchart TD
 
 <!-- Diisi: FS (frontend, backend), AI (ai-service), DS (data-science) · Checklist Gen AI PP-B "cara menjalankan model" -->
 
-**Prasyarat:** Node.js [TODO versi], Python 3.10+, akun Supabase, API key Gemini, Ollama (opsional, cadangan chatbot RAG).
+**Prasyarat:** Node.js ≥ 20, Python 3.10+, akun Supabase, API key Gemini, Ollama (opsional, cadangan chatbot RAG).
 
 ```bash
 git clone https://github.com/rachmankirin/Capstone-Asah.git
 cd Capstone-Asah
 ```
 
-Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya.
+Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend butuh `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `INTERNAL_SERVICE_TOKEN`; frontend cukup `VITE_API_BASE_URL=http://localhost:3000/api/v1`).
 
 | Service | Perintah | Port |
 | --- | --- | --- |
-| Backend | `cd backend && npm install && npm run dev` | [TODO] |
-| Frontend | `cd frontend && npm install && npm run dev` | [TODO] |
-| AI service | `cd ai-service && pip install -r requirements.txt && uvicorn app.main:app --reload` | [TODO] |
-| Dasbor | `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` | [TODO] |
+| Backend | `cd backend && npm install && npm run dev` | 3000 |
+| Frontend | `cd frontend && npm install && npm run dev` | 5173 |
+| AI service | `cd ai-service && pip install -r requirements.txt && uvicorn app.main:app --reload` | [TODO saat FS-10/AI track] |
+| Dasbor | `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` | [TODO saat DS-09] |
 
-**Seed data dummy:** [TODO perintah impor seed dari `data-science/scripts/`].
+**Seed data dummy:** katalog master (44 produk + resep paket) dan data operasional demo sudah dimuat di project Supabase demo; skrip akun demo tersedia di `backend/supabase/seed/seed_users.mjs` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD` lewat environment). Impor seed historis DS-03 dari `data-science/datasets/` menyusul importer-nya (keputusan Q2).
 
-**Akun demo:** [TODO username per role; jangan tulis password asli di README].
+**Akun demo:** `owner-seed@madani.local` (owner), `kasir-seed@madani.local` (kasir), `staf_dapur-seed@madani.local` (staf dapur) — password = nilai `SEED_PASSWORD` yang dipakai saat menjalankan skrip; akun `@gmail.com` hasil signup tetap nonaktif sampai owner mengaktifkannya.
 
 ## 7. Data
 
@@ -280,7 +280,7 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 
 <!-- Diisi: FS-01 + AI-02 (Fawwaz, Ulya) · Checklist Gen AI D24, D27 -->
 
-- Backend: semua endpoint diawali `/api/v1`; kontrak lengkap di [docs/api-contract.md](docs/api-contract.md).
+- Backend: semua endpoint diawali `/api/v1`; kontrak lengkap di [docs/api-contract.md](docs/api-contract.md) (rincian keputusan dan spesifikasi internal di [docs/system-design.md](docs/system-design.md)).
 - AI service: dokumentasi interaktif di `[TODO URL]/docs` (Swagger UI).
 
 | Endpoint AI service | Fungsi |

@@ -377,6 +377,19 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 { "success": false, "error": { "code": "STOCK_INSUFFICIENT", "message": "Stok Paha Atas di etalase tidak cukup", "details": [] } }
 ```
 
+**Bentuk payload endpoint backend (implementasi 29 Nov; tabel kontrak di atas + ringkasan ini = acuan frontend)**
+
+- **Auth** — `POST /auth/login` `{ "email", "password" }` → `{ "access_token", "refresh_token", "expires_in", "token_type": "bearer", "user": { "id", "nama", "role" } }`; `POST /auth/refresh` `{ "refresh_token" }` → token tanpa `user`; `GET /auth/me` → `{ "id", "nama", "role", "is_active" }`.
+- **Users (owner)** — `POST /users` `{ "email", "password", "nama", "role" }`; `PATCH /users/:id` `{ "nama"?, "role"?, "is_active"? }`; `GET /users` → daftar profil + email.
+- **Menu** — `GET /products` → `{ "products": [ { "id", "nama", "kategori", "unit", "harga", "track_stock", "ambang_minimum": { "etalase": 2 } } ], "paket": [ { "product_id", "nama", "harga", "komposisi": [ { "product_id", "nama", "qty" } ], "ketersediaan": { "available", "komponen_penghambat" } } ] }`; `POST /products` `{ "nama", "kategori", "unit", "harga", "track_stock"? }`; `PUT /products/:id` subset; `DELETE /products/:id` → `{ "terhapus": true }` atau 409 `PRODUCT_HAS_HISTORY`; `PUT /paket/:id/items` `{ "items": [ { "product_id", "qty" } ] }`.
+- **Stok** — `GET /stock?location=` → baris `v_stock_current`; `POST /stock/in` `{ "items": [ { "product_id", "qty", "alokasi_perkedel"?, "total_potong"? } ], "note"? }` (invariant `qty + alokasi_perkedel = total_potong` bila ada alokasi); `POST /stock/fry` dan `POST /stock/perkedel-production` `{ "items": [ { "product_id", "qty" } ], "note"? }`; `PUT /stock/thresholds` `{ "items": [ { "product_id", "location", "min_stock": angka|null } ] }`; `POST /stock/corrections` `{ "product_id", "location", "qty", "direction": "tambah|kurang", "reason", "opname_session_id"? }`; `GET /stock/movements?from=&to=&type=`.
+- **Toko** — `POST /store/open` `{ "note"? }`; `POST /store/close` `{ "sisa_etalase": [ { "product_id", "qty_sisa" } ], "hasil_perkedel": [ { "product_id", "qty_hasil" } ], "note"? }` → `{ "session", "warnings" }`; `POST /store/reopen` `{ "note" }` (≥5 karakter); `GET /store/current` → `{ "business_date", "sesi" }`.
+- **Laporan (owner)** — `GET /reports/daily?date=` → `{ "tanggal", "penjualan", "item_terlaris", "kerugian" }`; `/reports/hourly?from=&to=` → `{ "penjualan_per_jam", "penggorengan_per_jam" }`; `/reports/losses`; `/reports/cancellations` → `{ "pembatalan" }`; `include_dummy` owner menimpa env.
+- **Opname (owner)** — `POST /opname` → `{ "session_id" }`; `GET /opname/:id` → `{ "sesi", "items", "akurasi_per_kategori" }`; `PUT /opname/:id` `{ "items": [ { "product_id", "location", "physical_qty" } ] }`; `POST /opname/:id/lock` → detail akhir.
+- **Chatbot & sentimen** — `POST /chat` `{ "text" }` → `{ "intent", "confidence", "answer", "source", "fallback", "latency_ms", "chat_log_id" }` (tersimpan di `chat_logs`); `GET /chat-logs?from=&to=&source=&intent=`; `POST /reviews` `{ "isi" }` → review (`sentiment: null` + `analisis_gagal` bila AI gagal — C5); `GET /reviews?from=&to=&sentiment=` (kasir hari ini).
+- **Prediksi (owner)** — `GET /forecasts?date=` → `{ "tanggal", "prediksi": [ { "product_id", "nama", "predicted_qty", "model_version" } ] }`.
+- **Internal (token internal)** — sesuai spesifikasi "Endpoint internal backend" di atas.
+
 **Contoh request transaksi dengan Paket Besar**
 
 ```json

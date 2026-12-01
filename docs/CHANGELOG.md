@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-11-29 · [FS-04] Dokumentasi kontrak dilengkapi: bentuk payload seluruh endpoint backend (auth, users, menu, stok, toko, POS, laporan, opname, chat, reviews, forecasts) ditulis di system-design; `docs/api-contract.md` dibuat sebagai referensi ringkas yang dirujuk README; cara menjalankan + akun demo di README root diisi (AI service/DS menyusul) · system-design, api-contract, README
+
 - 2026-11-29 · [FS-04] Dokumentasi menyusul kode: `/health` dicatat di tabel kontrak (konfirmasi saat review AI), env `LOG_LEVEL`/`NODE_ENV` masuk tabel environment, tabel endpoint `backend/README.md` diperbarui ke 24+17 endpoint · system-design, backend/README, backend/.env.example
 
 - 2026-11-29 · [FS-06] Endpoint stok & menu: `GET /products` (menu + ambang + komposisi paket + ketersediaan), `POST/PUT/DELETE /products(/:id)` (hapus fisik ditolak `PRODUCT_HAS_HISTORY` bila berjejak), `PUT /paket/:id/items` (ganti resep, validasi non-bersarang), `GET /stock?location=`, `POST /stock/in` (invariant masuk + alokasi = total potong), `POST /stock/fry`, `POST /stock/perkedel-production`, `GET /stock/movements?from=&to=&type=`; semua lewat `fn_move_stock`/`fn_log_perkedel_allocation` · backend/src
