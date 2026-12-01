@@ -7,6 +7,7 @@ import {
 import LoginPage from '../features/auth/LoginPage';
 import DashboardPage from '../features/dashboard/DashboardPage';
 import SettingsPage from '../features/settings/SettingsPage';
+import MenuPage from '../features/menu/MenuPage';
 
 import DashboardLayout from '../layouts/DashboardLayout';
 
@@ -69,10 +70,7 @@ export default function AppRoutes() {
             element={<ComingSoon title="Pesanan" />}
           />
 
-          <Route
-            path="menu"
-            element={<ComingSoon title="Menu makanan" />}
-          />
+          <Route path="menu" element={<MenuPage />} />
 
           <Route
             path="inventory"
