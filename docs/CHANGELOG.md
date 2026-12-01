@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-11-29 · [FS-02] Hardening hasil red team insider (`0015_hardening_insider.sql`, semua terverifikasi probe rollback): **N-1** kunci silang opname↔toko (`fn_open_store` menolak saat ada opname draft, `fn_lock_opname` menolak saat toko open — korupsi stok via snapshot basi tertutup); **N-2** `fn_assert_active()` di semua fungsi ber-actor (akun nonaktif tidak bisa bertransaksi/buka toko/input stok); **N-3** `produksi_perkedel` di-gate staf/owner + wajib kategori perkedel (jalur kasir lewat `fn_close_store` ditulis langsung); **N-4** koreksi `fn_move_stock` owner-only (auto-koreksi tutup toko ditulis langsung `fn_close_store`); **F-01/F-02** `fn_log_perkedel_allocation` gate staf/owner + wajib potongan ayam berstok; **S-C** default privileges tabel/sequence dicabut dari anon/authenticated; arsitektur: `fn_move_stock` dipecah gate (wrapper) + `fn_move_stock_internal` (inti) · database-schema, backend/supabase/migrations/0015
+
 - 2026-11-29 · [FS-04] Dokumentasi kontrak dilengkapi: bentuk payload seluruh endpoint backend (auth, users, menu, stok, toko, POS, laporan, opname, chat, reviews, forecasts) ditulis di system-design; `docs/api-contract.md` dibuat sebagai referensi ringkas yang dirujuk README; cara menjalankan + akun demo di README root diisi (AI service/DS menyusul) · system-design, api-contract, README
 
 - 2026-11-29 · [FS-04] Dokumentasi menyusul kode: `/health` dicatat di tabel kontrak (konfirmasi saat review AI), env `LOG_LEVEL`/`NODE_ENV` masuk tabel environment, tabel endpoint `backend/README.md` diperbarui ke 24+17 endpoint · system-design, backend/README, backend/.env.example
