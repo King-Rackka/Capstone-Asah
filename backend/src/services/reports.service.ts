@@ -107,13 +107,15 @@ export async function lossesReport(from: string, to: string, includeDummy: boole
   return { dari: from, sampai: to, kerugian: data ?? [] };
 }
 
-export async function cancellationsReport(from: string, to: string) {
-  const { data, error } = await supabaseAdmin()
+export async function cancellationsReport(from: string, to: string, includeDummy: boolean) {
+  let query = supabaseAdmin()
     .from('v_cancelled_transactions')
     .select('*')
     .gte('tanggal', from)
     .lte('tanggal', to)
     .order('cancelled_at', { ascending: false });
+  query = applyDummyFilter(query, includeDummy);
+  const { data, error } = await query;
   if (error) throw error;
   return { dari: from, sampai: to, pembatalan: data ?? [] };
 }

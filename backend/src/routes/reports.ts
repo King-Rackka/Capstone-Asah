@@ -56,10 +56,10 @@ router.get(
   requireRole('kasir', 'owner'),
   validate({ query: rangeQuery }),
   async (req, res) => {
-    const query = req.validated!.query as { from: string; to: string };
+    const query = req.validated!.query as { from: string; to: string; include_dummy?: string };
     assertKasirHanyaHariIni(req.auth!.role, query.from);
     assertKasirHanyaHariIni(req.auth!.role, query.to);
-    ok(res, await reportsService.cancellationsReport(query.from, query.to));
+    ok(res, await reportsService.cancellationsReport(query.from, query.to, resolveIncludeDummy(query.include_dummy)));
   },
 );
 
