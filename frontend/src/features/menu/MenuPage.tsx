@@ -16,6 +16,8 @@ import {
 // ==========================================
 
 import MenuStats from './MenuStats';
+import { sortMenu } from './menu.sort';
+import type { MenuSort } from './menu.sort';
 import MenuFilters from './MenuFilters';
 import MenuTable from './MenuTable';
 import PackageList from './PackageList';
@@ -86,6 +88,7 @@ export default function MenuPage() {
     useState<MenuCategory | 'all'>('all');
 
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<MenuSort>('name_asc');
 
   const [status, setStatus] =
     useState<MenuStatus | 'all'>('all');
@@ -639,6 +642,8 @@ export default function MenuPage() {
         category={category}
         search={search}
         status={status}
+        sort={sort}
+        onSortChange={setSort}
         onCategoryChange={setCategory}
         onSearchChange={setSearch}
         onStatusChange={setStatus}
@@ -647,7 +652,7 @@ export default function MenuPage() {
       {/* Menu & package */}
 
       <div className="
-        grid min-w-0 grid-cols-1 gap-4
+        grid min-w-0 grid-cols-1 items-start gap-4
         @min-[1100px]:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]
         sm:gap-5
       ">
@@ -657,13 +662,15 @@ export default function MenuPage() {
             search,
             status,
             reloadKey,
+            sort,
           })}
-          products={filteredProducts}
+          products={sortMenu(filteredProducts, sort)}
           onEdit={handleEditMenu}
         />
 
         <PackageList
-          packages={packages}
+          key={sort}
+          packages={sortMenu(packages, sort)}
           onEdit={handleEditPackage}
         />
       </div>

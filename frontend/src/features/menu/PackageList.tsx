@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import Pagination from '../inventory/Pagination';
 import {
   Package,
   Pencil,
@@ -19,6 +21,10 @@ export default function PackageList({
   packages,
   onEdit,
 }: PackageListProps) {
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(3);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(packages.length / size)));
+  const visiblePackages = packages.slice((currentPage - 1) * size, currentPage * size);
   return (
     <section className="
       min-w-0 self-start overflow-hidden
@@ -55,7 +61,7 @@ export default function PackageList({
             </p>
           </div>
         ) : (
-          packages.map((item) => {
+          visiblePackages.map((item) => {
             const hasInactiveComponent =
               item.items.some(
                 (component) =>
@@ -189,6 +195,9 @@ export default function PackageList({
           })
         )}
       </div>
+      {packages.length > 0 && <Pagination page={currentPage} total={packages.length}
+        size={size} onPage={setPage} sizeOptions={[3, 5, 10]}
+        onSize={n => { setSize(n); setPage(1); }} />}
     </section>
   );
 }

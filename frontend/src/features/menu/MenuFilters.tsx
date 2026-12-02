@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Search, ChevronDown, Check } from 'lucide-react';
+import { Search } from 'lucide-react';
+import InventorySelect from '../inventory/InventorySelect';
+import { sortOptions } from './menu.sort';
+import type { MenuSort } from './menu.sort';
 
 import {
   CATEGORY_LABELS,
@@ -14,6 +16,8 @@ import type {
 interface MenuFiltersProps {
   category: MenuCategory | 'all';
   search: string;
+  sort: MenuSort;
+  onSortChange: (value: MenuSort) => void;
   status: MenuStatus | 'all';
 
   onCategoryChange: (
@@ -31,36 +35,12 @@ export default function MenuFilters({
   category,
   search,
   status,
+  sort,
+  onSortChange,
   onCategoryChange,
   onSearchChange,
   onStatusChange,
 }: MenuFiltersProps) {
-  const [open, setOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    function handleOutside(event: PointerEvent) {
-      if (!dropdownRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    }
-    document.addEventListener('pointerdown', handleOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [open]);
-
   const statuses = [
     { value: 'all' as const, label: 'Semua status' },
     ...Object.entries(STATUS_LABELS).map(([value, label]) => ({
@@ -112,7 +92,7 @@ export default function MenuFilters({
 
       {/* Pencarian dan filter status */}
       <div className="
-        flex min-w-0 flex-col gap-3 sm:flex-row
+        flex min-w-0 flex-col gap-3 @min-[640px]:flex-row
       ">
         <div className="relative min-w-0 flex-1">
           <Search
@@ -141,39 +121,11 @@ export default function MenuFilters({
           />
         </div>
 
-        <div ref={dropdownRef} className="relative w-full min-w-0 sm:w-52 sm:shrink-0">
-          <button
-            ref={triggerRef}
-            type="button"
-            aria-label={`Filter status menu: ${status === 'all' ? 'Semua status' : STATUS_LABELS[status]}`}
-            aria-expanded={open}
-            aria-controls={open ? panelId : undefined}
-            onClick={() => setOpen((previous) => !previous)}
-            className="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 text-left text-sm text-gray-600 focus-visible:outline-2 focus-visible:outline-brand"
-          >
-            <span className="truncate">{status === 'all' ? 'Semua status' : STATUS_LABELS[status]}</span>
-            <ChevronDown size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-          </button>
-          {open && (
-            <div id={panelId} role="group" aria-label="Pilihan status menu" className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
-              {statuses.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-pressed={status === item.value}
-                  onClick={() => {
-                    onStatusChange(item.value);
-                    setOpen(false);
-                    triggerRef.current?.focus();
-                  }}
-                  className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-brand ${status === item.value ? 'bg-brand-soft font-medium text-brand' : 'text-gray-700 hover:bg-gray-50'}`}
-                >
-                  <span>{item.label}</span>
-                  {status === item.value && <Check size={16} className="shrink-0" />}
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 @min-[640px]:w-[360px] @min-[640px]:shrink-0">
+          <InventorySelect label="Filter status menu" value={status} options={statuses}
+            onChange={value => onStatusChange(value as MenuStatus | 'all')} />
+          <InventorySelect label="Urutkan menu dan paket" value={sort} options={sortOptions}
+            onChange={value => onSortChange(value as MenuSort)} />
         </div>
       </div>
     </div>

@@ -1,8 +1,7 @@
 import { useState } from 'react';
+import Pagination from '../inventory/Pagination';
 import {
   Pencil,
-  ChevronLeft,
-  ChevronRight,
   SearchX,
 } from 'lucide-react';
 
@@ -24,7 +23,6 @@ interface MenuTableProps {
   onEdit: (product: MenuProduct) => void;
 }
 
-const PAGE_SIZE = 7;
 
 const STATUS_STYLES: Record<MenuStatus, string> = {
   available: 'bg-green-50 text-green-700',
@@ -59,25 +57,26 @@ export default function MenuTable({
   onEdit,
 }: MenuTableProps) {
   const [page, setPage] = useState(1);
+  const [size, setSize] = useState(5);
 
   const totalPages = Math.max(
     1,
-    Math.ceil(products.length / PAGE_SIZE),
+    Math.ceil(products.length / size),
   );
 
   const currentPage = Math.min(page, totalPages);
 
   const startIndex =
-    (currentPage - 1) * PAGE_SIZE;
+    (currentPage - 1) * size;
 
   const visibleProducts = products.slice(
     startIndex,
-    startIndex + PAGE_SIZE,
+    startIndex + size,
   );
 
   return (
     <section className="
-      min-w-0 overflow-hidden rounded-xl
+      min-w-0 self-start overflow-hidden rounded-xl
       border border-gray-200 bg-white
     ">
       {/* Header */}
@@ -304,67 +303,8 @@ export default function MenuTable({
             ))}
           </div>
 
-          {/* Pagination */}
-          <div className="
-            flex flex-wrap items-center
-            justify-between gap-3
-            border-t border-gray-100 px-4 py-3
-          ">
-            <p className="text-xs text-gray-500">
-              Menampilkan {startIndex + 1}–
-              {Math.min(
-                startIndex + PAGE_SIZE,
-                products.length,
-              )}{' '}
-              dari {products.length} produk
-            </p>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-label="Halaman sebelumnya"
-                disabled={currentPage === 1}
-                onClick={() =>
-                  setPage(currentPage - 1)
-                }
-                className="
-                  flex h-9 w-9 items-center
-                  justify-center rounded-lg
-                  border border-gray-200
-                  text-gray-600 hover:bg-gray-50
-                  disabled:cursor-not-allowed
-                  disabled:opacity-40
-                "
-              >
-                <ChevronLeft size={17} />
-              </button>
-
-              <span className="
-                px-3 text-xs font-medium text-gray-600
-              ">
-                {currentPage} / {totalPages}
-              </span>
-
-              <button
-                type="button"
-                aria-label="Halaman berikutnya"
-                disabled={currentPage === totalPages}
-                onClick={() =>
-                  setPage(currentPage + 1)
-                }
-                className="
-                  flex h-9 w-9 items-center
-                  justify-center rounded-lg
-                  border border-gray-200
-                  text-gray-600 hover:bg-gray-50
-                  disabled:cursor-not-allowed
-                  disabled:opacity-40
-                "
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
+          <Pagination page={currentPage} total={products.length} size={size}
+            onPage={setPage} onSize={n => { setSize(n); setPage(1); }} />
         </>
       )}
     </section>
