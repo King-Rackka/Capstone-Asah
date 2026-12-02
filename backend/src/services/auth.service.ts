@@ -1,5 +1,5 @@
 import { AppError } from '../lib/errors.js';
-import { supabaseAdmin, supabaseAuth } from '../lib/supabase.js';
+import { supabaseAdmin, supabaseAuth, createIsolatedAuth } from '../lib/supabase.js';
 import type { AuthRole } from '../middleware/auth.js';
 
 export interface LoginResult {
@@ -65,4 +65,23 @@ export async function me(userId: string) {
   }
   const typed = profile as { id: string; nama: string; role: AuthRole; is_active: boolean };
   return { id: typed.id, nama: typed.nama, role: typed.role, is_active: typed.is_active };
+}
+
+export async function changePassword(userId: string, currentPassword: string, newPassword: string) {
+  const admin = supabaseAdmin();
+  const { data, error } = await admin.auth.admin.getUserById(userId);
+  if (error) throw error;
+  if (!data.user?.email) throw new AppError('NOT_FOUND', 'Email akun tidak ditemukan');
+  const client = createIsolatedAuth();
+  const verified = await client.auth.signInWithPassword({ email: data.user.email, password: currentPassword });
+  if (verified.error || verified.data.user?.id !== userId || !verified.data.session) {
+    throw new AppError('VALIDATION_ERROR', 'Kata sandi lama salah atau verifikasi gagal');
+  }
+  try {
+    const result = await client.auth.updateUser({ password: newPassword });
+    if (result.error) throw new AppError('VALIDATION_ERROR', result.error.message);
+    return { updated: true };
+  } finally {
+    await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  }
 }

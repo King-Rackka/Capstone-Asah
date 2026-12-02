@@ -51,4 +51,13 @@ router.patch('/:id', validate({ params: idSchema, body: patchSchema }), async (r
   ok(res, await usersService.updateUser(params.id, body, req.auth!.id));
 });
 
+router.patch('/:id/password', validate({ params: idSchema, body: Joi.object({ password: Joi.string().min(8).max(72).required() }) }), async (req, res) => {
+  const { id } = req.validated!.params as { id: string };
+  const { password } = req.validated!.body as { password: string };
+  ok(res, await usersService.resetPassword(id, password, req.auth!.id));
+});
+router.delete('/:id', validate({ params: idSchema }), async (req, res) => {
+  const { id } = req.validated!.params as { id: string };
+  ok(res, await usersService.deleteUser(id, req.auth!.id));
+});
 export default router;
