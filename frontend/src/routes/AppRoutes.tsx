@@ -8,6 +8,7 @@ import LoginPage from '../features/auth/LoginPage';
 import DashboardPage from '../features/dashboard/DashboardPage';
 import SettingsPage from '../features/settings/SettingsPage';
 import MenuPage from '../features/menu/MenuPage';
+import InventoryPage from '../features/inventory/InventoryPage';
 
 import DashboardLayout from '../layouts/DashboardLayout';
 
@@ -74,7 +75,7 @@ export default function AppRoutes() {
 
           <Route
             path="inventory"
-            element={<ComingSoon title="Persediaan" />}
+            element={<InventoryPage />}
           />
 
           <Route
@@ -111,7 +112,7 @@ export default function AppRoutes() {
 
           <Route
             path="inventory"
-            element={<ComingSoon title="Persediaan" />}
+            element={<InventoryPage />}
           />
 
           <Route path="settings" element={<SettingsPage />} />
