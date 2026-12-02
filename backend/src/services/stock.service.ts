@@ -9,118 +9,49 @@ export interface StockInItem {
   total_potong?: number;
 }
 
-// Invariant §5.4.1: masuk (layak jual) + alokasi perkedel = total potong.
-// Total potong wajib dikirim bila ada alokasi perkedel.
+// Satu RPC = satu transaksi database; kegagalan membatalkan seluruh batch.
 export async function stockIn(
   actorId: string,
   items: StockInItem[],
   note: string | null,
 ): Promise<{ diisi: unknown[] }> {
-  const admin = supabaseAdmin();
-  const hasil: unknown[] = [];
-
-  // F-08: produk duplikat dalam satu submit ditolak (restock dobel).
-  const ids = new Set(items.map((i) => i.product_id));
-  if (ids.size !== items.length) {
-    throw new AppError('VALIDATION_ERROR', 'Ada produk yang duplikat dalam daftar stok masuk');
-  }
-
-  for (const item of items) {
-    const { data: product, error } = await admin
-      .from('products')
-      .select('id, nama, kategori, track_stock')
-      .eq('id', item.product_id)
-      .maybeSingle();
-    if (error) throw error;
-    if (!product) throw new AppError('VALIDATION_ERROR', `Produk ${item.product_id} tidak ditemukan`);
-
-    const p = product as unknown as { nama: string; kategori: string; track_stock: boolean };
-    if (!p.track_stock) {
-      throw new AppError('VALIDATION_ERROR', `${p.nama} tidak mencatat stok`);
-    }
-
-    const alokasi = item.alokasi_perkedel ?? 0;
-    if (alokasi > 0) {
-      if (p.kategori !== 'potongan_ayam') {
-        throw new AppError('VALIDATION_ERROR', `Alokasi perkedel hanya untuk produk potongan ayam`);
-      }
-      if (item.total_potong === undefined) {
-        throw new AppError('VALIDATION_ERROR', `${p.nama}: total_potong wajib diisi bila ada alokasi perkedel`);
-      }
-      if (item.qty + alokasi !== item.total_potong) {
-        throw new AppError(
-          'VALIDATION_ERROR',
-          `${p.nama}: masuk (${item.qty}) + alokasi perkedel (${alokasi}) harus sama dengan total potong (${item.total_potong})`,
-        );
-      }
-    }
-
-    const location = p.kategori === 'potongan_ayam' ? 'freezer' : 'gudang';
-    const { error: moveErr } = await admin.rpc('fn_move_stock', {
-      p_product_id: item.product_id,
-      p_type: 'masuk',
-      p_qty: item.qty,
-      p_actor: actorId,
-      p_to: location,
-      p_note: note,
-    });
-    if (moveErr) throw moveErr;
-
-    if (alokasi > 0) {
-      const { error: alokErr } = await admin.rpc('fn_log_perkedel_allocation', {
-        p_product_id: item.product_id,
-        p_qty: alokasi,
-        p_actor: actorId,
-        p_note: note,
-      });
-      if (alokErr) throw alokErr;
-    }
-
-    hasil.push({ product_id: item.product_id, nama: p.nama, masuk: item.qty, lokasi: location, alokasi_perkedel: alokasi });
-  }
-
-  return { diisi: hasil };
+  const { data, error } = await supabaseAdmin().rpc('fn_stock_in_batch', {
+    p_actor: actorId,
+    p_items: items,
+    p_note: note,
+  });
+  if (error) throw error;
+  return data as { diisi: unknown[] };
 }
 
+// Satu RPC = satu transaksi database; kegagalan membatalkan seluruh batch.
 export async function fry(
   actorId: string,
   items: { product_id: string; qty: number }[],
   note: string | null,
 ): Promise<{ digoreng: number }> {
-  const admin = supabaseAdmin();
-  for (const item of items) {
-    const { error } = await admin.rpc('fn_move_stock', {
-      p_product_id: item.product_id,
-      p_type: 'goreng',
-      p_qty: item.qty,
-      p_actor: actorId,
-      p_from: 'freezer',
-      p_to: 'etalase',
-      p_note: note,
-    });
-    if (error) throw error;
-  }
-  return { digoreng: items.length };
+  const { data, error } = await supabaseAdmin().rpc('fn_fry_batch', {
+    p_actor: actorId,
+    p_items: items,
+    p_note: note,
+  });
+  if (error) throw error;
+  return data as { digoreng: number };
 }
 
+// Satu RPC = satu transaksi database; kegagalan membatalkan seluruh batch.
 export async function perkedelProduction(
   actorId: string,
   items: { product_id: string; qty: number }[],
   note: string | null,
 ): Promise<{ diproduksi: number }> {
-  const admin = supabaseAdmin();
-  for (const item of items) {
-    const { error } = await admin.rpc('fn_move_stock', {
-      p_product_id: item.product_id,
-      p_type: 'produksi_perkedel',
-      p_qty: item.qty,
-      p_actor: actorId,
-      p_to: 'gudang',
-      p_note: note,
-    });
-    if (error) throw error;
-  }
-  return { diproduksi: items.length };
+  const { data, error } = await supabaseAdmin().rpc('fn_perkedel_production_batch', {
+    p_actor: actorId,
+    p_items: items,
+    p_note: note,
+  });
+  if (error) throw error;
+  return data as { diproduksi: number };
 }
 
 export async function stockByLocation(location?: string) {
@@ -205,5 +136,17 @@ export async function movements(from: string, to: string, type?: string) {
 
   const { data, error } = await query;
   if (error) throw error;
-  return { dari: from, sampai: to, mutasi: data ?? [] };
+  const rows = data ?? [];
+  const ids = [...new Set(rows.map(row => row.created_by).filter(Boolean))];
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const { data: profiles, error: profileError } = await supabaseAdmin()
+      .from('profiles').select('id, nama').in('id', ids);
+    if (profileError) throw profileError;
+    for (const profile of profiles ?? []) names.set(profile.id, profile.nama);
+  }
+  return { dari: from, sampai: to, mutasi: rows.map(row => ({
+    ...row, petugas_nama: names.get(row.created_by) ?? null,
+  })) };
+
 }

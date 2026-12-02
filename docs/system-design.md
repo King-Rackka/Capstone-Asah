@@ -55,8 +55,12 @@ Setiap aksi yang mengubah stok berjalan sebagai satu transaksi database: ledger 
 
 1. Frontend mengirim `POST /api/v1/stock/fry` berisi daftar potongan dan jumlahnya.
 2. Backend memvalidasi dengan Joi (jumlah bilangan bulat > 0) dan memastikan role staf_dapur atau owner.
-3. Backend memanggil fungsi Postgres `fn_move_stock`: untuk tiap item, saldo Freezer berkurang, saldo Etalase bertambah, dan satu baris `stock_movements` bertipe `goreng` tercatat beserta user dan waktu.
+3. Backend memanggil satu RPC `fn_fry_batch`, yang menggunakan `fn_move_stock` untuk tiap item: saldo Freezer berkurang, saldo Etalase bertambah, dan satu baris `stock_movements` bertipe `goreng` tercatat beserta user dan waktu.
 4. Jika saldo Freezer tidak cukup, semua item dibatalkan dan backend membalas 409 `STOCK_INSUFFICIENT`.
+
+**Stok masuk dan produksi perkedel**
+
+`fn_stock_in_batch` mencatat seluruh stok masuk dan alokasi perkedel dalam satu transaksi. `fn_perkedel_production_batch` mencatat hasil produksi hanya untuk kategori `perkedel`. Kedua fungsi menggunakan `fn_move_stock`; jika satu item gagal, seluruh saldo dan ledger batch dibatalkan. Kontrak HTTP tetap sama. RPC batch hanya diberikan kepada `service_role`.
 
 **Transaksi kasir**
 
