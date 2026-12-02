@@ -9,6 +9,9 @@ import type {
 } from '../types/auth.types';
 
 export const authService = {
+  async changePassword(current_password: string, new_password: string) {
+    await api.patch('/auth/password', { current_password, new_password });
+  },
   async login(credentials: LoginRequest): Promise<LoginResult> {
     const response = await api.post<ApiResponse<LoginResult>>(
       '/auth/login',

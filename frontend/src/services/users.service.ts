@@ -58,3 +58,9 @@ export async function updateUser(
 
   return response.data.data;
 }
+export async function resetUserPassword(id: string, password: string) {
+  await api.patch(`/users/${id}/password`, { password });
+}
+export async function deleteUser(id: string) {
+  await api.delete(`/users/${id}`);
+}
