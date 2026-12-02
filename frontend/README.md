@@ -1,75 +1,78 @@
-# React + TypeScript + Vite
+# Frontend — POS & Stok Madani Fried Chicken
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Bagian frontend project Capstone A26-CS177. Tahap FS-04 menyiapkan fondasi aplikasi untuk pengembangan fitur berikutnya.
 
-Currently, two official plugins are available:
+## Teknologi
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React + TypeScript + Vite
+- Tailwind CSS
+- React Router DOM
+- Axios
+- Lucide React
+- ESLint
 
-## React Compiler
+## Menjalankan frontend
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Prasyarat: Node.js yang kompatibel dengan versi Vite pada `package.json` dan npm.
 
-## Expanding the ESLint configuration
+Dari root repository:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cd frontend
+npm ci
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Salin `.env.example` menjadi `.env`. Contoh PowerShell:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+Copy-Item .env.example .env
 ```
+
+Sesuaikan alamat backend pada `.env`:
+
+```env
+VITE_API_BASE_URL=http://localhost:3000/api/v1
+```
+
+Jangan menyimpan key Supabase atau token rahasia di frontend. Jangan commit `.env`.
+
+```bash
+npm run dev
+```
+
+Buka alamat lokal yang ditampilkan Vite (biasanya `http://localhost:5173`). Backend diperlukan untuk permintaan API nyata; setup halaman awal dapat diperiksa tanpa backend.
+
+## Struktur frontend
+
+```text
+src/
+├── assets/       # Gambar, ikon, font
+├── components/   # Komponen UI dan komponen umum
+├── context/      # State lintas komponen
+├── features/     # Modul berdasarkan fitur
+├── hooks/        # Custom hooks
+├── layouts/      # Layout aplikasi
+├── routes/       # Routing aplikasi
+├── services/     # Klien Axios dan layanan API
+├── types/        # Tipe TypeScript
+└── utils/        # Fungsi utilitas
+```
+
+## Cakupan FS-04
+
+Setup konfigurasi, dependensi, struktur folder, routing dasar, klien Axios, dan halaman awal Login serta Dashboard. Halaman awal belum merupakan implementasi autentikasi berbasis role (FS-05). Setup backend dikerjakan terpisah oleh tim FS.
+
+## Pemeriksaan
+
+```bash
+npm run build
+npm run lint
+```
+
+Pastikan kedua perintah berhasil dan halaman awal dapat dibuka. Hasil build berada di `dist/` dan tidak perlu di-commit.
+
+## Referensi tim
+
+- [PRD](../docs/PRD.md)
+- [System design](../docs/system-design.md)
+- [Git workflow](../docs/git-workflow.md)
