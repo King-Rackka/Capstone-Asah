@@ -29,12 +29,12 @@ export const authService = {
     return response.data.data;
   },
 
-  async me(accessToken: string): Promise<UserProfile> {
+  async me(accessToken?: string): Promise<UserProfile> {
     const response = await api.get<ApiResponse<UserProfile>>(
       '/auth/me',
       {
         headers: {
-          Authorization: `Bearer ${accessToken}`,
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
       }
     );

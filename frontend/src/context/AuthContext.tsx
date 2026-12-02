@@ -1,88 +1,27 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
-
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { AuthContext } from './auth-context';
+import { authService } from '../features/auth/services/auth.service';
+import type { LoginRequest } from '../features/auth/types/auth.types';
+import { clearSession, getSession, startSession, subscribeSession, updateSessionUser, type Session } from '../services/session';
 
-import { authService } from
-  '../features/auth/services/auth.service';
+interface AuthProviderProps { children: ReactNode }
 
-import type {
-  AuthUser,
-  LoginRequest,
-  LoginResult,
-} from '../features/auth/types/auth.types';
-
-interface AuthProviderProps {
-  children: ReactNode;
-}
-
-const SESSION_KEY = 'madani_session';
-
-function getStoredSession(): LoginResult | null {
-  try {
-    const stored = sessionStorage.getItem(SESSION_KEY);
-
-    return stored ? JSON.parse(stored) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function AuthProvider({
-  children,
-}: AuthProviderProps) {
-
-  const [session, setSession] =
-    useState<LoginResult | null>(getStoredSession);
-
-  // Login
+export function AuthProvider({ children }: AuthProviderProps) {
+  const session = useSyncExternalStore<Session | null>(subscribeSession, getSession);
   const login = async (credentials: LoginRequest) => {
     const result = await authService.login(credentials);
-
-    sessionStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify(result)
-    );
-
-    setSession(result);
-
+    startSession(result);
     return result.user;
   };
-
-  // Logout
-  const logout = () => {
-    sessionStorage.removeItem(SESSION_KEY);
-    setSession(null);
-  };
-
-  // Update profil pengguna
-  const updateCurrentUser = (user: AuthUser) => {
-    if (!session) return;
-
-    const updatedSession = {
-      ...session,
-      user,
-    };
-
-    sessionStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify(updatedSession)
-    );
-
-    setSession(updatedSession);
-  };
-
   return (
-    <AuthContext.Provider
-      value={{
-        user: session?.user ?? null,
-        accessToken: session?.access_token ?? null,
-        isAuthenticated: session !== null,
-        login,
-        logout,
-        updateCurrentUser,
-      }}
-    >
+    <AuthContext.Provider value={{
+      user: session?.user ?? null,
+      accessToken: session?.access_token ?? null,
+      isAuthenticated: session !== null,
+      login,
+      logout: clearSession,
+      updateCurrentUser: updateSessionUser,
+    }}>
       {children}
     </AuthContext.Provider>
   );
