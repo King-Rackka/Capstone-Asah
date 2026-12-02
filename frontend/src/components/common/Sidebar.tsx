@@ -34,7 +34,7 @@ const menus = [
     roles: ['owner', 'kasir'],
   },
   {
-    label: 'Menu makanan',
+    label: 'Menu Makanan',
     path: 'menu',
     icon: Utensils,
     roles: ['owner'],
@@ -124,7 +124,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             alt="Madani Fried Chicken"
             className="h-[clamp(2.25rem,6dvh,3rem)]
                        w-[clamp(2.25rem,6dvh,3rem)]
-                       shrink-0 rounded-xl object-cover"
+                       shrink-0 object-cover"
           />
 
           <div className={`min-w-0 ${labelClass}`}>

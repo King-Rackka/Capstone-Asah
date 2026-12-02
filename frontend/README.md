@@ -10,6 +10,7 @@ Frontend aplikasi POS dan manajemen persediaan Madani Fried Chicken. Aplikasi di
 - Axios
 - Lucide React
 - ESLint
+- Font Plus Jakarta Sans, Inter, dan Fraunces
 
 ## Menjalankan frontend
 
@@ -18,7 +19,7 @@ Pastikan Node.js dan npm tersedia serta backend telah dikonfigurasi sesuai dokum
 ```powershell
 cd frontend
 npm ci
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Sesuaikan `.env` dengan alamat backend:
@@ -47,7 +48,10 @@ Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan mem
 - Login dan logout melalui aplikasi.
 - Pengelolaan sesi dan proteksi halaman berdasarkan role.
 - Dashboard dasar, sidebar, dan navbar responsif.
-- Pengaturan profil dan manajemen pengguna oleh Owner.
+- Penyimpanan sesi dan pembaruan access token otomatis melalui backend.
+- Pengaturan profil Owner dan perubahan kata sandi sendiri.
+- Manajemen pengguna oleh Owner: tambah, edit, nonaktifkan, reset kata sandi, dan hapus akun yang memenuhi aturan keamanan.
+- Konfirmasi penghapusan serta feedback proses, sukses, atau gagal.
 
 ### FS-06 — Menu Makanan
 
@@ -60,7 +64,7 @@ Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan mem
 
 Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat ditolak penghapusannya oleh backend. Nonaktifkan produk jika penghapusan tidak diizinkan.
 
-Pengembangan halaman Persediaan masih berlangsung.
+Pengembangan halaman Persediaan masih berlangsung. Dashboard operasional, POS, dan chatbot tidak dinyatakan selesai dalam cakupan dokumentasi ini.
 
 ## Struktur frontend
 
@@ -87,8 +91,11 @@ Referensi: [Kontrak API](../docs/api-contract.md), [System Design](../docs/syste
 ## Pemeriksaan kode
 
 ```powershell
+npx tsc --noEmit -p tsconfig.app.json
 npm run lint
 npm run build
 ```
+
+Lihat [hasil pengujian FS-05](../docs/testing/FS-05/README.md).
 
 Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan screenshot HP untuk perubahan tampilan pengguna.

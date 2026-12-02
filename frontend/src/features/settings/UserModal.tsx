@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { X, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import axios from 'axios';
+import DeleteUserModal from './DeleteUserModal';
 
 import { useAuth } from '../../hooks/useAuth';
-import { createUser, updateUser } from '../../services/users.service';
+import { createUser, updateUser, resetUserPassword, deleteUser } from '../../services/users.service';
 
 import type { AuthRole } from '../auth/types/auth.types';
 import type { UserProfile } from '../../types/users.types';
@@ -37,6 +38,9 @@ export default function UserModal({
     selectedUser?.is_active ?? true
   );
 
+  const [action, setAction] = useState<'reset' | 'delete' | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
+  const canManage = !!selectedUser && !isSelf && selectedUser.role !== 'owner';
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -51,7 +55,10 @@ export default function UserModal({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !saving) onClose();
+      if (event.key === 'Escape' && !saving && action !== 'delete') {
+        if (action === 'reset') setAction(null);
+        else onClose();
+      }
     };
 
     document.addEventListener('keydown', handleKeyDown);
@@ -59,12 +66,12 @@ export default function UserModal({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose, saving]);
+  }, [onClose, saving, action]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
-    if (!accessToken || user?.role !== 'owner' || saving) return;
+    if (!accessToken || user?.role !== 'owner' || saving || action) return;
 
     setError('');
     setSaving(true);
@@ -75,7 +82,7 @@ export default function UserModal({
           selectedUser.id,
           {
             nama: nama.trim(),
-            ...(!isSelf && {
+            ...(!isSelf && selectedUser.role !== 'owner' && {
               role,
               is_active: isActive,
             }),
@@ -107,6 +114,21 @@ export default function UserModal({
     }
   };
 
+  const handleDelete = async () => {
+    if (!selectedUser || !canManage || saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      await deleteUser(selectedUser.id);
+      onSuccess();
+    } catch (err) {
+      setError(axios.isAxiosError(err) ? err.response?.data?.error?.message ?? 'Gagal menghapus pengguna.' : 'Gagal menghapus pengguna.');
+      setAction(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const inputClass =
     'mt-2 w-full rounded-xl border border-gray-200 ' +
     'px-4 py-3 text-sm outline-none focus:border-[#A0251B] ' +
@@ -114,11 +136,12 @@ export default function UserModal({
     'disabled:bg-gray-100 disabled:text-gray-500';
 
   return (
+    <>
     <div className="fixed inset-0 z-[100] flex items-end
                     justify-center sm:items-center sm:p-4">
       <div
         className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-        onClick={() => !saving && onClose()}
+        onClick={() => !saving && !action && onClose()}
       />
 
       <section
@@ -126,11 +149,11 @@ export default function UserModal({
         aria-modal="true"
         aria-labelledby="user-modal-title"
         className="relative max-h-[92dvh] w-full max-w-lg
-                   overflow-y-auto rounded-t-3xl bg-white
+                   flex flex-col overflow-hidden rounded-t-3xl bg-white
                    shadow-2xl sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-4
-                        border-b border-gray-100 p-5 sm:p-6">
+                        shrink-0 border-b border-gray-100 p-5 sm:p-6">
           <div>
             <h2 id="user-modal-title" className="text-xl font-bold">
               {isEdit ? 'Edit pengguna' : 'Tambah pengguna'}
@@ -145,7 +168,7 @@ export default function UserModal({
 
           <button
             onClick={onClose}
-            disabled={saving}
+            disabled={saving || !!action}
             aria-label="Tutup modal"
             className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
           >
@@ -153,7 +176,8 @@ export default function UserModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-6">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
           <label className="block text-sm font-medium">
             Nama lengkap <span className="text-red-600">*</span>
             <input
@@ -187,7 +211,7 @@ export default function UserModal({
                 setRole(event.target.value as AuthRole)
               }
               className={inputClass}
-              disabled={isSelf}
+              disabled={isSelf || selectedUser?.role === 'owner'}
             >
               {selectedUser?.role === 'owner' && (
                 <option value="owner">Owner</option>
@@ -247,13 +271,28 @@ export default function UserModal({
               <input
                 type="checkbox"
                 checked={isActive}
-                disabled={isSelf}
+                disabled={isSelf || selectedUser?.role === 'owner'}
                 onChange={(event) => setIsActive(event.target.checked)}
                 className="h-5 w-5 accent-[#A0251B]"
               />
             </label>
           )}
 
+          {canManage && <button type="button" disabled={saving} onClick={() => { setError(''); setResetPassword(''); setAction('reset'); }} className="w-full rounded-xl border border-gray-200 p-3 text-left text-sm font-semibold text-[#A0251B]">Reset kata sandi</button>}
+          {action === 'reset' && <div role="group" className="rounded-xl border border-gray-200 p-4 space-y-3">
+            <p className="font-semibold">Atur kata sandi baru</p>
+            <input type="password" autoComplete="new-password" value={resetPassword} onChange={e => setResetPassword(e.target.value)} className={inputClass} placeholder="Minimal 8 karakter" disabled={saving} />
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" disabled={saving} onClick={() => setAction(null)} className="rounded-lg border px-3 py-2">Batal</button>
+              <button type="button" disabled={saving || (action === 'reset' && (resetPassword.length < 8 || resetPassword.length > 72))} className="rounded-lg bg-[#A0251B] px-3 py-2 text-white disabled:opacity-50" onClick={async () => {
+                if (!selectedUser || !canManage || saving) return;
+                setSaving(true); setError('');
+                try { await resetUserPassword(selectedUser.id, resetPassword); onSuccess(); }
+                catch (err) { setError(axios.isAxiosError(err) ? err.response?.data?.error?.message ?? 'Operasi gagal.' : 'Operasi gagal.'); }
+                finally { setSaving(false); }
+              }}>{saving ? 'Memproses...' : 'Konfirmasi'}</button>
+            </div>
+          </div>}
           {error && (
             <p role="alert" className="rounded-xl bg-red-50
                                      p-3 text-sm text-red-700">
@@ -261,25 +300,25 @@ export default function UserModal({
             </p>
           )}
 
-          <div className="flex justify-end gap-3
-                          border-t border-gray-100 pt-5">
+          </div>
+          <footer className="flex shrink-0 flex-wrap justify-end gap-2 bg-white border-t border-gray-100 p-4 sm:p-5">
+            {canManage && <button type="button" disabled={saving || !!action} onClick={() => { setError(''); setAction('delete'); }} className="mr-auto rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">Hapus</button>}
             <button
               type="button"
               onClick={onClose}
-              disabled={saving}
-              className="rounded-xl border border-gray-200
-                         px-5 py-3 text-sm font-medium hover:bg-gray-50"
+              disabled={saving || !!action}
+              className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
             >
               Batal
             </button>
 
             <button
               type="submit"
-              disabled={saving || !nama.trim()}
+              disabled={saving || !!action || !nama.trim()}
               className="flex items-center justify-center gap-2
-                         rounded-xl bg-[#A0251B] px-5 py-3
+                         rounded-lg bg-brand px-5 py-2.5
                          text-sm font-semibold text-white
-                         hover:bg-[#862017] disabled:opacity-50"
+                         hover:bg-brand-dark disabled:opacity-50"
             >
               {saving && (
                 <LoaderCircle size={17} className="animate-spin" />
@@ -291,9 +330,13 @@ export default function UserModal({
                   ? 'Simpan perubahan'
                   : 'Tambah pengguna'}
             </button>
-          </div>
+          </footer>
         </form>
       </section>
     </div>
+    {action === 'delete' && selectedUser && (
+      <DeleteUserModal name={selectedUser.nama} busy={saving} onCancel={() => setAction(null)} onConfirm={() => void handleDelete()} />
+    )}
+    </>
   );
 }

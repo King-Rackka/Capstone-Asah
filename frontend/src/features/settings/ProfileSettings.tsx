@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { authService } from '../auth/services/auth.service';
 import { ShieldCheck, UserRound } from 'lucide-react';
 
 import { useAuth } from '../../hooks/useAuth';
@@ -6,7 +8,7 @@ import { getUsers, updateUser } from '../../services/users.service';
 import { ROLE_LABELS } from '../../types/users.types';
 
 export default function ProfileSettings() {
-  const { user, accessToken, updateCurrentUser } = useAuth();
+  const { user, accessToken, updateCurrentUser, logout } = useAuth();
 
   const [nama, setNama] = useState(user?.nama ?? '');
   const [email, setEmail] = useState('');
@@ -14,6 +16,11 @@ export default function ProfileSettings() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const isOwner = user?.role === 'owner';
 
   useEffect(() => {
@@ -78,13 +85,13 @@ export default function ProfileSettings() {
     'p-4 @lg:p-6';
 
   const primaryButton =
-    'w-full whitespace-nowrap rounded-xl bg-[#A0251B] px-5 py-3 ' +
+    'w-full min-w-0 rounded-xl bg-[#A0251B] px-5 py-3 ' +
     'text-sm font-semibold text-white hover:bg-[#862017] ' +
     'disabled:opacity-50 @md:w-auto';
 
   return (
     // Satu kolom di area konten sempit, dua kolom jika konten >= 768px
-    <div className="grid items-start gap-5 @3xl:grid-cols-2 @3xl:gap-6">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-5 @3xl:grid-cols-2 @3xl:gap-6">
       {/* Informasi akun */}
       <div className={cardClass}>
         <div className="flex items-center gap-3">
@@ -184,33 +191,31 @@ export default function ProfileSettings() {
           </div>
         </div>
 
-        <div className="mt-6 space-y-5">
-          {[
-            'Kata sandi lama',
-            'Kata sandi baru',
-            'Konfirmasi kata sandi baru',
-          ].map((label) => (
-            <label key={label} className="block text-sm font-medium">
-              {label}
-              <input
-                type="password"
-                className={inputClass}
-                placeholder="••••••••"
-                disabled
-              />
+        <form className="mt-6 space-y-5" onSubmit={async (event) => {
+          event.preventDefault();
+          if (passwordBusy) return;
+          setPasswordError('');
+          if (newPassword !== confirmPassword || newPassword === oldPassword) {
+            setPasswordError('Konfirmasi harus sama dan kata sandi baru harus berbeda.'); return;
+          }
+          setPasswordBusy(true);
+          try { await authService.changePassword(oldPassword, newPassword); logout(); }
+          catch (err) { setPasswordError(axios.isAxiosError(err) ? err.response?.data?.error?.message ?? 'Gagal mengubah kata sandi.' : 'Gagal mengubah kata sandi.'); }
+          finally { setPasswordBusy(false); }
+        }}>
+          {([
+            ['Kata sandi lama', oldPassword, setOldPassword, 'current-password'],
+            ['Kata sandi baru', newPassword, setNewPassword, 'new-password'],
+            ['Konfirmasi kata sandi baru', confirmPassword, setConfirmPassword, 'new-password'],
+          ] as const).map(([label, value, setter, autocomplete]) => (
+            <label key={label} className="block min-w-0 text-sm font-medium">
+              {label}<input type="password" className={inputClass} value={value} onChange={e => setter(e.target.value)} autoComplete={autocomplete} minLength={8} maxLength={72} required disabled={passwordBusy} />
             </label>
           ))}
-
-          <p className="rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
-            Fitur perubahan kata sandi belum tersedia.
-          </p>
-
-          <div className="flex @md:justify-end">
-            <button disabled className={primaryButton}>
-              Ubah kata sandi
-            </button>
-          </div>
-        </div>
+          {passwordError && <p role="alert" className="text-sm text-red-700">{passwordError}</p>}
+          <p className="text-xs text-gray-500">Anda akan diminta login kembali setelah kata sandi diubah.</p>
+          <button type="submit" disabled={passwordBusy} className={primaryButton}>{passwordBusy ? 'Menyimpan...' : 'Ubah kata sandi'}</button>
+        </form>
       </div>
     </div>
   );

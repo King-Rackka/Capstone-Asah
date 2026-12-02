@@ -167,9 +167,12 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | POST | /auth/login | Semua | Login, mengembalikan token + role | FS-05 |
 | POST | /auth/refresh | Semua | Perbarui access token (Supabase 1 jam; shift kasir ±12 jam) | FS-05 |
 | GET | /auth/me | Semua | Profil dan role user aktif; backend menolak token milik akun `is_active = false` | FS-05 |
+| PATCH | /auth/password | Semua (terautentikasi) | Ubah kata sandi sendiri dengan verifikasi kata sandi lama | FS-05 |
 | POST | /users | Owner | Buat akun staf (Supabase Auth + baris `profiles`) | FS-05 |
 | GET | /users | Owner | Daftar akun dan role | FS-05 |
 | PATCH | /users/:id | Owner | Ubah nama/role atau nonaktifkan (`is_active = false`) | FS-05 |
+| PATCH | /users/:id/password | Owner | Reset kata sandi karyawan | FS-05 |
+| DELETE | /users/:id | Owner | Hapus karyawan tanpa riwayat aktivitas | FS-05 |
 | GET | /products | Semua | Daftar menu, harga, batas minimum, komposisi paket | FS-06 |
 | POST, PUT, DELETE | /products, /products/:id | Owner | Kelola menu dan paket (CRUD); paket wajib disertai resep | FS-06 |
 | PUT | /paket/:id/items | Owner | Ganti resep paket (`paket_items`) | FS-06 |
@@ -206,6 +209,23 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | GET | /internal/stock-summary, /internal/sales-summary?date= | AI service (service token) | Data real-time untuk jawaban chatbot | AI-06 |
 
 **Catatan hak akses yang penting:** `GET /stock` boleh diakses semua role internal, tetapi **tidak ada endpoint publik** yang mengembalikan angka stok. Peringatan stok menipis hanya tampil di layar kasir, staf dapur, dan owner. Kalau nanti dibuat halaman menu publik, endpoint-nya hanya boleh mengembalikan ketersediaan (boolean), bukan `qty`.
+
+**Detail pengelolaan akun (FS-05 — usulan perubahan kontrak untuk review tim)**
+
+Semua endpoint berikut memerlukan `Authorization: Bearer <access_token>` dan memakai envelope respons backend. ID pengguna berupa UUID.
+
+| Method dan path | Body JSON | Respons sukses (HTTP 200) |
+| --- | --- | --- |
+| PATCH /auth/password | `{"current_password":"<password lama>","new_password":"<password baru>"}` | `{"success":true,"data":{"updated":true}}` |
+| PATCH /users/:id/password | `{"password":"<password baru>"}` | `{"success":true,"data":{"updated":true}}` |
+| DELETE /users/:id | Tidak ada | `{"success":true,"data":{"deleted":true}}` |
+
+- Kata sandi 8–72 karakter; kata sandi baru untuk akun sendiri harus berbeda dari kata sandi lama. Backend memverifikasi kata sandi lama melalui klien Supabase Auth terisolasi. Kesalahan verifikasi menghasilkan `VALIDATION_ERROR` (400).
+- Reset dan hapus hanya untuk owner yang menargetkan akun bukan owner dan bukan dirinya sendiri; pelanggaran menghasilkan `FORBIDDEN` (403). Target profil yang tidak ditemukan menghasilkan `NOT_FOUND` (404).
+- PATCH /users/:id menolak penonaktifan akun sendiri (400), perubahan role sendiri, serta penurunan role atau penonaktifan akun owner (403).
+- Sebelum menghapus akun, backend memeriksa referensi pada `closing_sessions` (opened_by, closed_by), `transactions` (kasir_id, cancelled_by), `opname_sessions` (opened_by, locked_by), `stock_movements` (created_by), `chat_logs` (user_id), dan `reviews` (created_by). Jika ada riwayat, respons 409 `USER_HAS_HISTORY`; gunakan penonaktifan akun. Kegagalan pemeriksaan atau penghapusan dapat menghasilkan 500 `INTERNAL_ERROR`. Pemeriksaan dan penghapusan bukan satu transaksi atomik.
+- Frontend memperbarui token otomatis melalui /auth/refresh ketika diperlukan; jika sesi tidak dapat diperbarui karena token tidak valid, pengguna harus login kembali. Pemeriksaan status aktif pada refresh mengikuti hardening FS-12 saat integrasi. Pencabutan seluruh sesi setelah reset password belum diverifikasi.
+- Pada branch FS-05 saat ini, limiter per IP (20 permintaan/15 menit) juga diterapkan pada PATCH /auth/password.
 
 **Endpoint internal backend (dipanggil AI Service, bukan frontend)**
 
@@ -433,8 +453,9 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | 409 | STORE_OPEN | Membuka opname padahal toko sedang melayani (hanya boleh sebelum buka / setelah tutup) |
 | 409 | OPNAME_ALREADY_OPEN | Membuka sesi opname kedua saat masih ada sesi `draft` |
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
+| 409 | USER_HAS_HISTORY | Pengguna memiliki referensi riwayat aktivitas; nonaktifkan akun sebagai alternatif |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
-| 429 | RATE_LIMITED | Terlalu banyak percobaan login/refresh dari satu IP (rate limit 20 permintaan per 15 menit) |
+| 429 | RATE_LIMITED | Terlalu banyak permintaan login/refresh/ubah password dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
 | 502 | AI_ERROR | AI Service membalas 5xx, JSON rusak, atau respons tidak sesuai kontrak |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi atau timeout; frontend menampilkan pesan jelas |

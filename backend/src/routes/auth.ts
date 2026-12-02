@@ -51,4 +51,12 @@ router.get('/me', requireAuth, async (req, res) => {
   ok(res, await authService.me(req.auth!.id));
 });
 
+const passwordSchema = Joi.object({
+  current_password: Joi.string().min(8).max(72).required(),
+  new_password: Joi.string().min(8).max(72).invalid(Joi.ref('current_password')).required(),
+});
+router.patch('/password', requireAuth, authLimiter, validate({ body: passwordSchema }), async (req, res) => {
+  const body = req.validated!.body as { current_password: string; new_password: string };
+  ok(res, await authService.changePassword(req.auth!.id, body.current_password, body.new_password));
+});
 export default router;
