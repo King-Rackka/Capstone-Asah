@@ -1,75 +1,43 @@
-# React + TypeScript + Vite
+# Frontend — Madani Fried Chicken
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend POS dan manajemen stok tim A26-CS177. Dokumentasi ini mencakup FS-04 (setup frontend) dan FS-05 (autentikasi).
 
-Currently, two official plugins are available:
+## Teknologi
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+React, TypeScript, Vite, Tailwind CSS, React Router, Axios, Lucide React, serta font Plus Jakarta Sans, Inter dan Fraunces.
 
-## React Compiler
+## Menjalankan secara lokal
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Dari folder `frontend`:
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm ci
+Copy-Item .env.example .env
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Atur `VITE_API_BASE_URL=http://localhost:3000/api/v1` di `.env` sesuai alamat backend. Jalankan backend secara terpisah. Jangan memasukkan kunci Supabase atau kredensial ke frontend maupun Git.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Fitur FS-05
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- Login dan logout, navigasi serta proteksi halaman berdasarkan role owner, kasir dan staf dapur.
+- Penyimpanan sesi dan pembaruan access token otomatis melalui backend.
+- Pengaturan profil owner dan perubahan kata sandi sendiri.
+- Manajemen pengguna oleh owner: tambah, edit, nonaktifkan, reset kata sandi dan hapus akun yang memenuhi aturan keamanan.
+- Konfirmasi penghapusan dan feedback proses, sukses atau gagal; tampilan responsif.
 
+Dashboard operasional, POS, persediaan dan chatbot tidak dinyatakan selesai dalam cakupan FS-05.
+
+## Struktur utama
+
+`src/features/` memuat fitur, `src/components/` komponen bersama, `src/layouts/` layout, `src/routes/` routing, `src/context/` konteks autentikasi, dan `src/services/` klien API serta sesi. Frontend mengakses backend melalui Axios, bukan database langsung.
+
+## Pemeriksaan
+
+```powershell
+npx tsc --noEmit -p tsconfig.app.json
+npm run lint
+npm run build
 ```
+
+Lihat [panduan pengguna](../docs/user-guide.md), [kontrak API](../docs/system-design.md) dan [hasil pengujian FS-05](../docs/testing/FS-05/README.md).
