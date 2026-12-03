@@ -1,6 +1,6 @@
 # Panduan Pengguna — Madani Fried Chicken
 
-Cakupan awal: autentikasi dan pengaturan akun (FS-05). Panduan fitur operasional ditambahkan setelah implementasinya selesai.
+Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06).
 
 ## 1. Login dan logout
 
@@ -28,7 +28,31 @@ Buka **Pengaturan** dan bagian manajemen pengguna.
 
 Akun owner dan akun sendiri tidak dapat dihapus atau direset melalui manajemen pengguna. Owner tidak dapat dinonaktifkan atau diturunkan role-nya melalui fitur ini.
 
-## 4. Penanganan kendala
+## 4. Menu Makanan (Owner)
+
+Buka **Menu Makanan**. Gunakan pencarian, filter kategori/status dan sorting nama atau harga. Daftar menu dan paket memiliki pagination masing-masing.
+
+- **Tambah Menu:** isi nama, kategori, harga, satuan sesuai pilihan yang tersedia dan minimum stok jika dilacak. Stok awal dicatat melalui Persediaan.
+- **Edit Menu:** tekan ikon edit, ubah data yang diizinkan dan simpan.
+- **Tambah Paket:** isi nama, harga, komponen menu dan jumlah masing-masing. Paket tidak boleh berisi paket lain.
+- **Edit Paket:** tekan ikon edit pada daftar paket dan perbarui data serta komposisi.
+- **Hapus:** gunakan tombol Hapus pada modal edit dan baca konfirmasi. Produk dengan riwayat atau yang digunakan sebagai komponen paket dapat ditolak penghapusannya. Gunakan status nonaktif jika sesuai.
+
+Ketersediaan paket bergantung pada komponen dan stok jual yang dilacak.
+
+## 5. Persediaan (Owner dan Staf Dapur)
+
+Buka **Persediaan** untuk melihat stok freezer, etalase dan gudang. Gunakan pencarian, kategori, status dan pagination.
+
+1. **Catat Stok Masuk:** pilih produk dan jumlah. Ayam masuk freezer, produk lain yang dilacak masuk gudang. Jika ada alokasi bahan perkedel, masukkan jumlah alokasi; stok ayam masuk merupakan jumlah bersih setelah alokasi.
+2. **Catat Penggorengan:** pilih ayam dan jumlah yang digoreng. Sistem mengurangi freezer dan menambah etalase dengan jumlah sama.
+3. **Produksi Perkedel:** masukkan jumlah perkedel yang benar-benar dihasilkan. Stok perkedel bertambah di gudang; hasil tidak otomatis disamakan dengan alokasi bahan.
+4. **Koreksi Stok (Owner):** pilih produk dan lokasi, masukkan jumlah fisik dan alasan koreksi. Periksa selisih sebelum menyimpan.
+5. **Riwayat Mutasi (Owner):** pilih rentang tanggal dan jenis mutasi untuk melihat perubahan stok dan petugas.
+
+Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut. Stock opname merupakan cakupan FS-09.
+
+## 6. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |
@@ -39,5 +63,8 @@ Akun owner dan akun sendiri tidak dapat dihapus atau direset melalui manajemen p
 | Pengguna memiliki riwayat | Nonaktifkan akun, jangan hapus. |
 | Koneksi gagal | Periksa jaringan dan coba kembali. |
 | Terlalu banyak percobaan | Tunggu sebelum mencoba lagi. |
+| Stok tidak mencukupi | Periksa stok lokasi asal sebelum mengulangi aksi. |
+| Produk memiliki riwayat atau digunakan dalam paket | Gunakan nonaktif jika sesuai. |
+| Minimum stok gagal disimpan setelah menu tersimpan | Edit menu yang sudah ada; jangan membuat duplikat. |
 
 Screenshot tampilan HP untuk PR disiapkan dari aplikasi aktual dengan data sensitif disamarkan.

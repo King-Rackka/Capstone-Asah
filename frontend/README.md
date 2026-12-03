@@ -59,12 +59,23 @@ Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan mem
 - Tambah, edit, dan hapus menu serta paket beserta komposisinya.
 - Statistik ketersediaan, pencarian, filter kategori dan status.
 - Pengaturan minimum stok jual.
+- Sorting nama A–Z (default), Z–A, harga terendah dan tertinggi.
+- Pagination menu (5/10/20) dan paket (3/5/10).
 - Konfirmasi penghapusan dan feedback aksi.
 - Tampilan desktop dan mobile.
 
 Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat ditolak penghapusannya oleh backend. Nonaktifkan produk jika penghapusan tidak diizinkan.
 
-Pengembangan halaman Persediaan masih berlangsung. Dashboard operasional, POS, dan chatbot tidak dinyatakan selesai dalam cakupan dokumentasi ini.
+### FS-06 — Persediaan
+
+- Halaman Persediaan untuk Owner dan Staf Dapur.
+- Stok ayam freezer dan etalase, serta produk lain yang dilacak di gudang.
+- Pencatatan stok masuk, alokasi bahan perkedel, penggorengan dan produksi perkedel.
+- Koreksi stok dan riwayat mutasi beserta nama petugas khusus Owner.
+- Statistik, pencarian, filter kategori/status dan pagination.
+- Validasi input dan feedback aksi.
+
+Stock opname merupakan cakupan FS-09 dan belum dinyatakan selesai. Dashboard operasional, POS, dan chatbot tidak dinyatakan selesai dalam cakupan dokumentasi ini.
 
 ## Struktur frontend
 
@@ -96,6 +107,6 @@ npm run lint
 npm run build
 ```
 
-Lihat [hasil pengujian FS-05](../docs/testing/FS-05/README.md).
+Lihat [hasil pengujian FS-05](../docs/testing/FS-05/README.md) dan [FS-06](../docs/testing/FS-06/README.md).
 
 Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan screenshot HP untuk perubahan tampilan pengguna.

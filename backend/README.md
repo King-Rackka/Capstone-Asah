@@ -2,7 +2,7 @@
 
 Express 5 + TypeScript + Joi, semua endpoint diawali `/api/v1` dan memakai envelope
 `{ success, data }` / `{ success, error: { code, message, details } }`.
-Seluruh 41 endpoint kontrak API (`docs/system-design.md` bagian Kontrak API) sudah terimplementasi.
+Detail endpoint mengacu pada kontrak API (`docs/system-design.md` bagian Kontrak API).
 
 ## Cara menjalankan
 
@@ -25,8 +25,8 @@ npm run dev             # http://localhost:3000/api/v1/health
 | Kelompok | Endpoint | Role |
 | --- | --- | --- |
 | Ops | `GET /health` | publik |
-| Auth (FS-05) | `POST /auth/login` · `POST /auth/refresh` · `GET /auth/me` | login publik; me semua role |
-| User (FS-05) | `GET/POST /users` · `PATCH /users/:id` | owner |
+| Auth (FS-05) | `POST /auth/login` · `POST /auth/refresh` · `GET /auth/me` · `PATCH /auth/password` | login/refresh tanpa access token; me/password semua role |
+| User (FS-05) | `GET/POST /users` · `PATCH /users/:id` · `PATCH /users/:id/password` · `DELETE /users/:id` | owner |
 | Menu (FS-06) | `GET /products` · `POST/PUT/DELETE /products(/:id)` · `PUT /paket/:id/items` · `GET /paket-availability` | GET semua; tulis owner |
 | Stok (FS-06/13/09) | `GET /stock?location=` · `POST /stock/in` · `POST /stock/fry` · `POST /stock/perkedel-production` | staf dapur, owner (GET semua) |
 | Stok (FS-13/09/06) | `PUT /stock/thresholds` · `POST /stock/corrections` · `GET /stock/movements?from=&to=&type=` | owner |
@@ -51,9 +51,17 @@ Detail request/response: `docs/system-design.md` bagian Kontrak API.
 
 ## Database & seed
 
-- `supabase/migrations/` — sumber kebenaran skema (0001–0014); rincian di `supabase/README.md`.
+- `supabase/migrations/` — sumber kebenaran skema (0001–0016); rincian di `supabase/README.md`.
 - `supabase/seed/seed_users.mjs` — akun demo (butuh `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD`).
 - Data dummy untuk pengujian UI/AI sudah dimuat di project demo (7 produk inti + 4 transaksi berpola + chat_logs + reviews).
+
+## FS-06 — Konsistensi stok
+
+- Migration `0016_stock_atomicity.sql` memperbaiki atomicity batch stok masuk dan penggorengan: kegagalan satu item tidak boleh menyisakan perubahan parsial.
+- Produksi perkedel memvalidasi kategori produk.
+- Riwayat mutasi menyertakan nama petugas (`petugas_nama`).
+- Terapkan migration berurutan setelah review tim dan pengujian database terisolasi.
+- Lihat [hasil pengujian FS-06](../docs/testing/FS-06/README.md).
 
 ## Kontrak API
 
