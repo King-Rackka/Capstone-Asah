@@ -75,7 +75,18 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Statistik, pencarian, filter kategori/status dan pagination.
 - Validasi input dan feedback aksi.
 
-Stock opname merupakan cakupan FS-09 dan belum dinyatakan selesai. Dashboard operasional, POS, dan chatbot tidak dinyatakan selesai dalam cakupan dokumentasi ini.
+Stock opname merupakan cakupan FS-09 dan belum dinyatakan selesai. Dashboard operasional dan chatbot juga belum dinyatakan selesai dalam cakupan ini.
+
+### FS-07 — POS dan transaksi
+
+- Halaman Pesanan untuk Owner dan Kasir (`/owner/orders` dan `/kasir/orders`).
+- Katalog menu dan paket, pencarian, keranjang, jumlah item, catatan dan konfirmasi total.
+- Pembayaran tunai dan QRIS dengan verifikasi manual; tidak terintegrasi dengan payment gateway.
+- Riwayat transaksi, detail, status pembayaran, pembatalan beralasan dan pelunasan kerugian oleh Owner.
+- Buka toko, tutup toko, buka ulang dengan alasan dan recovery sesi lama.
+- Tutup toko memerlukan penyelesaian transaksi draft dan pencocokan stok fisik ayam etalase. Selisih dikoreksi oleh Owner melalui Persediaan sebelum penutupan.
+- Sisa ayam dicatat sebagai bahan perkedel; hasil produksi aktual dicatat terpisah oleh Owner atau Staf Dapur. Ringkasan alokasi berdasarkan tanggal WIB bukan saldo bahan baku.
+- Tampilan responsif dan feedback aksi.
 
 ## Struktur frontend
 
@@ -107,6 +118,6 @@ npm run lint
 npm run build
 ```
 
-Lihat [hasil pengujian FS-05](../docs/testing/FS-05/README.md) dan [FS-06](../docs/testing/FS-06/README.md).
+Lihat [hasil pengujian FS-05](../docs/testing/FS-05/README.md) [FS-06](../docs/testing/FS-06/README.md), dan [FS-07](../docs/testing/FS-07/README.md).
 
 Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan screenshot HP untuk perubahan tampilan pengguna.

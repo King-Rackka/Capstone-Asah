@@ -1,6 +1,6 @@
 # Panduan Pengguna — Madani Fried Chicken
 
-Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06).
+Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06), serta POS dan transaksi (FS-07).
 
 ## 1. Login dan logout
 
@@ -52,7 +52,24 @@ Buka **Persediaan** untuk melihat stok freezer, etalase dan gudang. Gunakan penc
 
 Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut. Stock opname merupakan cakupan FS-09.
 
-## 6. Penanganan kendala
+## 6. Pesanan dan pembayaran (Owner dan Kasir)
+
+1. Buka **Pesanan** dan pastikan toko sudah dibuka.
+2. Pilih menu atau paket yang tersedia, atur jumlah di keranjang dan isi catatan bila diperlukan.
+3. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
+4. Untuk tunai, periksa uang yang diterima dan kembalian. Untuk QRIS, periksa bukti pembayaran pada perangkat merchant sebelum menandai berhasil. Sistem tidak memverifikasi pembayaran melalui payment gateway.
+5. Jika pembayaran QR gagal, selesaikan dengan mengganti ke tunai atau membatalkan sesuai kondisi sebenarnya. Jangan membuat transaksi duplikat untuk pembayaran yang sama.
+6. Gunakan riwayat transaksi untuk melihat detail dan status. Pembatalan membutuhkan kode alasan dan alasan minimal lima karakter. Kasir hanya dapat melakukan void transaksi sendiri karena salah input; Owner memiliki akses sesuai aturan. Pembatalan tidak mengembalikan stok atau uang secara otomatis. Owner dapat mencatat pelunasan kerugian kasir.
+
+## 7. Buka dan tutup toko (Owner dan Kasir)
+
+- **Buka toko:** pembukaan pertama tidak mewajibkan catatan. Jika sesi lama masih terbuka, selesaikan sesi tersebut dahulu.
+- **Tutup toko:** selesaikan transaksi draft, periksa fisik semua ayam etalase yang masih bersaldo dan konfirmasi jumlahnya. Jika fisik berbeda, Owner melakukan koreksi beralasan di Persediaan; Kasir menghubungi Owner. Muat ulang data sebelum mencoba kembali.
+- Sisa ayam yang sesuai dicatat sebagai bahan perkedel. Catat hasil perkedel yang benar-benar diproduksi melalui Persediaan, bukan saat tutup toko.
+- **Buka kembali:** masukkan alasan minimal lima karakter untuk membuka sesi baru pada tanggal yang sama.
+- Jika sesi lama tertunda, gunakan penutupan sesi tersebut sebelum memulai penjualan hari ini.
+
+## 8. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |
@@ -65,6 +82,9 @@ Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut. Stock opnam
 | Terlalu banyak percobaan | Tunggu sebelum mencoba lagi. |
 | Stok tidak mencukupi | Periksa stok lokasi asal sebelum mengulangi aksi. |
 | Produk memiliki riwayat atau digunakan dalam paket | Gunakan nonaktif jika sesuai. |
+| Toko belum dibuka atau sesi lama tertunda | Selesaikan sesi lama bila ada, lalu buka toko. |
+| Stok fisik berbeda saat tutup | Owner melakukan koreksi beralasan; Kasir menghubungi Owner. |
+| Pembayaran QR pending | Periksa bukti pembayaran dan selesaikan status transaksi. |
 | Minimum stok gagal disimpan setelah menu tersimpan | Edit menu yang sudah ada; jangan membuat duplikat. |
 
 Screenshot tampilan HP untuk PR disiapkan dari aplikasi aktual dengan data sensitif disamarkan.
