@@ -7,6 +7,7 @@ import {
 import LoginPage from '../features/auth/LoginPage';
 import DashboardPage from '../features/dashboard/DashboardPage';
 import SettingsPage from '../features/settings/SettingsPage';
+import OrdersPage from '../features/orders/OrdersPage';
 import MenuPage from '../features/menu/MenuPage';
 import InventoryPage from '../features/inventory/InventoryPage';
 
@@ -68,7 +69,7 @@ export default function AppRoutes() {
 
           <Route
             path="orders"
-            element={<ComingSoon title="Pesanan" />}
+            element={<OrdersPage />}
           />
 
           <Route path="menu" element={<MenuPage />} />
@@ -96,7 +97,7 @@ export default function AppRoutes() {
 
           <Route
             path="orders"
-            element={<ComingSoon title="Pesanan" />}
+            element={<OrdersPage />}
           />
 
           <Route path="settings" element={<SettingsPage />} />
