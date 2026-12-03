@@ -124,7 +124,12 @@ export async function listByDate(
   role: AuthRole,
   date: string,
 ): Promise<unknown[]> {
-  assertKasirHanyaHariIni(role, date);
+  if (role === 'kasir') {
+    const { data: open, error: sessionError } = await supabaseAdmin().from('closing_sessions')
+      .select('business_date').eq('status','open').order('business_date').limit(1).maybeSingle();
+    if (sessionError) throw sessionError;
+    if (open?.business_date !== date) assertKasirHanyaHariIni(role, date);
+  } else assertKasirHanyaHariIni(role, date);
   const { startUtc, endUtc } = wibRange(date);
 
   const { data, error } = await supabaseAdmin()

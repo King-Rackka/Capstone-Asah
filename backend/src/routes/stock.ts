@@ -101,6 +101,10 @@ router.post('/corrections', requireRole('owner'), validate({ body: correctionsSc
   ok(res, await stockService.corrections(req.auth!.id, body), 201);
 });
 
+router.get('/production-allocations', requireRole('owner', 'staf_dapur'), async (_req, res) => {
+  ok(res, await stockService.productionAllocations());
+});
+
 router.get('/movements', requireRole('owner'), validate({ query: movementsQuery }), async (req, res) => {
   const query = req.validated!.query as { from: string; to: string; type?: string };
   ok(res, await stockService.movements(query.from, query.to, query.type));

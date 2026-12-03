@@ -1,6 +1,6 @@
 import { AppError } from '../lib/errors.js';
 import { supabaseAdmin } from '../lib/supabase.js';
-import { wibRange } from '../utils/wib.js';
+import { wibRange, wibToday } from '../utils/wib.js';
 
 export interface StockInItem {
   product_id: string;
@@ -149,4 +149,50 @@ export async function movements(from: string, to: string, type?: string) {
     ...row, petugas_nama: names.get(row.created_by) ?? null,
   })) };
 
+}
+
+export async function productionAllocations() {
+  const date = wibToday();
+  const { startUtc, endUtc } = wibRange(date);
+
+  const totals = {
+    alokasi_perkedel: 0,
+    sisa_ke_perkedel: 0,
+  };
+
+  const admin = supabaseAdmin();
+  const pageSize = 500;
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await admin
+      .from('stock_movements')
+      .select('id, type, qty')
+      .in('type', [
+        'alokasi_perkedel',
+        'sisa_ke_perkedel',
+      ])
+      .gte('created_at', startUtc)
+      .lte('created_at', endUtc)
+      .order('id')
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw error;
+
+    for (const row of data ?? []) {
+      if (row.type === 'alokasi_perkedel') {
+        totals.alokasi_perkedel += Number(row.qty);
+      } else if (row.type === 'sisa_ke_perkedel') {
+        totals.sisa_ke_perkedel += Number(row.qty);
+      }
+    }
+
+    if (!data || data.length < pageSize) {
+      break;
+    }
+  }
+
+  return {
+    date,
+    ...totals,
+  };
 }
