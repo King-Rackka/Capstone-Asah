@@ -4,7 +4,7 @@ import api from '../../services/api';
 import type {Product,Location} from './types/inventory.types';
 import {labels} from './types/inventory.types';
 import {errorMessage} from './services/inventory.service';
-import Pagination from './Pagination';
+import Pagination from '../../components/ui/Pagination';
 type Item={product_id:string;location:Location;system_qty:number;physical_qty:number|null};
 type Detail={sesi:{id:string;status:string};items:Item[];akurasi_per_kategori:Record<string,number|null>};
 const storageKey='madani_opname_session';

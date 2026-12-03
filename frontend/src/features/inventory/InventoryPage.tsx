@@ -1,11 +1,11 @@
-import InventorySelect from './InventorySelect';
+import InventorySelect from '../../components/ui/Select';
 import { useEffect, useState } from 'react';
 import { Plus, Snowflake, Store, AlertTriangle, PackageX, Search, RefreshCw, LoaderCircle, Flame, CookingPot, ClipboardCheck, SlidersHorizontal, Pencil, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { getInventory,errorMessage } from './services/inventory.service';
 import { categories,labels,status } from './types/inventory.types';
 import type { Stock,Product,Action } from './types/inventory.types';
-import Pagination from './Pagination';
+import Pagination from '../../components/ui/Pagination';
 import StockOpnameModal from './StockOpnameModal';
 import StockModal from './StockModal';
 import StockMovementTable from './StockMovementTable';

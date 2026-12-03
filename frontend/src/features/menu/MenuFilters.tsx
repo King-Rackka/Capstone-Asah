@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import InventorySelect from '../inventory/InventorySelect';
+import InventorySelect from '../../components/ui/Select';
 import { sortOptions } from './menu.sort';
 import type { MenuSort } from './menu.sort';
 

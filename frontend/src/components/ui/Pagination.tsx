@@ -1,4 +1,5 @@
-import InventorySelect from './InventorySelect';
+import InventorySelect from './Select';
+
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 export default function Pagination({page,total,size,onPage,onSize,sizeOptions=[5,10,20]}:{page:number;total:number;size:number;onPage:(n:number)=>void;onSize?:(n:number)=>void;sizeOptions?:number[]}){
  const pages=Math.max(1,Math.ceil(total/size)); const current=Math.min(page,pages);

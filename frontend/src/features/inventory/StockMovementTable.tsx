@@ -1,5 +1,5 @@
-import InventorySelect from './InventorySelect';
-import Pagination from './Pagination';
+import Pagination from '../../components/ui/Pagination';
+import InventorySelect from '../../components/ui/Select';
 import {LoaderCircle, ArrowRight, ArrowLeftRight} from 'lucide-react';
 import {useEffect,useState} from 'react';
 import {getMovements,errorMessage} from './services/inventory.service';

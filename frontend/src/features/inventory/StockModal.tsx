@@ -1,4 +1,4 @@
-import InventorySelect from './InventorySelect';
+import InventorySelect from '../../components/ui/Select';
 import { useState, useEffect, useRef } from 'react';
 import { X, LoaderCircle, Info, Minus, Plus } from 'lucide-react';
 import type { Action, Product, Stock, Location } from './types/inventory.types';

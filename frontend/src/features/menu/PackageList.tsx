@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import Pagination from '../inventory/Pagination';
+import Pagination from '../../components/ui/Pagination';
+
 import {
   Package,
   Pencil,
