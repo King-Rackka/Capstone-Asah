@@ -1,0 +1,36 @@
+id,group_id,text,intent,source
+OOS_T0001,GRP_OOS_TEST,Siapa presiden Indonesia saat ini?,out_of_scope,manual
+OOS_T0002,GRP_OOS_TEST,Apa ibu kota negara Australia?,out_of_scope,manual
+OOS_T0003,GRP_OOS_TEST,Siapakah penemu bola lampu listrik?,out_of_scope,manual
+OOS_T0004,GRP_OOS_TEST,Berapa luas wilayah provinsi Banten?,out_of_scope,manual
+OOS_T0005,GRP_OOS_TEST,Bagaimana cara memasak rendang daging sapi padang?,out_of_scope,manual
+OOS_T0006,GRP_OOS_TEST,Tolong terjemahkan teks ini ke dalam bahasa Jepang.,out_of_scope,manual
+OOS_T0007,GRP_OOS_TEST,Cara merawat kucing anggora yang benar gimana?,out_of_scope,manual
+OOS_T0008,GRP_OOS_TEST,Bagaimana cara investasi saham untuk pemula?,out_of_scope,manual
+OOS_T0009,GRP_OOS_TEST,Berapa nomor telepon pribadi owner Madani?,out_of_scope,manual
+OOS_T0010,GRP_OOS_TEST,Di mana alamat rumah tinggal owner?,out_of_scope,manual
+OOS_T0011,GRP_OOS_TEST,Berapa potongan pajak gaji staf dapur?,out_of_scope,manual
+OOS_T0012,GRP_OOS_TEST,"Halo, assalamualaikum admin.",out_of_scope,manual
+OOS_T0013,GRP_OOS_TEST,Selamat siang apa bot sedang online?,out_of_scope,manual
+OOS_T0014,GRP_OOS_TEST,Permisi mau tanya kabar hari ini.,out_of_scope,manual
+OOS_T0015,GRP_OOS_TEST,Sampurasun kumaha damang bot?,out_of_scope,manual
+OOS_T0016,GRP_OOS_TEST,Pripun kabare bot?,out_of_scope,manual
+OOS_T0017,GRP_OOS_TEST,Berapa persentase akurasi pencatatan opname fisik toko?,out_of_scope,manual
+OOS_T0018,GRP_OOS_TEST,Berapa nilai selisih opname yang sudah disetujui owner?,out_of_scope,manual
+OOS_T0019,GRP_OOS_TEST,Berapa nilai rupiah kerugian akibat transaksi dibatalkan?,out_of_scope,manual
+OOS_T0020,GRP_OOS_TEST,Berapa total kerugian void kasir bulan November?,out_of_scope,manual
+OOS_T0021,GRP_OOS_TEST,Siapa penanggung kerugian atas nota yang dibatalkan?,out_of_scope,manual
+OOS_T0022,GRP_OOS_TEST,Berapa prediksi penjualan ayam goreng untuk hari Sabtu besok?,out_of_scope,manual
+OOS_T0023,GRP_OOS_TEST,Berapa potong ayam yang harus saya siapkan untuk hari Senin?,out_of_scope,manual
+OOS_T0024,GRP_OOS_TEST,Tolong ramalkan omzet toko untuk bulan depan.,out_of_scope,manual
+OOS_T0025,GRP_OOS_TEST,Prediksi cuaca besok di sekitar toko bagaimana?,out_of_scope,manual
+OOS_T0026,GRP_OOS_TEST,Pukul berapa restoran mengalami antrean paling padat?,out_of_scope,manual
+OOS_T0027,GRP_OOS_TEST,Kapan peak hour penjualan ayam terbesar hari ini?,out_of_scope,manual
+OOS_T0028,GRP_OOS_TEST,Apakah sore ini pembeli sedang sepi?,out_of_scope,manual
+OOS_T0029,GRP_OOS_TEST,Bagaimana cara mendaftar akun email baru?,out_of_scope,manual
+OOS_T0030,GRP_OOS_TEST,Film apa yang sedang tayang di bioskop saat ini?,out_of_scope,manual
+OOS_T0031,GRP_OOS_TEST,Berapa umur owner Madani Fried Chicken?,out_of_scope,manual
+OOS_T0032,GRP_OOS_TEST,Tolong beri tahu ramalan zodiak hari ini.,out_of_scope,manual
+OOS_T0033,GRP_OOS_TEST,Berapa total kerugian sisa ayam terbuang bulan ini?,out_of_scope,manual
+OOS_T0034,GRP_OOS_TEST,Model AI apa yang dipakai untuk chatbot ini?,out_of_scope,manual
+OOS_T0035,GRP_OOS_TEST,Kapan hari libur nasional berikutnya?,out_of_scope,manual

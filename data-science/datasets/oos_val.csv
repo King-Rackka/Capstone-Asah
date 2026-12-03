@@ -1,0 +1,26 @@
+id,group_id,text,intent,source
+OOS_V0001,GRP_OOS_VAL,Siapa presiden pertama Amerika Serikat?,out_of_scope,manual
+OOS_V0002,GRP_OOS_VAL,Berapa jarak dari Jakarta ke Surabaya?,out_of_scope,manual
+OOS_V0003,GRP_OOS_VAL,Apa rumus kimia air?,out_of_scope,manual
+OOS_V0004,GRP_OOS_VAL,Bagaimana cara membuat website dengan React?,out_of_scope,manual
+OOS_V0005,GRP_OOS_VAL,Tolong buatkan puisi tentang bunga mawar.,out_of_scope,manual
+OOS_V0006,GRP_OOS_VAL,Resep membuat soto ayam lamongan bagaimana?,out_of_scope,manual
+OOS_V0007,GRP_OOS_VAL,Berapa gaji karyawan kasir bulan ini?,out_of_scope,manual
+OOS_V0008,GRP_OOS_VAL,Berapa penghasilan bersih owner per bulan?,out_of_scope,manual
+OOS_V0009,GRP_OOS_VAL,"Halo, selamat pagi chatbot.",out_of_scope,manual
+OOS_V0010,GRP_OOS_VAL,Hai apa kabar?,out_of_scope,manual
+OOS_V0011,GRP_OOS_VAL,Test tes 123 apakah bot aktif?,out_of_scope,manual
+OOS_V0012,GRP_OOS_VAL,Berapa akurasi hasil stock opname terakhir?,out_of_scope,manual
+OOS_V0013,GRP_OOS_VAL,Apakah akurasi opname bulan ini mencapai target 98%?,out_of_scope,manual
+OOS_V0014,GRP_OOS_VAL,Berapa total kerugian dari transaksi void minggu ini?,out_of_scope,manual
+OOS_V0015,GRP_OOS_VAL,Siapa kasir yang paling banyak melakukan void nota?,out_of_scope,manual
+OOS_V0016,GRP_OOS_VAL,Berapa prediksi kebutuhan stok ayam untuk besok?,out_of_scope,manual
+OOS_V0017,GRP_OOS_VAL,Berapa ramalan penjualan paha atas minggu depan?,out_of_scope,manual
+OOS_V0018,GRP_OOS_VAL,Jam berapa toko paling ramai dikunjungi pelanggan?,out_of_scope,manual
+OOS_V0019,GRP_OOS_VAL,Apakah toko sedang ramai saat ini?,out_of_scope,manual
+OOS_V0020,GRP_OOS_VAL,Kapan waktu jam sibuk penggorengan ayam?,out_of_scope,manual
+OOS_V0021,GRP_OOS_VAL,Ceritakan sejarah berdirinya kerajaan Majapahit.,out_of_scope,manual
+OOS_V0022,GRP_OOS_VAL,Bagaimana tips cara merawat motor matic?,out_of_scope,manual
+OOS_V0023,GRP_OOS_VAL,Selamat malam bot Madani.,out_of_scope,manual
+OOS_V0024,GRP_OOS_VAL,Berapa estimasi stok ayam potong lusa?,out_of_scope,manual
+OOS_V0025,GRP_OOS_VAL,Berapa rupiah kerugian barang rusak bulan ini?,out_of_scope,manual
