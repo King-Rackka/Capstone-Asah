@@ -1,0 +1,352 @@
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/fraunces";
+
+/* =========================================
+   DESIGN TOKENS
+   ========================================= */
+
+.madani-login {
+  --primary: #a0251b;
+  --primary-dark: #7f1d15;
+  --accent: #f9db48;
+  --white: #ffffff;
+  --ink: #292524;
+  --muted: #78716c;
+
+  display: grid;
+  grid-template-columns: 44% 56%;
+  min-height: 100dvh;
+  background: var(--white);
+  font-family: "Plus Jakarta Sans Variable", sans-serif;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+
+/* =========================================
+   BRANDING SECTION (fluid)
+   ========================================= */
+
+.madani-brand {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 56px 48px;
+  background: var(--primary);
+  color: var(--white);
+}
+
+.madani-decoration {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+  z-index: -2;
+}
+
+/* Overlay lebih kuat di tengah supaya teks terbaca & tidak ramai */
+.madani-brand::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 75% 65% at center,
+    #a0251b 35%,
+    #a0251bcc 60%,
+    #a0251b33 100%
+  );
+  z-index: -1;
+}
+
+.madani-brand-content {
+  position: relative;
+  width: 100%;
+  max-width: clamp(240px, 26vw, 420px);
+  text-align: center;
+}
+
+/* Logo: tanpa radius, ukuran fluid */
+.madani-logo {
+  display: block;
+  width: clamp(96px, 11vw, 190px);
+  height: auto;
+  margin: 0 auto clamp(18px, 2.4vw, 36px);
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 12px 28px #55130e66);
+}
+
+.madani-brand-title {
+  font-family: "Fraunces Variable", serif;
+  font-size: clamp(30px, 3.8vw, 64px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.madani-brand-subtitle {
+  display: block;
+  margin-top: 0.15em;
+  font-size: 0.55em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.95;
+}
+
+.madani-brand-divider {
+  width: clamp(36px, 3.4vw, 56px);
+  height: 3px;
+  margin: clamp(18px, 2.2vw, 32px) auto;
+  border-radius: 8px;
+  background: var(--accent);
+}
+
+.madani-brand-description {
+  max-width: 100%;
+  margin: 0 auto;
+  font-size: clamp(13px, 1.15vw, 17px);
+  line-height: 1.75;
+  color: #ffffffd9;
+}
+
+/* =========================================
+   LOGIN PANEL
+   ========================================= */
+
+.madani-login-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 48px;
+  background: #faf9f6;
+}
+
+.madani-pattern {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.045;
+  pointer-events: none;
+  user-select: none;
+  z-index: -1;
+}
+
+/* =========================================
+   LOGIN CARD
+   ========================================= */
+
+.madani-login-card {
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+
+  padding: 44px 40px 36px;
+  border: 1px solid #eae5e0;
+  border-radius: 28px;
+
+  background: var(--white);
+  box-shadow:
+    0 4px 12px #38201805,
+    0 24px 64px #38201810;
+
+  animation: madani-enter 0.45s ease-out both;
+}
+
+.madani-login-card input {
+  min-width: 0;
+  font-size: 16px; /* cegah zoom otomatis di iOS */
+}
+
+.madani-login-card input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px white inset;
+  -webkit-text-fill-color: #292524;
+  caret-color: #292524;
+}
+
+@keyframes madani-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   TABLET / LAPTOP KECIL
+   ========================================= */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .madani-login {
+    grid-template-columns: 40% 60%;
+  }
+
+  .madani-brand,
+  .madani-login-panel {
+    padding: 32px 24px;
+  }
+
+  .madani-login-card {
+    padding: 32px 28px 28px;
+  }
+
+  .madani-brand-content {
+    max-width: 100%;
+  }
+}
+
+/* =========================================
+   MOBILE
+   ========================================= */
+
+@media (max-width: 767px) {
+  .madani-login {
+    display: flex;
+    flex-direction: column;
+    background: var(--primary);
+  }
+
+  .madani-brand {
+    flex-shrink: 0;
+    padding: 36px 24px 56px;
+  }
+
+  /* Dekorasi tetap ada tapi sangat halus */
+  .madani-decoration {
+    display: block;
+    opacity: 0.18;
+  }
+
+  .madani-brand::after {
+    background: none;
+  }
+
+  .madani-brand-description,
+  .madani-brand-divider {
+    display: none;
+  }
+
+  .madani-brand-content {
+    max-width: none;
+  }
+
+  .madani-logo {
+    width: clamp(56px, 18vw, 84px);
+    margin-bottom: clamp(8px, 2.5vw, 14px);
+    border-radius: 0;
+    box-shadow: none;
+    filter: drop-shadow(0 8px 18px #55130e55);
+  }
+
+  .madani-brand-title {
+    font-size: clamp(24px, 7.5vw, 32px);
+    letter-spacing: -0.02em;
+  }
+
+  .madani-brand-subtitle {
+    margin-top: 2px;
+    font-size: 0.5em;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .madani-login-panel {
+    flex: 1;
+    align-items: flex-start;
+
+    margin-top: -28px;
+    padding: 36px 24px 32px;
+
+    border-radius: 32px 32px 0 0;
+    background: var(--white);
+    overflow: visible;
+  }
+
+  .madani-pattern {
+    display: none;
+  }
+
+  .madani-login-card {
+    max-width: 440px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+}
+
+/* =========================================
+   MOBILE KECIL
+   ========================================= */
+
+@media (max-width: 360px) {
+  .madani-brand {
+    padding: 28px 16px 48px;
+  }
+
+  .madani-login-panel {
+    padding: 30px 18px 24px;
+  }
+}
+
+/* =========================================
+   LAYAR PENDEK
+   ========================================= */
+
+@media (max-width: 767px) and (max-height: 700px) {
+  .madani-brand {
+    padding: 22px 20px 44px;
+  }
+
+  .madani-login-panel {
+    padding-top: 28px;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 700px) {
+  .madani-brand,
+  .madani-login-panel {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .madani-logo {
+    width: clamp(72px, 8vw, 110px);
+    margin-bottom: 16px;
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .madani-login-card {
+    animation: none;
+  }
+
+  .madani-login *,
+  .madani-login *::before,
+  .madani-login *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

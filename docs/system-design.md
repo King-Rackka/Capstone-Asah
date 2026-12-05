@@ -55,8 +55,12 @@ Setiap aksi yang mengubah stok berjalan sebagai satu transaksi database: ledger 
 
 1. Frontend mengirim `POST /api/v1/stock/fry` berisi daftar potongan dan jumlahnya.
 2. Backend memvalidasi dengan Joi (jumlah bilangan bulat > 0) dan memastikan role staf_dapur atau owner.
-3. Backend memanggil fungsi Postgres `fn_move_stock`: untuk tiap item, saldo Freezer berkurang, saldo Etalase bertambah, dan satu baris `stock_movements` bertipe `goreng` tercatat beserta user dan waktu.
+3. Backend memanggil satu RPC `fn_fry_batch`, yang menggunakan `fn_move_stock` untuk tiap item: saldo Freezer berkurang, saldo Etalase bertambah, dan satu baris `stock_movements` bertipe `goreng` tercatat beserta user dan waktu.
 4. Jika saldo Freezer tidak cukup, semua item dibatalkan dan backend membalas 409 `STOCK_INSUFFICIENT`.
+
+**Stok masuk dan produksi perkedel**
+
+`fn_stock_in_batch` mencatat seluruh stok masuk dan alokasi perkedel dalam satu transaksi. `fn_perkedel_production_batch` mencatat hasil produksi hanya untuk kategori `perkedel`. Kedua fungsi menggunakan `fn_move_stock`; jika satu item gagal, seluruh saldo dan ledger batch dibatalkan. Kontrak HTTP tetap sama. RPC batch hanya diberikan kepada `service_role`.
 
 **Transaksi kasir**
 
@@ -72,7 +76,8 @@ Setiap aksi yang mengubah stok berjalan sebagai satu transaksi database: ledger 
 2. Backend menolak bila salah satu kosong — UI menonaktifkan tombol konfirmasi sampai keduanya terisi.
 3. Backend memanggil `fn_void_transaction`: `status = cancelled`, alasan tersimpan, `loss_amount = total`, `loss_bearer` ditentukan dari `reason_code` (`salah_input` → kasir, lainnya → toko).
 4. **Stok tidak dikembalikan** dan uang tidak kembali. UI menampilkan peringatan ini sebelum konfirmasi.
-5. Transaksi `cancelled` tidak muncul di omzet maupun EDA, tetapi **muncul di `v_cancelled_transactions`** sebagai buku kas pembatalan lengkap dengan alasan dan penanggung kerugian.
+5. Migration 0020 menolak role selain owner dan kasir di fungsi database; kasir hanya dapat melakukan void transaksi miliknya dengan alasan `salah_input`.
+6. Transaksi `cancelled` tidak muncul di omzet maupun EDA, tetapi **muncul di `v_cancelled_transactions`** sebagai buku kas pembatalan lengkap dengan alasan dan penanggung kerugian.
 
 **Pembatalan ojol/COD (Kasir/Owner)**
 
@@ -83,9 +88,13 @@ Setiap aksi yang mengubah stok berjalan sebagai satu transaksi database: ledger 
 
 **Tutup toko (Kasir/Owner)**
 
-1. Kasir mengirim `POST /api/v1/store/close` berisi sisa etalase per potongan dan hasil perkedel yang dibuat.
-2. Backend memanggil `fn_close_store`: mencatat `sisa_ke_perkedel` (mengurangi etalase) dan `produksi_perkedel` (menambah gudang) dalam satu transaksi, menghitung rekap omzet hari itu dari transaksi `confirmed`, lalu mengunci sesi.
-3. Setelah terkunci, `POST /api/v1/transactions` untuk tanggal itu ditolak 409 `STORE_CLOSED`.
+1. Owner atau kasir memeriksa sesi aktif. Sesi lama yang masih terbuka harus diselesaikan sebelum membuka toko hari ini; penutupan menggunakan tanggal operasional sesi tersebut.
+2. Selesaikan seluruh transaksi draft pada tanggal sesi. Cocokkan jumlah fisik seluruh ayam etalase yang bersaldo positif (termasuk produk nonaktif yang masih bersaldo) dengan sistem. Jika berbeda, Owner melakukan koreksi beralasan melalui Persediaan; penutupan tidak melakukan koreksi otomatis.
+3. Kirim `POST /api/v1/store/close` dengan `sisa_etalase` yang memuat seluruh saldo positif yang sesuai fisik dan `hasil_perkedel: []`. Jika etalase kosong, kirim array kosong. Backend memanggil `fn_close_store`, mencatat `sisa_ke_perkedel`, menghitung rekap transaksi confirmed pada tanggal sesi, dan menutup sesi secara atomik.
+4. Penjualan baru ditolak sampai toko dibuka kembali. Pembukaan ulang pada tanggal yang sama memerlukan alasan dan membuat sesi baru.
+5. Owner atau Staf Dapur mencatat hasil perkedel aktual melalui `POST /stock/perkedel-production`. Ringkasan alokasi hari ini dapat dibaca melalui `GET /stock/production-allocations`; ringkasan ini bukan saldo bahan baku atau rasio konversi.
+
+Catatan FS-07: alur strict closing dan pemisahan produksi merupakan penyesuaian implementasi migration 0017–0019; sinkronkan aturan bisnis dengan PRD dan review tim.
 
 **Stock opname terkunci (Owner)**
 
@@ -114,7 +123,7 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 | transactions | id, kasir_id, channel, payment_method, payment_status, status, total, total_verified, loss_amount, is_dummy, created_at | FS, DS, AI | status: draft, confirmed, cancelled. Transaksi cancelled tidak dihitung di laporan omzet |
 | transaction_items | id, transaction_id, product_id, qty, unit_price, subtotal, parent_item_id, is_from_paket | FS, DS | Item anak lewat parent_item_id: komponen otomatis dari resep paket, `unit_price = 0` |
 | paket_items | paket_product_id, component_product_id, qty | FS, DS | Resep paket berkomposisi tetap, mis. Paket Besar Dada Atas = Nasi ×1 + Dada Atas ×1 (resep lengkap di `data-dictionary.md` §2B). Komponen selalu produk spesifik; jenis paket bisa ditambah owner kapan saja |
-| closing_sessions | id, business_date, status, opened_by, opened_at, closed_by, closed_at, total_omzet, total_transaksi | FS, DS | Fitur tutup toko: setelah closed, transaksi tanggal itu ditolak. Sumber `sisa_ke_perkedel` dan `produksi_perkedel` |
+| closing_sessions | id, business_date, status, opened_by, opened_at, closed_by, closed_at, total_omzet, total_transaksi | FS, DS | Fitur tutup toko: setelah closed, transaksi baru ditolak sampai buka ulang. Sumber `sisa_ke_perkedel`; produksi dicatat terpisah |
 | opname_sessions | id, opened_by, status, opened_at, locked_at | FS | status: draft, locked. Setelah locked tidak bisa diubah |
 | opname_items | session_id, product_id, location, system_qty, physical_qty, diff | FS, DS | Dasar ukuran akurasi stock opname ≥ 95% |
 | chat_logs | id, user_id, question, intent, confidence, answer, source, latency_ms, created_at | AI, FS | source: database, rag, fallback, out_of_scope, keluhan. Wajib menurut checklist B21 |
@@ -163,12 +172,16 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 
 | Method | Path | Role | Fungsi | Tugas PRD |
 | --- | --- | --- | --- | --- |
+| GET | /health | — | Health check backend + status koneksi DB (tambahan implementasi FS-04; konfirmasi kontrak saat review AI) | FS-04 |
 | POST | /auth/login | Semua | Login, mengembalikan token + role | FS-05 |
 | POST | /auth/refresh | Semua | Perbarui access token (Supabase 1 jam; shift kasir ±12 jam) | FS-05 |
 | GET | /auth/me | Semua | Profil dan role user aktif; backend menolak token milik akun `is_active = false` | FS-05 |
+| PATCH | /auth/password | Semua (terautentikasi) | Ubah kata sandi sendiri dengan verifikasi kata sandi lama | FS-05 |
 | POST | /users | Owner | Buat akun staf (Supabase Auth + baris `profiles`) | FS-05 |
 | GET | /users | Owner | Daftar akun dan role | FS-05 |
 | PATCH | /users/:id | Owner | Ubah nama/role atau nonaktifkan (`is_active = false`) | FS-05 |
+| PATCH | /users/:id/password | Owner | Reset kata sandi karyawan | FS-05 |
+| DELETE | /users/:id | Owner | Hapus karyawan tanpa riwayat aktivitas | FS-05 |
 | GET | /products | Semua | Daftar menu, harga, batas minimum, komposisi paket | FS-06 |
 | POST, PUT, DELETE | /products, /products/:id | Owner | Kelola menu dan paket (CRUD); paket wajib disertai resep | FS-06 |
 | PUT | /paket/:id/items | Owner | Ganti resep paket (`paket_items`) | FS-06 |
@@ -179,17 +192,18 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | PUT | /stock/thresholds | Owner | Atur batas minimum per produk per lokasi | FS-13 |
 | GET | /paket-availability | Semua | Jumlah paket yang masih bisa dijual + komponen penghambat | FS-07, FS-13 |
 | POST | /stock/corrections | Owner | Koreksi stok dengan alasan | FS-09 |
+| GET | /stock/production-allocations | Staf dapur, owner | Ringkasan alokasi bahan perkedel hari ini (WIB), bukan saldo bahan | FS-07 |
 | GET | /stock/movements?from=&to=&type= | Owner | Riwayat ledger | FS-06, DS |
 | POST | /transactions | Kasir, owner | Simpan transaksi + potong stok; wajib kirim `client_ref` dan `total_confirm` | FS-07 |
-| POST | /transactions/:id/void | Kasir (miliknya), owner | Batalkan transaksi salah input; wajib `reason_code` + `reason`; stok tidak kembali, kerugian sesuai kode alasan | FS-07 |
+| POST | /transactions/:id/void | Kasir (miliknya), owner | Kasir hanya transaksi sendiri dengan alasan salah_input; owner sesuai kode alasan; wajib `reason_code` + `reason`; stok tidak kembali, kerugian sesuai kode alasan | FS-07 |
 | PATCH | /transactions/:id/payment | Kasir, owner | Lunasi atau gagalkan QR (`fn_settle_payment`); setelah `failed` kasir wajib pilih ganti tunai atau void | FS-15 |
 | PATCH | /transactions/:id/loss-settled | Owner | Tandai kasir sudah menyetor kerugiannya (`loss_settled_at`) | FS-07 |
 | POST | /transactions/:id/cancel-ojol | Kasir, owner | Batalkan pesanan ojol/COD; `reason_code = 'ojol_batal'`, kerugian ditanggung toko | FS-07 |
 | GET | /transactions?date= | Kasir (hari ini), owner | Daftar transaksi | FS-07 |
 | POST | /store/open | Kasir, owner | Buka hari operasional | FS-06 |
-| POST | /store/close | Kasir, owner | Tutup toko: catat sisa etalase → perkedel, kunci penjualan hari itu | FS-06, FS-07 |
+| POST | /store/close | Kasir, owner | Tutup sesi aktif (termasuk sesi lama): validasi fisik, catat sisa etalase sebagai bahan perkedel, hentikan penjualan | FS-06, FS-07 |
 | POST | /store/reopen | Kasir, owner | Buka ulang setelah tutup; alasan wajib, tercatat sebagai sesi baru (`session_no` naik) | FS-06 |
-| GET | /store/current | Kasir, owner | Status buka/tutup hari ini | FS-06 |
+| GET | /store/current | Kasir, owner | Status buka/tutup hari ini dan informasi sesi tertunda | FS-06 |
 | GET | /reports/daily?date= | Owner | Omzet, jumlah transaksi, item terlaris, kerugian | FS-08 |
 | GET | /reports/hourly?from=&to= | Owner | Penjualan dan penggorengan per jam | FS-08, DS-07 |
 | GET | /reports/losses?from=&to= | Owner | Kerugian kasir vs kerugian toko, dipecah per kode alasan | FS-08 |
@@ -205,6 +219,23 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | GET | /internal/stock-summary, /internal/sales-summary?date= | AI service (service token) | Data real-time untuk jawaban chatbot | AI-06 |
 
 **Catatan hak akses yang penting:** `GET /stock` boleh diakses semua role internal, tetapi **tidak ada endpoint publik** yang mengembalikan angka stok. Peringatan stok menipis hanya tampil di layar kasir, staf dapur, dan owner. Kalau nanti dibuat halaman menu publik, endpoint-nya hanya boleh mengembalikan ketersediaan (boolean), bukan `qty`.
+
+**Detail pengelolaan akun (FS-05 — usulan perubahan kontrak untuk review tim)**
+
+Semua endpoint berikut memerlukan `Authorization: Bearer <access_token>` dan memakai envelope respons backend. ID pengguna berupa UUID.
+
+| Method dan path | Body JSON | Respons sukses (HTTP 200) |
+| --- | --- | --- |
+| PATCH /auth/password | `{"current_password":"<password lama>","new_password":"<password baru>"}` | `{"success":true,"data":{"updated":true}}` |
+| PATCH /users/:id/password | `{"password":"<password baru>"}` | `{"success":true,"data":{"updated":true}}` |
+| DELETE /users/:id | Tidak ada | `{"success":true,"data":{"deleted":true}}` |
+
+- Kata sandi 8–72 karakter; kata sandi baru untuk akun sendiri harus berbeda dari kata sandi lama. Backend memverifikasi kata sandi lama melalui klien Supabase Auth terisolasi. Kesalahan verifikasi menghasilkan `VALIDATION_ERROR` (400).
+- Reset dan hapus hanya untuk owner yang menargetkan akun bukan owner dan bukan dirinya sendiri; pelanggaran menghasilkan `FORBIDDEN` (403). Target profil yang tidak ditemukan menghasilkan `NOT_FOUND` (404).
+- PATCH /users/:id menolak penonaktifan akun sendiri (400), perubahan role sendiri, serta penurunan role atau penonaktifan akun owner (403).
+- Sebelum menghapus akun, backend memeriksa referensi pada `closing_sessions` (opened_by, closed_by), `transactions` (kasir_id, cancelled_by), `opname_sessions` (opened_by, locked_by), `stock_movements` (created_by), `chat_logs` (user_id), dan `reviews` (created_by). Jika ada riwayat, respons 409 `USER_HAS_HISTORY`; gunakan penonaktifan akun. Kegagalan pemeriksaan atau penghapusan dapat menghasilkan 500 `INTERNAL_ERROR`. Pemeriksaan dan penghapusan bukan satu transaksi atomik.
+- Frontend memperbarui token otomatis melalui /auth/refresh ketika diperlukan; jika sesi tidak dapat diperbarui karena token tidak valid, pengguna harus login kembali. Pemeriksaan status aktif pada refresh mengikuti hardening FS-12 saat integrasi. Pencabutan seluruh sesi setelah reset password belum diverifikasi.
+- Pada branch FS-05 saat ini, limiter per IP (20 permintaan/15 menit) juga diterapkan pada PATCH /auth/password.
 
 **Endpoint internal backend (dipanggil AI Service, bukan frontend)**
 
@@ -376,6 +407,19 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 { "success": false, "error": { "code": "STOCK_INSUFFICIENT", "message": "Stok Paha Atas di etalase tidak cukup", "details": [] } }
 ```
 
+**Bentuk payload endpoint backend (implementasi 29 Nov; tabel kontrak di atas + ringkasan ini = acuan frontend)**
+
+- **Auth** — `POST /auth/login` `{ "email", "password" }` → `{ "access_token", "refresh_token", "expires_in", "token_type": "bearer", "user": { "id", "nama", "role" } }`; `POST /auth/refresh` `{ "refresh_token" }` → token tanpa `user`; `GET /auth/me` → `{ "id", "nama", "role", "is_active" }`.
+- **Users (owner)** — `POST /users` `{ "email", "password", "nama", "role" }`; `PATCH /users/:id` `{ "nama"?, "role"?, "is_active"? }`; `GET /users` → daftar profil + email.
+- **Menu** — `GET /products` → `{ "products": [ { "id", "nama", "kategori", "unit", "harga", "track_stock", "ambang_minimum": { "etalase": 2 } } ], "paket": [ { "product_id", "nama", "harga", "komposisi": [ { "product_id", "nama", "qty" } ], "ketersediaan": { "available", "komponen_penghambat" } } ] }`; `POST /products` `{ "nama", "kategori", "unit", "harga", "track_stock"? }`; `PUT /products/:id` subset; `DELETE /products/:id` → `{ "terhapus": true }` atau 409 `PRODUCT_HAS_HISTORY`; `PUT /paket/:id/items` `{ "items": [ { "product_id", "qty" } ] }`.
+- **Stok** — `GET /stock?location=` → baris `v_stock_current`; `POST /stock/in` `{ "items": [ { "product_id", "qty", "alokasi_perkedel"?, "total_potong"? } ], "note"? }` (invariant `qty + alokasi_perkedel = total_potong` bila ada alokasi); `POST /stock/fry` dan `POST /stock/perkedel-production` `{ "items": [ { "product_id", "qty" } ], "note"? }`; `PUT /stock/thresholds` `{ "items": [ { "product_id", "location", "min_stock": angka|null } ] }`; `POST /stock/corrections` `{ "product_id", "location", "qty", "direction": "tambah|kurang", "reason", "opname_session_id"? }`; `GET /stock/movements?from=&to=&type=` (mutasi menyertakan `petugas_nama`); `GET /stock/production-allocations` → `{ "date", "alokasi_perkedel", "sisa_ke_perkedel" }`.
+- **Toko** — `POST /store/open` `{ "note"? }`; `POST /store/close` `{ "sisa_etalase": [ { "product_id", "qty_sisa" } ], "hasil_perkedel": [ { "product_id", "qty_hasil" } ], "note"? }` → `{ "session", "warnings" }`; `POST /store/reopen` `{ "note" }` (≥5 karakter); `GET /store/current` → `{ "business_date", "sesi" }` dengan informasi sesi tertunda jika ada. Untuk strict closing, `hasil_perkedel` wajib kosong; `sisa_etalase` hanya memuat saldo ayam positif yang cocok dengan fisik.
+- **Laporan (owner)** — `GET /reports/daily?date=` → `{ "tanggal", "penjualan", "item_terlaris", "kerugian" }`; `/reports/hourly?from=&to=` → `{ "penjualan_per_jam", "penggorengan_per_jam" }`; `/reports/losses`; `/reports/cancellations` → `{ "pembatalan" }`; `include_dummy` owner menimpa env.
+- **Opname (owner)** — `POST /opname` → `{ "session_id" }`; `GET /opname/:id` → `{ "sesi", "items", "akurasi_per_kategori" }`; `PUT /opname/:id` `{ "items": [ { "product_id", "location", "physical_qty" } ] }`; `POST /opname/:id/lock` → detail akhir.
+- **Chatbot & sentimen** — `POST /chat` `{ "text" }` → `{ "intent", "confidence", "answer", "source", "fallback", "latency_ms", "chat_log_id" }` (tersimpan di `chat_logs`); `GET /chat-logs?from=&to=&source=&intent=`; `POST /reviews` `{ "isi" }` → review (`sentiment: null` + `analisis_gagal` bila AI gagal — C5); `GET /reviews?from=&to=&sentiment=` (kasir hari ini).
+- **Prediksi (owner)** — `GET /forecasts?date=` → `{ "tanggal", "prediksi": [ { "product_id", "nama", "predicted_qty", "model_version" } ] }`.
+- **Internal (token internal)** — sesuai spesifikasi "Endpoint internal backend" di atas.
+
 **Contoh request transaksi dengan Paket Besar**
 
 ```json
@@ -405,7 +449,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 
 | HTTP | Kode | Kapan |
 | --- | --- | --- |
-| 400 | VALIDATION_ERROR | Input gagal validasi Joi di backend |
+| 400 | VALIDATION_ERROR | Input gagal validasi Joi atau aturan fungsi database, termasuk stok fisik berbeda, sisa etalase belum lengkap, draft belum selesai saat tutup toko |
 | 401 | UNAUTHORIZED | Token tidak ada atau kedaluwarsa |
 | 403 | FORBIDDEN | Role tidak berhak atas endpoint, atau `reason_code` di luar yang boleh untuk role pelaku |
 | 404 | NOT_FOUND | Data tidak ditemukan |
@@ -415,10 +459,13 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | 409 | STORE_CLOSED | Transaksi baru untuk tanggal yang sudah ditutup |
 | 409 | STORE_NOT_OPEN | Menutup toko yang belum dibuka, atau membuka ulang sesi yang belum ditutup |
 | 409 | STORE_ALREADY_OPEN | Membuka toko padahal masih ada sesi `open` — tutup dulu sebelum buka ulang |
+| 409 | STORE_ALREADY_CLOSED | Menutup toko padahal sesi terbaru hari itu sudah `closed` (dipancarkan `fn_close_store`, `database-schema.md` §7.6) |
 | 409 | STORE_OPEN | Membuka opname padahal toko sedang melayani (hanya boleh sebelum buka / setelah tutup) |
 | 409 | OPNAME_ALREADY_OPEN | Membuka sesi opname kedua saat masih ada sesi `draft` |
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
+| 409 | USER_HAS_HISTORY | Pengguna memiliki referensi riwayat aktivitas; nonaktifkan akun sebagai alternatif |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
+| 429 | RATE_LIMITED | Terlalu banyak permintaan login/refresh/ubah password dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
 | 502 | AI_ERROR | AI Service membalas 5xx, JSON rusak, atau respons tidak sesuai kontrak |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi atau timeout; frontend menampilkan pesan jelas |
@@ -491,7 +538,7 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | Service | Variabel |
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
-| Backend | SUPABASE_URL, SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
+| Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, LOG_LEVEL, NODE_ENV, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
 | AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
 

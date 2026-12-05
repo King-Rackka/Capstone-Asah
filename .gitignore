@@ -39,3 +39,6 @@ ai-service/chroma_db/
 
 # Dokumen review dari ketua; yang commit adalah pemiliknya
 docs/pdf/Revisi-01.pdf
+
+# Supabase CLI temporary files
+backend/supabase/.temp/
