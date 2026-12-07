@@ -27,12 +27,12 @@ export async function saveStock(action: Action, body: object) {
     in: '/stock/in',
     fry: '/stock/fry',
     production: '/stock/perkedel-production',
-    correction: '/stock/corrections',
+    correction: '/stock/corrections-batch',
     threshold: '/stock/thresholds'
   };
   // Idempotensi batch: satu client_ref per submit — retry jaringan tidak
-  // menggandakan stok. Koreksi dan threshold tidak berbatch.
-  const isBatch = action === 'in' || action === 'fry' || action === 'production';
+  // menggandakan stok. Threshold tidak berbatch.
+  const isBatch = action === 'in' || action === 'fry' || action === 'production' || action === 'correction';
   const payload = isBatch
     ? { ...body, client_ref: crypto.randomUUID() }
     : body;

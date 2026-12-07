@@ -62,7 +62,7 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
     }>(`/opname/${session}`); apply(r.data.data);
   }
   const valid = !!detail && detail.items.length > 0 && values.length === detail.items.length
-    && values.every(v => v.trim() !== '' && Number.isSafeInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 2147483647);
+    && values.every(v => v.trim() !== '' && Number.isSafeInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 9999);
   const locked = detail?.sesi.status === 'locked';
   return <dialog
     ref={dialog}
@@ -156,14 +156,16 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
                       <input
                         aria-label={`Jumlah fisik ${item.product_id} ${item.location}`}
                         className="w-20 rounded-lg border border-gray-200 p-2"
-                        type="number"
-                        min="0"
-                        step="1"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
                         disabled={busy || locked}
                         value={values[i]}
                         onChange={e => {
+                          const raw = e.target.value;
+                          if (!/^\d{0,4}$/.test(raw)) return;
                           setConfirm(false);
-                          setValues(v => v.map((x, k) => k === i ? e.target.value : x));
+                          setValues(v => v.map((x, k) => k === i ? (raw === '' ? '' : String(Number(raw))) : x));
                         }}
                       />
                     </td>
