@@ -34,8 +34,25 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 ### 4. Label dan Keterbatasan Data Dummy
 - Semua baris memiliki kolom `is_dummy = TRUE`.
 - **Keterbatasan & Catatan Simulasi:** Sesuai catatan review, yang disamakan dengan rekap primer Mas Fawad adalah **angka total penjualan (796 ayam + 51 minuman)**. Stok masuk awal supplier (160/170/120/280/280), rincian pembagian varian 51 minuman, dan 20 sampel menu paket adalah simulasi dummy yang disepakati untuk keperluan demo dan integrasi sistem.
-- **Data satu hari:** Seed ini hanya mencakup 1 hari (22 Nov 2026). DS-08 (prediksi stok) membutuhkan data beberapa hari untuk pembagian latih/uji berbasis waktu — dataset multi-hari akan dibuat terpisah.
+- **Data satu hari:** Seed `20261122` hanya mencakup 1 hari (22 Nov 2026). Untuk kebutuhan EDA (DS-07) dan prediksi berbasis waktu (DS-08), dataset multi-hari 1 bulan penuh dibuat terpisah di bagian di bawah.
 - **Rasio perkedel (simulasi):** 15 potong mentah → 25 buah perkedel (pagi); 19 potong matang sisa etalase → 30 buah perkedel (malam). Angka ini adalah simulasi yang akan dipakai untuk menjawab pertanyaan bisnis Q3 (EDA DS-07).
+
+---
+
+## Dataset Bulanan (1–30 Nov 2026) & EDA Operasional (DS-07)
+
+### 1. Generator & File Dataset Bulanan
+- Script: `scripts/generate_dataset_month.py` (`random.seed(42)`).
+- `datasets/transactions_202611_month.csv`: **20.130 baris** item transaksi (**10.541 transaksi unik**), jam penjualan 08:00–20:00 WIB, total omzet dummy Rp206.933.250 selama 30 hari (rata-rata Rp6.897.775/hari). Hari Minggu 22 Nov 2026 mempertahankan angka rekonsiliasi DS-03 (796 ayam + 51 minuman + 20 paket).
+- `datasets/stock_movements_202611_month.csv`: **19.810 baris** mutasi stok kronologis (belanja ayam berkala tiap 2–3 hari ke freezer, 5 kloter goreng mulai 07:30 WIB, penjualan, alokasi/produksi perkedel, `koreksi` sisa perkedel harian tidak terjual, serta pengalihan sisa etalase pukul 20:30 WIB sehingga saldo etalase akhir hari bersih 0).
+- **Catatan impor ke project demo:** Untuk impor multi-hari ke project demo, file bulanan (`*_202611_month.csv`) **menggantikan** file seed 1 hari (`*_20261122.csv`) — jangan diimpor bersamaan karena keduanya memakai rentang `TRX-20261122-*` sehingga akan bentrok.
+- Validasi lolos 100%: 0 missing value, 0 duplikat kode, semua `is_dummy = TRUE`, seluruh transaksi di jam buka (08:00–20:00 WIB), saldo non-negatif di setiap detik selama 30 hari, saldo akhir perkedel 30 Nov hanya 19 buah, dan selisih ledger 0 untuk setiap produk dan lokasi.
+
+### 2. Notebook & Temuan EDA (`notebooks/DS-07_eda_operasional_madani.ipynb`)
+- **Q1 (Jam Sibuk & Rekomendasi Jadwal Goreng):** Puncak penjualan berada pada pukul 11:00–12:30 WIB (rata-rata 103,2 potong/jam di pukul 11:00) dan 18:15–20:00 WIB (74,9 potong/jam di pukul 19:00), dengan 0 penjualan di jam 07:xx. Direkomendasikan 5 kloter goreng terjadwal (07:30, 10:30–10:45 [terbesar ~28%], 12:45, 16:15, dan 18:15 WIB dengan pengurangan porsi kloter 5 di Senin–Kamis). Rekomendasi ini mencerminkan asumsi simulasi generator (`base_fry_hm` & `SLOT_WEIGHTS`) sehingga perlu dikalibrasi ulang dengan data kasir asli.
+- **Q2 (Tren Potongan & Paket Besar):** Senin menjadi hari paling sepi (rata-rata 452 potong/hari) dan akhir pekan Sabtu–Minggu paling ramai (762–785 potong/hari). Paha Bawah (28,4%) dan Dada Bawah (27,4%) paling laris; total menu paket terjual 537 paket (~2,9% dari 18.416 potong ayam terjual), dengan Paket Besar menyumbang 49,7% (267 dari 537 paket).
+- **Q3 (Rasio Perkedel):** Sisa etalase malam rata-rata 2,62% dari total goreng (496 dari 18.912 potong), seluruhnya dikonversi ke perkedel bersama 292 potong alokasi pagi menjadi 1.251 buah perkedel (rasio konversi 1,59 buah/potong); 730 buah (58,4%) terjual dan 502 buah (40,1%) dihapus via `koreksi` sisa harian agar stok gudang tidak menumpuk.
+- Grafik tersimpan di `notebooks/figures/` (`fig1_jam_sibuk_goreng_vs_jual.png` s.d. `fig4_rasio_perkedel.png`).
 
 ---
 

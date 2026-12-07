@@ -161,6 +161,7 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 | Harga jual dan estimasi pengeluaran stok | Pengelola Madani Fried Chicken | Primer (estimasi) | Catatan rekap 22 Nov 2026 dari Mas Fawad |
 | Transaksi harian (`transactions_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 823 baris item transaksi merekonsiliasi 796 potong ayam + 51 minuman sesuai rekap 22 Nov, dilengkapi 20 transaksi paket untuk pengujian FS-07 |
 | Mutasi stok (`stock_movements_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 812 mutasi stok kronologis (masuk supplier, 5 kloter goreng mulai 07:30, jual, alokasi/produksi/sisa perkedel, stok awal produk lain aman); saldo non-negatif dan ledger konsisten di simulasi generator |
+| Transaksi & mutasi stok bulanan (`transactions_202611_month.csv`, `stock_movements_202611_month.csv`) | Dibuat tim DS (`scripts/generate_dataset_month.py`) | **Dummy** | Simulasi 30 hari penuh (1–30 Nov 2026): 20.130 baris item (10.541 transaksi) dan 19.810 mutasi stok untuk EDA DS-07 & prediksi DS-08; hari Minggu 22 Nov tetap merekonsiliasi 796 ayam + 51 minuman + 20 paket (menggantikan file 22 Nov bila diimpor ke demo multi-hari) |
 | Dataset intent (`intent_train.csv`, `intent_val.csv`, `intent_test.csv`, `oos_val.csv`, `oos_test.csv`) | Tim DS & AI (`scripts/generate_intent_dataset.py`, acuan `docs/intent-definition.md`) | **Manual / Sintetis** | 801 baris teks 4 intent (`cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`) split ~66/17/17 per `group_id` (~62/19/19 untuk `tanya_sop` dan `keluhan` karena minimum 30 per val/test) dengan stratifikasi sub-topik (train 530, val 135, test 136, test 100% manual) + 60 baris out-of-scope (val 25, test 35). Dilengkapi variasi formal, informal, typo, singkatan, Sunda, dan Jawa Serang. Bebas duplikat dan tanpa kebocoran data |
 | Dataset sentimen ulasan | [TODO] | [TODO] | [TODO] |
 
@@ -188,7 +189,9 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 
 ### Keterbatasan data
 
-[TODO: apa yang tidak bisa disimpulkan dari data dummy; contoh: pola musiman tidak terwakili.]
+- Data transaksi historis UMKM belum tersedia dalam jangka panjang; dataset 30 hari (`1–30 Nov 2026`) merupakan simulasi dummy (`is_dummy = TRUE`) yang diskalakan dari satu hari rekap primer 22 November 2026 (796 ayam + 51 minuman).
+- Pola musiman (hari libur nasional, promo khusus, atau cuaca ekstrem), rincian komposisi varian minuman/paket harian, serta rasio konversi perkedel merupakan asumsi simulasi untuk pengujian sistem, EDA, dan baseline pemodelan.
+- Model dan rekomendasi jadwal goreng perlu dikalibrasi ulang setelah data transaksi riil dari penggunaan aplikasi kasir terkumpul.
 
 ## 8. Analisis dan model Data Science
 
@@ -202,7 +205,20 @@ Lengkap di [docs/data-dictionary.md](docs/data-dictionary.md). Ringkasan tabel u
 
 ### Temuan dan rekomendasi
 
-[TODO: satu paragraf + satu grafik per pertanyaan; rekomendasi jadwal goreng dalam bahasa yang mudah dipahami UMKM.]
+Analisis dilakukan pada dataset operasional dummy 1 bulan (`1–30 Nov 2026`, notebook [DS-07_eda_operasional_madani.ipynb](data-science/notebooks/DS-07_eda_operasional_madani.ipynb)):
+
+1. **Jam sibuk penggorengan & rekomendasi jadwal kloter (Q1):** Puncak penjualan harian terjadi pada **jam makan siang (11:00–12:30 WIB, rata-rata 103,2 potong/jam di pukul 11:00)** dan **makan malam (18:15–20:00 WIB, rata-rata 74,9 potong/jam di pukul 19:00)**, tanpa transaksi sebelum toko buka pukul 08:00 WIB. **Rekomendasi awal untuk staf dapur:** jalankan 5 kloter goreng terstruktur — Kloter 1 pukul **07:30 WIB** (~19% target harian), Kloter 2 (terbesar) pukul **10:30–10:45 WIB** (~28%) sebelum puncak makan siang, Kloter 3 pukul **12:45 WIB** (~17%), Kloter 4 pukul **16:15 WIB** (~15%), dan Kloter 5 pukul **18:15 WIB** (~21%, kurangi porsinya pada Senin–Kamis agar sisa etalase malam minimal). *(Catatan: jam kloter dan proporsi porsi ini mencerminkan asumsi simulasi generator sehingga menjadi baseline awal yang perlu dikalibrasi ulang dengan data kasir asli.)*
+
+   ![Jam Sibuk Penggorengan vs Penjualan](data-science/notebooks/figures/fig1_jam_sibuk_goreng_vs_jual.png)
+
+2. **Tren penjualan per potongan & Paket Besar (Q2):** Penjualan mingguan terendah pada **Senin** (rata-rata 452 potong/hari) dan memuncak pada **Sabtu–Minggu** (762–785 potong/hari). Dari baris daun 30 hari (total 18.416 potong ayam), **Paha Bawah** (5.230 potong; 28,4%) dan **Dada Bawah** (5.044 potong; 27,4%) menjadi potongan paling laris, diikuti Paha Atas (16,7%), Dada Atas (15,7%), dan Sayap (11,8%). Total penjualan menu paket adalah **537 paket** (~**2,9%** dari total potongan ayam terjual); khusus di dalam kategori paket, **Paket Besar** (Dada Atas & Paha Atas) menyumbang **267 paket (49,7% dari penjualan paket)** — sehingga ketersediaan stok Dada Atas dan Paha Atas di etalase penting dijaga menjelang jam makan siang dan akhir pekan.
+
+   ![Tren Penjualan Harian](data-science/notebooks/figures/fig2_tren_harian_potongan.png)
+   ![Komposisi Potongan & Paket](data-science/notebooks/figures/fig3_komposisi_potongan_paket.png)
+
+3. **Rasio sisa ayam untuk perkedel (Q3):** Dari total **18.912 potong** ayam yang digoreng selama 30 hari, sisa etalase saat tutup toko pukul 20:30 WIB rata-rata hanya **16,5 potong/hari** (**2,62%** dari total goreng, total 496 potong) dan seluruhnya dialihkan menjadi perkedel (`sisa_ke_perkedel`). Bersama 292 potong alokasi pagi (`alokasi_perkedel`), tercatat **1.251 buah perkedel** diproduksi (rasio konversi **1,59 buah perkedel per potong ayam**); sebanyak **730 buah (58,4%)** terjual ke pelanggan, **502 buah (40,1%)** dicatat sebagai `koreksi` penghapusan sisa harian agar stok gudang tidak menumpuk (saldo akhir 30 Nov: 19 buah).
+
+   ![Rasio Sisa Ayam ke Perkedel](data-science/notebooks/figures/fig4_rasio_perkedel.png)
 
 ### Model prediksi kebutuhan stok harian
 
