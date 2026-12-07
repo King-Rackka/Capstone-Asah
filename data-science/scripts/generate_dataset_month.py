@@ -8,12 +8,17 @@ Mengikuti kontrak & format kolom docs/data-dictionary.md (H-03) serta pola simul
 - Pembelian ayam mentah ke freezer dilakukan berkala setiap 2–3 hari (sesuai catatan UMKM di PRD).
 - 5 kloter penggorengan harian dimulai pukul 07:30 WIB; sisa etalase saat tutup toko (20:30 WIB)
   seluruhnya dialihkan ke sisa_ke_perkedel sehingga saldo etalase akhir hari bersih = 0.
+- Perkedel mengikuti alur aplikasi (migrasi 0018 + saldo bahan lintas hari FS-06): tutup toko
+  tidak mencatat produksi; staf dapur memproduksi perkedel pagi berikutnya dari potongan mentah
+  hari itu (used_cut) + sisa goreng tutup toko kemarin (used_left). Sisa 30 Nov tetap menjadi
+  saldo bahan.
 - Seluruh baris bertanda is_dummy = TRUE; saldo stok dijamin >= 0 dan rekonsiliasi ledger = 0.
 """
 
 import csv
 import os
 import random
+import re
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 
@@ -256,7 +261,10 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
 
     # Langkah 3: Simulasikan kronologis setiap hari
     mov_seq = 1
-    running_perkedel_saldo = 0
+    # Saldo bahan perkedel lintas hari per sumber (cermin ledger perkedel_material_movements).
+    material_saldo = {'pemotongan': 0, 'sisa_goreng': 0}
+    sisa_kemarin = 0
+    prod_dari_sisa_kemarin = 0
     for plan in daily_plans:
         d = plan['date']
         d_str = d.strftime('%Y-%m-%d')
@@ -320,25 +328,36 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                     'note': 'Pemisahan potongan kecil/terlepas untuk perkedel pagi',
                 })
 
+        # Satu produksi pagi oleh staf dapur memakai saldo bahan lintas hari:
+        # potongan mentah hari ini (used_cut) + sisa goreng tutup toko kemarin (used_left).
+        # Tutup toko tidak mencatat produksi (migrasi 0018), dan kasir tidak boleh
+        # mencatat produksi_perkedel (fn_move_stock N-3).
         prod_pagi = 25 if plan['is_22nov'] else max(12, int(round(total_alokasi_pagi * 1.65)))
-        available_perkedel_today = running_perkedel_saldo + prod_pagi
+        prod_total = prod_pagi + prod_dari_sisa_kemarin
+        available_perkedel_today = prod_total
         if not plan['is_22nov']:
             plan['perkedel_sold_target'] = min(plan['perkedel_sold_target'], available_perkedel_today)
         else:
             assert plan['perkedel_sold_target'] <= available_perkedel_today, "Perkedel 22 Nov tidak cukup"
+        # Alokasi pagi (07:20) menambah saldo bahan, lalu habis dipakai produksi 07:25.
+        material_saldo['sisa_goreng'] -= sisa_kemarin
+        assert min(material_saldo.values()) >= 0, f"Saldo bahan perkedel minus pada {d_str}"
+        note_bahan = f'{total_alokasi_pagi} potong mentah'
+        if sisa_kemarin:
+            note_bahan += f' + {sisa_kemarin} sisa goreng tutup toko kemarin'
         day_movements.append({
             'time': datetime(d.year, d.month, d.day, 7, 25, 0, tzinfo=WIB),
             'product_kode': 'side-perkedel',
             'type': 'produksi_perkedel',
             'from_location': '',
             'to_location': 'gudang',
-            'qty': prod_pagi,
+            'qty': prod_total,
             'transaction_kode': '',
             'created_by': 'staf_dapur-seed',
             'reason': '',
             'closing_session_date': '',
             'closing_session_no': '',
-            'note': f'Produksi perkedel pagi ({total_alokasi_pagi} potong mentah -> {prod_pagi} buah)',
+            'note': f'Produksi perkedel pagi (used_cut={total_alokasi_pagi}, used_left={sisa_kemarin}: {note_bahan} -> {prod_total} buah)',
         })
 
         # 3C. Bagi penjualan dan penggorengan ke 5 kloter waktu
@@ -595,7 +614,8 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                 'note': 'Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang',
             })
 
-        # 3F. Tutup Toko (20:30 WIB): Sisa etalase ke perkedel -> produksi malam (20:35 WIB)
+        # 3F. Tutup Toko (20:30 WIB): sisa etalase masuk saldo bahan perkedel (sisa_ke_perkedel).
+        # Produksinya dicatat staf dapur pada pagi berikutnya (3B), bukan saat tutup toko.
         total_sisa_malam = sum(plan['sisa_malam_target'].values())
         for c, qty in plan['sisa_malam_target'].items():
             if qty > 0:
@@ -614,22 +634,9 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                     'note': 'Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko',
                 })
 
-        prod_malam = 30 if plan['is_22nov'] else max(6, int(round(total_sisa_malam * 1.55)))
-        running_perkedel_saldo = prod_malam
-        day_movements.append({
-            'time': datetime(d.year, d.month, d.day, 20, 35, 0, tzinfo=WIB),
-            'product_kode': 'side-perkedel',
-            'type': 'produksi_perkedel',
-            'from_location': '',
-            'to_location': 'gudang',
-            'qty': prod_malam,
-            'transaction_kode': '',
-            'created_by': 'kasir-seed',
-            'reason': '',
-            'closing_session_date': '',
-            'closing_session_no': '',
-            'note': f'Produksi perkedel malam ({total_sisa_malam} sisa etalase -> {prod_malam} buah)',
-        })
+        material_saldo['sisa_goreng'] += total_sisa_malam
+        sisa_kemarin = total_sisa_malam
+        prod_dari_sisa_kemarin = 30 if plan['is_22nov'] else max(6, int(round(total_sisa_malam * 1.55)))
 
         # Urutkan mutasi harian secara kronologis dan beri movement_kode
         type_order = {
@@ -736,6 +743,17 @@ def validate_month(tx_rows, mov_rows):
     perkedel_end = balances[('side-perkedel', 'gudang')]
     assert perkedel_end < 50, f"Saldo akhir perkedel menumpuk: {perkedel_end}"
     print(f"[PASS] Rekonsiliasi ledger = 0 untuk semua produk & lokasi (saldo akhir perkedel 30 Nov: {perkedel_end} buah).")
+
+    # 6. Alur perkedel mengikuti aplikasi: produksi hanya oleh staf dapur, memakai saldo bahan
+    prod_rows = [r for r in mov_rows if r['type'] == 'produksi_perkedel']
+    assert all(r['created_by'] == 'staf_dapur-seed' for r in prod_rows), "Produksi perkedel harus dicatat staf dapur"
+    used_cut = sum(int(re.search(r'used_cut=(\d+)', r['note']).group(1)) for r in prod_rows)
+    used_left = sum(int(re.search(r'used_left=(\d+)', r['note']).group(1)) for r in prod_rows)
+    total_alokasi = sum(int(r['qty']) for r in mov_rows if r['type'] == 'alokasi_perkedel')
+    total_sisa = sum(int(r['qty']) for r in mov_rows if r['type'] == 'sisa_ke_perkedel')
+    assert used_cut == total_alokasi and 0 <= used_left <= total_sisa, "Pemakaian bahan perkedel melebihi saldo"
+    print(f"[PASS] Produksi perkedel {len(prod_rows)}x oleh staf dapur; saldo bahan akhir 30 Nov: "
+          f"pemotongan {total_alokasi - used_cut}, sisa goreng {total_sisa - used_left} potong.")
 
     # Ringkasan
     total_tx = len({r['transaction_kode'] for r in tx_rows})

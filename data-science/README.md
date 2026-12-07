@@ -16,19 +16,19 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 
 ### 1. File Dataset
 - `datasets/transactions_20261122.csv`: 823 baris item transaksi mencakup penjualan eceran dan 20 transaksi paket (`parent_item_kode`) untuk menguji integrasi POS kasir FS-07.
-- `datasets/stock_movements_20261122.csv`: 812 baris mutasi stok kronologis (`masuk`, `goreng`, `jual`, `alokasi_perkedel`, `produksi_perkedel`, `sisa_ke_perkedel`).
+- `datasets/stock_movements_20261122.csv`: 811 baris mutasi stok kronologis (`masuk`, `goreng`, `jual`, `alokasi_perkedel`, `produksi_perkedel`, `sisa_ke_perkedel`).
 
 ### 2. Logika Operasional & Penyempurnaan Seed (Review 27 Nov)
 - **Rekonsiliasi Penjualan Rekap:**
   - Tepat **796 potong ayam** terjual (Dada Atas 125, Paha Atas 133, Sayap 94, Paha Bawah 226, Dada Bawah 218).
   - Tepat **51 minuman** terjual (Es Teh 20, Es Rasa 10, Thai Tea 6, Lemon Tea 5, Prima Cup 5, TBL Pet 5).
 - **Pengalihan Sisa Etalase:** Seluruh sisa ayam goreng di etalase saat tutup toko (total 19 potong: Dada Atas 5, Paha Bawah 4, Sayap 5, Dada Bawah 5) dialihkan seluruhnya ke `sisa_ke_perkedel` pada pukul 20:30 WIB, sehingga saldo etalase bersih menjadi 0.
-- **Alur Perkedel Lengkap:** Mencakup `alokasi_perkedel` pagi (15 potong mentah), `produksi_perkedel` pagi (25 buah ke gudang), `produksi_perkedel` malam (30 buah ke gudang dari 19 sisa ayam matang), dan transaksi penjualan 15 perkedel (`v_perkedel_ratio` dapat dihitung untuk pertanyaan bisnis Q3).
+- **Alur Perkedel Lengkap:** Mencakup `alokasi_perkedel` pagi (15 potong mentah), `produksi_perkedel` pagi oleh staf dapur (25 buah ke gudang), `sisa_ke_perkedel` saat tutup toko (19 sisa ayam matang masuk saldo bahan perkedel untuk produksi pagi berikutnya), dan transaksi penjualan 15 perkedel. Tutup toko tidak mencatat produksi dan kasir tidak mencatat `produksi_perkedel`, sesuai migrasi 0018 dan aturan role `fn_move_stock` (`v_perkedel_ratio` dapat dihitung untuk pertanyaan bisnis Q3).
 - **Stok Awal Produk Lain:** Diberikan mutasi `masuk` supplier pagi hari untuk seluruh produk `track_stock = true` (Nasi, Lauk pendamping, Es Krim, Kemasan), sehingga tidak ada produk yang bersaldo 0 dan aman saat demo FS/AI.
 - **Kloter Goreng:** Kloter 1 dimulai pukul 07:30 WIB sesuai PRD dan catatan DS.
 
 ### 3. Validasi & Rekonsiliasi (100% Lolos)
-- **Saldo Non-Negatif:** Saldo di `freezer`, `etalase`, dan `gudang` terbukti `>= 0` di setiap detik operasional (07:15–20:35 WIB).
+- **Saldo Non-Negatif:** Saldo di `freezer`, `etalase`, dan `gudang` terbukti `>= 0` di setiap detik operasional (07:15–20:30 WIB).
 - **Konsistensi ledger di simulasi generator:** Selisih saldo akhir simulasi dengan akumulasi `total_movement_in - total_movement_out` adalah 0 untuk setiap produk dan lokasi. Ini syarat yang sama dengan `v_stock_reconciliation = 0`, tetapi angka di database baru bisa dicek setelah impor: impor langsung ke tabel tidak mengubah `stock_balances` (`docs/database-schema.md` §8), jadi hasilnya bergantung pada strategi impor (open-questions Q2).
 
 ### 4. Label dan Keterbatasan Data Dummy
@@ -44,14 +44,14 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 ### 1. Generator & File Dataset Bulanan
 - Script: `scripts/generate_dataset_month.py` (`random.seed(42)`).
 - `datasets/transactions_202611_month.csv`: **20.130 baris** item transaksi (**10.541 transaksi unik**), jam penjualan 08:00–20:00 WIB, total omzet dummy Rp206.933.250 selama 30 hari (rata-rata Rp6.897.775/hari). Hari Minggu 22 Nov 2026 mempertahankan angka rekonsiliasi DS-03 (796 ayam + 51 minuman + 20 paket).
-- `datasets/stock_movements_202611_month.csv`: **19.810 baris** mutasi stok kronologis (belanja ayam berkala tiap 2–3 hari ke freezer, 5 kloter goreng mulai 07:30 WIB, penjualan, alokasi/produksi perkedel, `koreksi` sisa perkedel harian tidak terjual, serta pengalihan sisa etalase pukul 20:30 WIB sehingga saldo etalase akhir hari bersih 0).
+- `datasets/stock_movements_202611_month.csv`: **19.780 baris** mutasi stok kronologis (belanja ayam berkala tiap 2–3 hari ke freezer, 5 kloter goreng mulai 07:30 WIB, penjualan, alokasi perkedel, produksi perkedel pagi oleh staf dapur dari potongan mentah hari itu + sisa goreng kemarin, `koreksi` sisa perkedel harian tidak terjual, serta pengalihan sisa etalase pukul 20:30 WIB sehingga saldo etalase akhir hari bersih 0).
 - **Catatan impor ke project demo:** Untuk impor multi-hari ke project demo, file bulanan (`*_202611_month.csv`) **menggantikan** file seed 1 hari (`*_20261122.csv`) — jangan diimpor bersamaan karena keduanya memakai rentang `TRX-20261122-*` sehingga akan bentrok.
-- Validasi lolos 100%: 0 missing value, 0 duplikat kode, semua `is_dummy = TRUE`, seluruh transaksi di jam buka (08:00–20:00 WIB), saldo non-negatif di setiap detik selama 30 hari, saldo akhir perkedel 30 Nov hanya 19 buah, dan selisih ledger 0 untuk setiap produk dan lokasi.
+- Validasi lolos 100%: 0 missing value, 0 duplikat kode, semua `is_dummy = TRUE`, seluruh transaksi di jam buka (08:00–20:00 WIB), saldo non-negatif di setiap detik selama 30 hari, produksi perkedel hanya oleh staf dapur dengan saldo bahan tidak pernah minus (sisa goreng 30 Nov: 12 potong tersimpan sebagai saldo bahan), saldo akhir perkedel jadi 30 Nov 0 buah, dan selisih ledger 0 untuk setiap produk dan lokasi.
 
 ### 2. Notebook & Temuan EDA (`notebooks/DS-07_eda_operasional_madani.ipynb`)
 - **Q1 (Jam Sibuk & Rekomendasi Jadwal Goreng):** Puncak penjualan berada pada pukul 11:00–12:30 WIB (rata-rata 103,2 potong/jam di pukul 11:00) dan 18:15–20:00 WIB (74,9 potong/jam di pukul 19:00), dengan 0 penjualan di jam 07:xx. Direkomendasikan 5 kloter goreng terjadwal (07:30, 10:30–10:45 [terbesar ~28%], 12:45, 16:15, dan 18:15 WIB dengan pengurangan porsi kloter 5 di Senin–Kamis). Rekomendasi ini mencerminkan asumsi simulasi generator (`base_fry_hm` & `SLOT_WEIGHTS`) sehingga perlu dikalibrasi ulang dengan data kasir asli.
 - **Q2 (Tren Potongan & Paket Besar):** Senin menjadi hari paling sepi (rata-rata 452 potong/hari) dan akhir pekan Sabtu–Minggu paling ramai (762–785 potong/hari). Paha Bawah (28,4%) dan Dada Bawah (27,4%) paling laris; total menu paket terjual 537 paket (~2,9% dari 18.416 potong ayam terjual), dengan Paket Besar menyumbang 49,7% (267 dari 537 paket).
-- **Q3 (Rasio Perkedel):** Sisa etalase malam rata-rata 2,62% dari total goreng (496 dari 18.912 potong), seluruhnya dikonversi ke perkedel bersama 292 potong alokasi pagi menjadi 1.251 buah perkedel (rasio konversi 1,59 buah/potong); 730 buah (58,4%) terjual dan 502 buah (40,1%) dihapus via `koreksi` sisa harian agar stok gudang tidak menumpuk.
+- **Q3 (Rasio Perkedel):** Sisa etalase malam rata-rata 2,62% dari total goreng (496 dari 18.912 potong), masuk saldo bahan dan diproduksi staf dapur pagi berikutnya; 776 potong bahan terpakai (292 mentah + 484 sisa goreng) menjadi 1.232 buah perkedel (rasio konversi 1,59 buah/potong), sisa goreng 30 Nov (12 potong) masih menjadi saldo bahan; 730 buah (59,3%) terjual dan 502 buah (40,7%) dihapus via `koreksi` sisa harian agar stok gudang tidak menumpuk.
 - Grafik tersimpan di `notebooks/figures/` (`fig1_jam_sibuk_goreng_vs_jual.png` s.d. `fig4_rasio_perkedel.png`).
 
 ---

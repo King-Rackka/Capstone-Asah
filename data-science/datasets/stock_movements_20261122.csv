@@ -23,7 +23,7 @@ MOV-20261122-0021,2026-11-22 07:30:00+07,ayam-paha-atas,goreng,freezer,etalase,2
 MOV-20261122-0022,2026-11-22 07:30:00+07,ayam-sayap,goreng,freezer,etalase,20,,staf_dapur-seed,,,,Kloter goreng 1 (Buka Toko),TRUE
 MOV-20261122-0023,2026-11-22 07:30:00+07,ayam-paha-bwh,goreng,freezer,etalase,45,,staf_dapur-seed,,,,Kloter goreng 1 (Buka Toko),TRUE
 MOV-20261122-0024,2026-11-22 07:30:00+07,ayam-dada-bwh,goreng,freezer,etalase,45,,staf_dapur-seed,,,,Kloter goreng 1 (Buka Toko),TRUE
-MOV-20261122-0025,2026-11-22 07:45:00+07,side-perkedel,produksi_perkedel,,gudang,25,,staf_dapur-seed,,,,Produksi perkedel pagi dari bahan mentah pemotongan,TRUE
+MOV-20261122-0025,2026-11-22 07:45:00+07,side-perkedel,produksi_perkedel,,gudang,25,,staf_dapur-seed,,,,"Produksi perkedel pagi (used_cut=15, used_left=0: 15 potong mentah -> 25 buah)",TRUE
 MOV-20261122-0026,2026-11-22 08:05:27+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261122-001,kasir-seed,,,,Penjualan Paha Bawah,TRUE
 MOV-20261122-0027,2026-11-22 08:06:30+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261122-002,kasir-seed,,,,Penjualan Paha Bawah,TRUE
 MOV-20261122-0028,2026-11-22 08:07:38+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261122-003,kasir-seed,,,,Penjualan Dada Bawah,TRUE
@@ -810,4 +810,3 @@ MOV-20261122-0808,2026-11-22 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase
 MOV-20261122-0809,2026-11-22 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-22,1,Sisa Sayap di etalase saat tutup toko dialihkan ke perkedel,TRUE
 MOV-20261122-0810,2026-11-22 20:30:00+07,ayam-paha-bwh,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-22,1,Sisa Paha Bawah di etalase saat tutup toko dialihkan ke perkedel,TRUE
 MOV-20261122-0811,2026-11-22 20:30:00+07,ayam-dada-bwh,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-22,1,Sisa Dada Bawah di etalase saat tutup toko dialihkan ke perkedel,TRUE
-MOV-20261122-0812,2026-11-22 20:35:00+07,side-perkedel,produksi_perkedel,,gudang,30,,kasir-seed,,,,Produksi perkedel malam dari sisa ayam matang etalase,TRUE

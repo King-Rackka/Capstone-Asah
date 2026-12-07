@@ -1,7 +1,7 @@
 # Data Dictionary & Format Data Antar-Tim (H-03)
 
 Kode tugas: DS-04 & DS-01 · Penanggung jawab: Anggun Ramadayanti, Abdur Rachman (DS)
-Versi 1.2.2 · 28 Nov 2026 · **Berlaku** — dipakai seed DS-03 (PR #16); butir yang belum final ada di §6
+Versi 1.2.3 · 7 Des 2026 · **Berlaku** — dipakai seed DS-03 (PR #16) dan dataset bulanan DS-07; butir yang belum final ada di §6
 Acuan skema: [`docs/database-schema.md`](database-schema.md) · Rujukan dataset teks AI: [`docs/intent-definition.md`](intent-definition.md) (AI-01)
 
 Dokumen ini mendefinisikan master produk, format CSV seed, dan aturan impor ke database Supabase. Semua nama kolom, enum, dan constraint mengikuti `docs/database-schema.md`; kalau ada yang berbeda, skema yang menang dan dokumen ini yang diperbaiki.
@@ -172,7 +172,7 @@ File: `stock_movements_20261122.csv` (seed 1 hari DS-03) dan `stock_movements_20
 | `to_location` | varchar(20) | Ya | `etalase` | `freezer`, `etalase`, `gudang`; pihak luar dikosongkan |
 | `qty` | integer | Tidak | `25` | `qty > 0`, selalu nilai mutlak |
 | `transaction_kode` | varchar(32) | Ya | `TRX-20261122-001` | Wajib bila `type = 'jual'`; kosong untuk tipe lain |
-| `created_by` | varchar(50) | Tidak | `staf_dapur-seed` | Akun seed: `staf_dapur-seed` (masuk, goreng, alokasi perkedel, **produksi_perkedel pagi**), `kasir-seed` (jual, sisa_ke_perkedel, **produksi_perkedel malam** via `fn_close_store`), atau `owner-seed` (**koreksi**, karena `fn_correct_stock` hanya untuk owner). Ketiganya dibuat FS di Supabase Auth + `profiles` lewat `backend/supabase/seed/seed_users.mjs` (V3) |
+| `created_by` | varchar(50) | Tidak | `staf_dapur-seed` | Akun seed: `staf_dapur-seed` (masuk, goreng, alokasi perkedel, **produksi_perkedel pagi** dari potongan mentah hari itu + sisa goreng tutup toko kemarin; catatan `note` memuat `used_cut` dan `used_left` sesuai `POST /stock/perkedel-production`), `kasir-seed` (jual, sisa_ke_perkedel saat tutup toko; **tidak** mencatat `produksi_perkedel` karena tutup toko menolak hasil produksi sejak migrasi 0018 dan `fn_move_stock` membatasi produksi ke staf dapur/owner), atau `owner-seed` (**koreksi**, karena `fn_correct_stock` hanya untuk owner). Ketiganya dibuat FS di Supabase Auth + `profiles` lewat `backend/supabase/seed/seed_users.mjs` (V3) |
 | `reason` | text | Ya | `Selisih fisik opname` | Wajib bila `type = 'koreksi'` (V3) |
 | `closing_session_date` | date | Ya | `2026-11-22` | Wajib bila `type = 'sisa_ke_perkedel'`; bersama `closing_session_no` menunjuk satu baris `closing_sessions` (V3) |
 | `closing_session_no` | integer | Ya | `1` | Urutan siklus buka–tutup di tanggal itu (`closing_sessions.session_no`); wajib bila `closing_session_date` terisi |
@@ -188,7 +188,7 @@ File: `stock_movements_20261122.csv` (seed 1 hari DS-03) dan `stock_movements_20
 | `jual` | `etalase` (ayam) / `gudang` (lainnya) | kosong | `transaction_kode` | Satu baris per produk daun per transaksi (item satuan + anak paket), hanya untuk `track_stock = true` |
 | `alokasi_perkedel` | kosong | kosong | — | Pemisahan potongan kecil; tidak mengubah saldo |
 | `sisa_ke_perkedel` | `etalase` | kosong | `closing_session_date` + `closing_session_no` | Sisa etalase saat tutup dialihkan ke perkedel |
-| `produksi_perkedel` | kosong | `gudang` | — | Perkedel matang masuk stok gudang (N2) |
+| `produksi_perkedel` | kosong | `gudang` | — | Perkedel matang masuk stok gudang (N2). Hanya staf dapur/owner; tutup toko tidak mencatat produksi (migrasi 0018). Bahan diambil dari saldo bahan lintas hari: potongan mentah (`alokasi_perkedel`) dan sisa goreng (`sisa_ke_perkedel`) |
 | `koreksi` | tepat salah satu terisi | tepat salah satu terisi | `reason` | Koreksi selisih wajib beralasan |
 
 ### 4C. Sesi tutup toko untuk seed

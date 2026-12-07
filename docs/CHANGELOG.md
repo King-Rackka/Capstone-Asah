@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+- 2026-12-07 · [DS-07] Alur perkedel di seed disamakan dengan aplikasi: produksi perkedel malam oleh `kasir-seed` (31 baris, ditolak sejak migrasi 0018 dan aturan role `fn_move_stock`) diganti produksi pagi oleh `staf_dapur-seed` dari potongan mentah hari itu + sisa goreng kemarin (`used_cut`/`used_left` di `note`), sisa goreng terakhir tetap jadi saldo bahan; transaksi tidak berubah (rekonsiliasi 22 Nov tetap 796 ayam + 51 minuman); mutasi 22 Nov 811 baris dan bulanan 19.780 baris; Q3 diperbarui (1.232 buah dari 776 potong bahan, rasio 1,59, terjual 59,3%); status stok dua tahap di README jadi Selesai setelah #23 · data-science/scripts, data-science/datasets, notebook DS-07, README, data-science/README, data-dictionary v1.2.3
+
 - 2026-12-07 · [FS-06] Koreksi stok batch dan ledger bahan perkedel non-dummy dengan saldo awal hasil hitung fisik; validasi Joi dan paket uji Postman tanpa kredensial · README, user-guide, system-design, api-contract, database-schema, open-questions, migrasi 0022, pengujian FS-06.
 
 - 2026-12-07 · [docs] Status fitur README diperbarui per 7 Des (auth, stok dua tahap, POS, stock opname, peringatan stok, data wrangling + EDA selesai; dashboard, AI service, model intent, failover berjalan); tech stack backend dilengkapi (Express 5, TypeScript, Vitest); entri DS-07 dipindah ke Minggu 3 sesuai tanggal merge · README, CHANGELOG

@@ -3,8 +3,11 @@ Script pembuat data seed realistis untuk 22 November 2026 (DS-03).
 Diperbarui berdasarkan Review Ketua tanggal 27 Nov 2026:
 1. Sisa etalase saat tutup toko: Semua sisa ayam matang di etalase (total 19 potong)
    dialihkan ke sisa_ke_perkedel saat tutup toko (saldo akhir etalase = 0).
-2. Alur perkedel lengkap: alokasi_perkedel (pagi), produksi_perkedel (pagi & malam),
-   serta penjualan perkedel di transaksi kasir (v_perkedel_ratio valid).
+2. Alur perkedel lengkap: alokasi_perkedel (pagi), produksi_perkedel pagi oleh staf dapur,
+   sisa_ke_perkedel saat tutup toko, serta penjualan perkedel di transaksi kasir
+   (v_perkedel_ratio valid). Sejak migrasi 0018 tutup toko tidak mencatat produksi dan kasir
+   tidak boleh mencatat produksi_perkedel; 19 sisa goreng menjadi saldo bahan perkedel
+   (saldo lintas hari FS-06) untuk produksi staf dapur pagi berikutnya.
 3. Stok awal produk lain: Mutasi masuk di awal hari untuk Nasi, Lauk, dan seluruh kemasan
    agar tidak bersaldo 0 dan tidak memicu warning is_below_min saat demo.
 4. Transaksi paket diuji: Disertakan transaksi paket (Paket Besar & Paket Hemat) dengan
@@ -420,7 +423,7 @@ def build_csvs():
         'reason': '',
         'closing_session_date': '',
         'closing_session_no': '',
-        'note': 'Produksi perkedel pagi dari bahan mentah pemotongan'
+        'note': 'Produksi perkedel pagi (used_cut=15, used_left=0: 15 potong mentah -> 25 buah)'
     })
     
     # 4. Kloter-kloter goreng ayam dari freezer ke etalase
@@ -480,24 +483,9 @@ def build_csvs():
             'note': f"Sisa {PRODUCTS[p_code]['nama']} di etalase saat tutup toko dialihkan ke perkedel"
         })
         
-    # 7. Produksi perkedel malam hari dari 19 sisa ayam matang (Butir 3.2)
-    t_perk_night = t_close + timedelta(minutes=5)
-    all_movements.append({
-        'time': t_perk_night,
-        'waktu_str': t_perk_night.strftime('%Y-%m-%d %H:%M:%S+07'),
-        'product_kode': 'side-perkedel',
-        'type': 'produksi_perkedel',
-        'from_location': '',
-        'to_location': 'gudang',
-        'qty': 30,
-        'transaction_kode': '',
-        'created_by': 'kasir-seed',
-        'reason': '',
-        'closing_session_date': '',
-        'closing_session_no': '',
-        'note': 'Produksi perkedel malam dari sisa ayam matang etalase'
-    })
-    
+    # 7. Tidak ada produksi perkedel malam: 19 sisa goreng tetap menjadi saldo bahan
+    #    perkedel (sumber sisa_goreng) dan diproduksi staf dapur pada pagi berikutnya.
+
     # Urutkan kronologis
     all_movements.sort(key=lambda m: m['time'])
     
