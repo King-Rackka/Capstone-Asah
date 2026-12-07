@@ -353,3 +353,7 @@ Terima kasih kepada Madani Fried Chicken yang bersedia menjadi mitra capstone in
 
 - **Setiap perubahan wajib membawa dokumentasinya** di PR yang sama, sesuai tabel di PRD bagian "Perubahan dan fitur baru". Fitur di luar PRD diusulkan dulu lewat GitHub Issue berlabel `type:feature`.
 - **Memakai AI assistant:** tool yang membaca repo (Claude Code, Copilot, Cursor, Codex, dan sejenisnya) otomatis diarahkan ke dokumen tim lewat `AGENTS.md`, `CLAUDE.md`, dan `.github/copilot-instructions.md`. Kalau memakai chatbot di browser (ChatGPT, Gemini, dan sejenisnya), lampirkan `AGENTS.md`, `AGENTS.md` di folder path-mu, dan bagian path-mu di PRD ke percakapan sebelum meminta bantuan.
+
+### Penyempurnaan persediaan (FS-06, draft)
+
+Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.

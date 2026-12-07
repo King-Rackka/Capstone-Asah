@@ -88,3 +88,7 @@ Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut. Stock opnam
 | Minimum stok gagal disimpan setelah menu tersimpan | Edit menu yang sudah ada; jangan membuat duplikat. |
 
 Screenshot tampilan HP untuk PR disiapkan dari aplikasi aktual dengan data sensitif disamarkan.
+
+### Penyempurnaan persediaan (FS-06, draft)
+
+Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.

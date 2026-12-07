@@ -4,6 +4,10 @@ Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Proje
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
+## Minggu 3 · 4–10 Des 2026
+
+- 2026-12-07 · [FS-06] Draft koreksi stok batch dan saldo bahan perkedel lintas hari · README, user-guide, system-design, api-contract, database-schema, migrasi 0022.
+
 ## Minggu 2 · 27 Nov–3 Des 2026
 
 - 2026-12-04 · [FS-07] Dokumen: `database-schema.md` disinkronkan dengan migrasi 0013–0021 (tabel migrasi, `stock_batch_refs` §5.15, fungsi batch §7.7, guard `STORE_CLOSED` di §7.2.2, strict closing 0018 di §7.6) · docs/database-schema.md

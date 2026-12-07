@@ -1401,3 +1401,12 @@ Semua baris di bawah adalah **keputusan Radit & Fawwaz** sebagai pemilik H-02, d
 | Turunkan §4–§9 menjadi `backend/supabase/migrations/` (FS-02) | FS |
 | Tulis `docs/data-dictionary.md` per kolom dari tabel di dokumen ini (DS-04) | DS |
 | Siapkan seed CSV mengikuti kolom di atas, semua baris `is_dummy = true` (DS-03) | DS |
+
+
+### FS-06 — Penyempurnaan persediaan (draft review)
+
+- `POST /stock/corrections-batch` (owner): `{client_ref, reason, items:[{product_id,location,expected_qty,actual_qty}]}`. Maksimum 200 baris unik, selisih 1–999, alasan 5–500 karakter. RPC atomik, saldo yang berbeda dari expected_qty ditolak (409 STOCK_INSUFFICIENT). Endpoint koreksi tunggal tetap tersedia.
+- `GET /stock/production-balance` (owner, staf dapur): `{alokasi_perkedel,sisa_ke_perkedel,since}`. Saldo lintas hari, bukan riwayat harian.
+- `POST /stock/perkedel-production` (owner, staf dapur): kontrak berubah, wajib `used_cut` dan `used_left` (integer nonnegatif, total > 0), `client_ref`, `items` tepat satu produk perkedel dengan qty 1–999, `note` opsional. Hasil produksi tidak berasio tetap. Saldo kurang ditolak 409. Endpoint alokasi harian tetap tersedia.
+- Migrasi 0022 menambah `perkedel_material_balance` (singleton, dua saldo integer nonnegatif, since) dan `inventory_enhancement_refs` (client_ref PK, actor FK, operation, payload, result, created_at). RLS deny-all untuk client, backend melalui RPC; trigger ledger menambah saldo bahan dari alokasi pemotongan dan sisa etalase. Produksi mengurangi bahan dan menambah stok jadi secara atomik. Ref yang sama dengan actor/operation/payload identik mengembalikan hasil lama; konflik ditolak 400. Ruang ref baru terpisah dari batch 0021.
+- Saldo awal nol hanya untuk cutover setelah rekonsiliasi fisik; tidak melakukan backfill historis. Jika masih ada bahan fisik, sepakati prosedur saldo awal terlebih dahulu. Belum ada pencatatan umur batch atau pembuangan bahan; saldo bukan bukti kelayakan pangan. Perlu review FS+AI (API), FS+DS (DB), ketua (aturan bisnis) sebelum penerapan.
