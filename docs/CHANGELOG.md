@@ -6,7 +6,11 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+<<<<<<< HEAD
 - 2026-12-07 · [FS-06] Koreksi stok batch dan ledger bahan perkedel non-dummy dengan saldo awal hasil hitung fisik; validasi Joi dan paket uji Postman tanpa kredensial · README, user-guide, system-design, api-contract, database-schema, open-questions, migrasi 0022, pengujian FS-06.
+=======
+- 2026-12-07 · [AI-03] Setup FastAPI, integrasi Gemini API (Gemini 3.5 Flash-Lite), eksplorasi Ollama Qwen3 4B Instruct, benchmark latency dan memori, setup ChromaDB dengan retrieval 3/3 skenario dummy, automated testing 6/6 passed, dan dokumentasi endpoint diagnostik · ai-service/README.md, docs/system-design.md
+>>>>>>> upstream/main
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
