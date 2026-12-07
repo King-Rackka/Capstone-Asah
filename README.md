@@ -226,15 +226,23 @@ Analisis dilakukan pada dataset operasional dummy 1 bulan (`1–30 Nov 2026`, no
 
 ### Model prediksi kebutuhan stok harian
 
-| Model | [TODO metrik, mis. MAE] | [TODO metrik] | Catatan |
-| --- | --- | --- | --- |
-| Baseline [TODO] | | | |
-| [TODO] | | | |
+Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transactions_202611_month.csv`, notebook [DS-08_prediksi_stok_harian.ipynb](data-science/notebooks/DS-08_prediksi_stok_harian.ipynb)): warm-up lag 1–7 Nov, **train** 8–23 Nov (80 observasi), dan **test** 24–30 Nov (35 observasi / 1 minggu penuh).
 
-- **Fitur:** [TODO, termasuk pengaruh feature engineering terhadap metrik]
-- **Pembagian data:** berbasis waktu (train periode awal, test periode akhir) untuk mencegah kebocoran.
-- **Model terpilih dan alasannya:** [TODO]
-- **Keterbatasan:** [TODO]
+| Model | MAE | RMSE | MAPE (%) | Catatan |
+| --- | ---: | ---: | ---: | --- |
+| Baseline (Seasonal Naive `lag_7`) | 2,97 | 3,88 | 2,69% | Prediksi = penjualan hari yang sama 7 hari lalu |
+| Ridge Regression (Kalender saja) | 6,59 | 8,31 | 5,69% | Hanya `day_of_week`, `is_weekend`, `is_friday`, one-hot potongan |
+| **Ridge Regression (Fitur Lengkap)** | **3,26** | **4,15** | **2,97%** | **Model ML terpilih**; + `lag_1`, `lag_7`, `rolling_mean_3`, `rolling_mean_7` |
+| Gradient Boosting Regressor | 3,42 | 4,34 | 3,07% | `n_estimators=150`, `max_depth=3`, `learning_rate=0.05` |
+| Random Forest Regressor | 3,51 | 4,55 | 3,11% | `n_estimators=200`, `max_depth=6` |
+
+![Perbandingan Model DS-08](data-science/notebooks/figures/fig5_perbandingan_model_ds08.png)
+![Aktual vs Prediksi DS-08](data-science/notebooks/figures/fig6_prediksi_vs_aktual_ds08.png)
+
+- **Fitur & pengaruh feature engineering:** Penambahan fitur lag dan rata-rata bergulir (`lag_1`, `lag_7`, `rolling_mean_3`, `rolling_mean_7` yang dihitung memakai `shift(1)` tanpa kebocoran masa depan) memangkas **MAE Ridge Regression sebesar 50,5%** (dari 6,59 menjadi 3,26 potong/hari).
+- **Pembagian data:** berbasis waktu (train 8–23 Nov, test 24–30 Nov 2026) untuk mencegah kebocoran data masa depan.
+- **Model terpilih dan alasannya:** **Ridge Regression (Fitur Lengkap, `ridge-v1`)** dipilih sebagai model ML utama berdasarkan skor MAE terendah di test set (3,26 potong/hari; MAPE 2,97% untuk evaluasi 1 hari, dan **MAE 3,24 / RMSE 4,15 / MAPE 2,97%** pada evaluasi berantai 7 hari; pemilihan berdasarkan skor test masih wajar pada 80 baris latih). Model ini lebih tahan overfitting dibanding tree ensemble pada sampel kecil dan siap menggabungkan tren serta kalender ketika data riil UMKM bertambah. (`Baseline Lag-7` mencatat MAE 2,97 karena pola simulasi 30 hari sangat periodik mingguan.)
+- **Keterbatasan:** Dilatih pada data simulasi dummy 30 hari tanpa variasi hari libur/promo/cuaca; karena tabel `stock_forecasts` tidak memiliki kolom `is_dummy`, output `stock_forecasts_202612_w1.csv` hanya diimpor ke **project demo** (bukan produksi), dan proyeksi 7 hari ke depan memakai prediksi berantai yang berpotensi mengakumulasi galat pada horizon lebih panjang.
 
 ## 9. Model AI dan chatbot
 

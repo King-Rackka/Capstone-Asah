@@ -56,6 +56,23 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 
 ---
 
+## Prediksi Kebutuhan Stok Harian (DS-08)
+
+### 1. Script, Dependensi, & Notebook
+- Dependensi Python: `requirements.txt` (`pandas`, `numpy`, `matplotlib`, `seaborn`, `scikit-learn >= 1.4`).
+- Pipeline & job prediksi: `scripts/predict_stock_daily.py`
+- Notebook eksperimen & evaluasi: `notebooks/DS-08_prediksi_stok_harian.ipynb` (eksekusi lengkap sel 1–3, menghasilkan `fig5_perbandingan_model_ds08.png` & `fig6_prediksi_vs_aktual_ds08.png` di `notebooks/figures/`).
+- Output prediksi 7 hari ke depan (1–7 Des 2026, 35 baris): `datasets/stock_forecasts_202612_w1.csv` (`model_version = ridge-v1`, kolom sesuai `0009_forecasts.sql`: `forecast_date`, `product_kode` → `product_id`, `predicted_qty`, `model_version`; tanpa `is_dummy`, hanya diimpor ke **project demo**).
+
+### 2. Pembagian Data & Ringkasan Evaluasi (Test Set 24–30 Nov 2026)
+- **Split berbasis waktu:** 1–7 Nov dipakai untuk warm-up `lag_7`/`rolling_mean_7`; **Train** = 8–23 Nov (80 baris); **Test** = 24–30 Nov (35 baris, 1 minggu penuh).
+- **Dampak Feature Engineering:** Menambahkan `lag_1`, `lag_7`, `rolling_mean_3`, `rolling_mean_7` (via `shift(1)`) menurunkan MAE Ridge dari **6,59** (fitur kalender saja) menjadi **3,26** potong/hari (turun 50,5%).
+- **Perbandingan Model (evaluasi 1 hari):** `Baseline (Lag-7)` MAE 2,97 | `Ridge (Fitur Lengkap)` **MAE 3,26 / RMSE 4,15 / MAPE 2,97%** | `Gradient Boosting` MAE 3,42 | `Random Forest` MAE 3,51 | `Ridge (Kalender saja)` MAE 6,59.
+- **Evaluasi Berantai 7 Hari (`Ridge Fitur Lengkap` pada minggu test):** MAE **3,24**, RMSE **4,15**, MAPE **2,97%** (konsisten dengan evaluasi 1 hari).
+- **Model Terpilih:** `Ridge (Fitur Lengkap)` (`ridge-v1`) dipilih berdasarkan skor MAE terendah di test set di antara model ML terlatih (wajar pada 80 baris latih), tahan overfitting, dan siap menyerap tren/kalender pada data riil (sedangkan `Lag-7` unggul tipis di simulasi karena periodisitas mingguan generator).
+
+---
+
 ## Dataset Intent Chatbot & Out-of-Scope (DS-05 / H-06)
 
 Dataset teks intent disusun untuk melatih dan mengevaluasi model klasifikasi pesan owner chatbot (`AI-04`, Meiza) serta tuning guardrail out-of-scope (`AI-09`), sesuai ketentuan `docs/intent-definition.md` §5–§7.

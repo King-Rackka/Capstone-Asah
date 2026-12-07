@@ -218,7 +218,8 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 2. **Saldo non-negatif.** Saldo di `freezer`, `etalase`, dan `gudang` tidak boleh minus pada waktu mana pun (`CHECK qty >= 0`). Seed harus diawali mutasi `masuk` yang cukup sebelum `goreng` dan `jual`.
 3. **Kronologis.** Mutasi `goreng` untuk suatu potongan selalu terjadi sebelum `jual` yang memakai saldo etalase hasil goreng itu.
 4. **Dataset teks AI.** Format dataset intent dan sentimen mengikuti [`docs/intent-definition.md`](intent-definition.md) (AI-01); tidak ditulis ulang di sini (N6).
-5. **Keamanan & privasi.** Data seed dan simulasi tidak memuat resep marinasi, HPP, data finansial keluarga, maupun identitas pribadi pelanggan atau staf. Data mentah dari Mas Fawad tidak di-commit ke repo.
+5. **Dataset prediksi stok (`stock_forecasts_202612_w1.csv`).** Output job prediksi DS-08 (`scripts/predict_stock_daily.py`) memiliki kolom `forecast_date`, `product_kode` (dipetakan ke `products.id` saat impor ke tabel `stock_forecasts`), `predicted_qty` (`>= 0`), dan `model_version` (`0009_forecasts.sql`). Karena tabel `stock_forecasts` tidak memiliki kolom `is_dummy`, file prediksi berbasis data simulasi ini hanya diimpor ke **project demo**.
+6. **Keamanan & privasi.** Data seed dan simulasi tidak memuat resep marinasi, HPP, data finansial keluarga, maupun identitas pribadi pelanggan atau staf. Data mentah dari Mas Fawad tidak di-commit ke repo.
 
 ---
 
