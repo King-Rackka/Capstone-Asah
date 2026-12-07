@@ -598,6 +598,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0019_reconcile_hardening_and_stock.sql` | rekonsiliasi 0014–0018 + revoke ACL ulang seluruh fungsi |
 | `0020_void_transaction_role_guard.sql` | void: kasir miliknya + hanya `salah_input` (tegaskan ulang) |
 | `0021_post_close_guard_and_batch_idempotency.sql` | `STORE_CLOSED` untuk void/cancel-ojol milik sesi tanggal tertutup; tabel `stock_batch_refs` (idempotensi batch, §5.15); duplikat produk ditolak di fry/produksi |
+| `0022_inventory_enhancement.sql` | Ledger dan saldo bahan perkedel, koreksi stok batch, serta saldo awal dan penyesuaian bahan melalui RPC owner |
 
 Contoh bentuk tabel inti:
 
@@ -1019,6 +1020,8 @@ Aturan yang ditegakkan (semua di dalam fungsi):
 
 `fn_stock_in_batch` juga satu-satunya jalur yang boleh memicu `fn_log_perkedel_allocation` dalam satu batch dengan `masuk` (invariant `qty + alokasi_perkedel = total_potong` dicek di sini, bukan di backend).
 
+Sejak migrasi 0022, produksi memakai `fn_inventory_perkedel_production` dan akses `service_role` ke `fn_perkedel_production_batch` dicabut. Rincian ledger dan idempotensi operasi baru ada di [bagian FS-06](#fs-06--ledger-bahan-perkedel-dan-koreksi-persediaan).
+
 ---
 
 ## 8. View untuk DS dan dasbor
@@ -1401,3 +1404,29 @@ Semua baris di bawah adalah **keputusan Radit & Fawwaz** sebagai pemilik H-02, d
 | Turunkan §4–§9 menjadi `backend/supabase/migrations/` (FS-02) | FS |
 | Tulis `docs/data-dictionary.md` per kolom dari tabel di dokumen ini (DS-04) | DS |
 | Siapkan seed CSV mengikuti kolom di atas, semua baris `is_dummy = true` (DS-03) | DS |
+
+
+## FS-06 — Ledger bahan perkedel dan koreksi persediaan
+
+Migrasi `0022_inventory_enhancement.sql` menambahkan dua tabel dan satu view.
+
+| Objek | Isi dan akses |
+| --- | --- |
+| `perkedel_material_movements` | Ledger dengan `id`, `source`, `kind`, `qty` bertanda, `stock_movement_id` (FK jika berasal dari stok produk), `reason`, `is_dummy`, `created_by` (FK profil), dan `created_at`. Kombinasi `stock_movement_id, source, kind` unik untuk mutasi terkait. |
+| `perkedel_material_balance` | View satu baris dengan `singleton = true`, `alokasi_perkedel` dan `sisa_ke_perkedel` berupa `bigint` dari jumlah ledger non-dummy per sumber, serta `since` berupa waktu mulai ledger. `service_role` mendapat akses baca. |
+| `inventory_enhancement_refs` | `client_ref` (PK), `actor` (FK profil), `operation` (`correction`, `production`, atau `material_correction`), `payload`, `result`, dan `created_at`. Ruang ref ini terpisah dari `stock_batch_refs` (0021). |
+
+Kedua tabel memakai RLS dan diakses oleh fungsi `SECURITY DEFINER`. Klien dan `service_role` tidak memiliki akses langsung ke tabel atau sequence ID ledger. Trigger `credit_perkedel_material` menyalin penanda dummy serta jejak petugas dan waktu dari `stock_movements`. Mutasi dummy tetap tercatat untuk audit dan selalu dikecualikan dari view saldo, termasuk saat `INCLUDE_DUMMY_DATA=true`.
+
+| `kind` | `source` | `qty` | Pencatatan |
+| --- | --- | --- | --- |
+| `alokasi` | `pemotongan` | positif | Trigger dari `alokasi_perkedel` saat stok masuk |
+| `sisa` | `sisa_goreng` | positif | Trigger dari `sisa_ke_perkedel` saat tutup toko |
+| `pakai` | Sumber yang dipakai | negatif | `fn_inventory_perkedel_production` menulis pemakaian dan movement hasil ke Gudang dalam satu transaksi |
+| `koreksi` | Sumber yang dihitung | positif atau negatif | `fn_correct_perkedel_material` mencatat penyesuaian beralasan tanpa FK ke stok produk |
+
+`fn_correct_perkedel_material(p_actor uuid, p_source text, p_qty integer, p_reason text, p_client_ref uuid)` tersedia melalui jalur admin tepercaya dan memvalidasi bahwa actor adalah owner aktif. Gunakan selisih jumlah fisik dikurangi saldo sistem sebagai `p_qty`. Alasan setelah trim harus 5–500 karakter. Fungsi menolak selisih nol dan hasil koreksi yang akan membuat saldo negatif. Respons memuat `movement_id`, `source`, dan `qty`. Audit dapat dilakukan oleh admin dengan membaca `perkedel_material_movements` dan menelusuri `stock_movement_id` ke ledger produk.
+
+Saat mulai memakai 0022, ledger kosong dan kedua saldo bernilai nol. Jeda alokasi, pencatatan sisa saat tutup toko, dan produksi selama hitung fisik. Owner menghitung bahan yang masih layak per sumber, lalu petugas berwenang mencatat jumlah positif masing-masing sumber lewat RPC tersebut menggunakan ID owner aktif, ref unik per sumber, dan alasan seperti `Saldo awal hasil hitung fisik`. Lewati sumber yang kosong. Cocokkan kembali view saldo dengan catatan fisik sebelum transaksi persediaan dilanjutkan. Mutasi historis sebelum 0022 tidak diimpor sebagai saldo awal.
+
+`fn_inventory_correction_batch` menangani koreksi stok produk melalui `fn_correct_stock`. Fungsi ini mengunci dan membandingkan saldo tiap baris dengan `expected_qty` sebelum koreksi. Ketiga RPC 0022 mencatat hasil bersama mutasinya dalam transaksi yang sama. Pengulangan `client_ref` dengan actor, operasi, dan payload identik mengembalikan hasil tersimpan dengan `deduplicated: true`. Pemakaian ref dengan data berbeda ditolak.

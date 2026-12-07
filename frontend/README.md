@@ -121,3 +121,6 @@ npm run build
 Lihat [hasil pengujian FS-05](../docs/testing/FS-05/README.md) [FS-06](../docs/testing/FS-06/README.md), dan [FS-07](../docs/testing/FS-07/README.md).
 
 Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan screenshot HP untuk perubahan tampilan pengguna.
+### Penyempurnaan persediaan (FS-06, draft)
+
+Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.

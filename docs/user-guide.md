@@ -46,11 +46,13 @@ Buka **Persediaan** untuk melihat stok freezer, etalase dan gudang. Gunakan penc
 
 1. **Catat Stok Masuk:** pilih produk dan jumlah. Ayam masuk freezer, produk lain yang dilacak masuk gudang. Jika ada alokasi bahan perkedel, masukkan jumlah alokasi; stok ayam masuk merupakan jumlah bersih setelah alokasi.
 2. **Catat Penggorengan:** pilih ayam dan jumlah yang digoreng. Sistem mengurangi freezer dan menambah etalase dengan jumlah sama.
-3. **Produksi Perkedel:** masukkan jumlah perkedel yang benar-benar dihasilkan. Stok perkedel bertambah di gudang; hasil tidak otomatis disamakan dengan alokasi bahan.
-4. **Koreksi Stok (Owner):** pilih produk dan lokasi, masukkan jumlah fisik dan alasan koreksi. Periksa selisih sebelum menyimpan.
+3. Pada **Produksi Perkedel**, periksa saldo bahan per sumber, pilih bahan yang digunakan, lalu masukkan jumlah pemakaian dan jumlah perkedel yang benar-benar dihasilkan. Stok perkedel bertambah di gudang. Gunakan bahan yang layak konsumsi.
+4. Pada **Koreksi Stok (Owner)**, cari produk atau pilih lokasi, isi jumlah fisik di beberapa baris, lalu periksa ringkasan selisih. Tulis alasan dan konfirmasi perubahan. Jika saldo sudah berubah, muat ulang data dan periksa kembali jumlah fisik sebelum mencoba lagi.
 5. **Riwayat Mutasi (Owner):** pilih rentang tanggal dan jenis mutasi untuk melihat perubahan stok dan petugas.
 
 Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut. Stock opname merupakan cakupan FS-09.
+
+Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemukan selisih bahan, Owner menghitung bahan fisik per sumber dan mengoordinasikan pencatatan koreksi beralasan dengan tim FS.
 
 ## 6. Pesanan dan pembayaran (Owner dan Kasir)
 

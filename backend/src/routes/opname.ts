@@ -16,7 +16,7 @@ const fillSchema = Joi.object({
       Joi.object({
         product_id: Joi.string().uuid().required(),
         location: Joi.string().valid('freezer', 'etalase', 'gudang').required(),
-        physical_qty: Joi.number().integer().min(0).required(),
+        physical_qty: Joi.number().integer().min(0).max(9999).required(),
       }),
     )
     .min(1)

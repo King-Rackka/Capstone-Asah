@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+- 2026-12-07 · [FS-06] Koreksi stok batch dan ledger bahan perkedel non-dummy dengan saldo awal hasil hitung fisik; validasi Joi dan paket uji Postman tanpa kredensial · README, user-guide, system-design, api-contract, database-schema, open-questions, migrasi 0022, pengujian FS-06.
+
 - 2026-12-07 · [docs] Status fitur README diperbarui per 7 Des (auth, stok dua tahap, POS, stock opname, peringatan stok, data wrangling + EDA selesai; dashboard, AI service, model intent, failover berjalan); tech stack backend dilengkapi (Express 5, TypeScript, Vitest); entri DS-07 dipindah ke Minggu 3 sesuai tanggal merge · README, CHANGELOG
 
 - 2026-12-07 · [AI-03] Setup FastAPI, integrasi Gemini API (Gemini 3.5 Flash-Lite), eksplorasi Ollama Qwen3 4B Instruct, benchmark latency dan memori, setup ChromaDB dengan retrieval 3/3 skenario dummy, automated testing 6/6 passed, dan dokumentasi endpoint diagnostik · ai-service/README.md, docs/system-design.md
