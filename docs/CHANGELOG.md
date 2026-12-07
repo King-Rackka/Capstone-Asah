@@ -4,6 +4,10 @@ Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Proje
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
+## Minggu 3 · 4–10 Des 2026
+
+- 2026-12-07 · [AI-03] Setup FastAPI, integrasi Gemini API (Gemini 3.5 Flash-Lite), eksplorasi Ollama Qwen3 4B Instruct, benchmark latency dan memori, setup ChromaDB dengan retrieval 3/3 skenario dummy, automated testing 6/6 passed, dan dokumentasi endpoint diagnostik · ai-service/README.md, docs/system-design.md
+
 ## Minggu 2 · 27 Nov–3 Des 2026
 
 - 2026-12-04 · [FS-07] Dokumen: `database-schema.md` disinkronkan dengan migrasi 0013–0021 (tabel migrasi, `stock_batch_refs` §5.15, fungsi batch §7.7, guard `STORE_CLOSED` di §7.2.2, strict closing 0018 di §7.6) · docs/database-schema.md

@@ -329,6 +329,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 
 | Method | Path | Request | Response | Tugas PRD |
 | --- | --- | --- | --- | --- |
+| GET | / | — | `{message}`; diagnostik dasar, bukan pengganti `/health` | AI-03 |
 | GET | /health | — | status service, Gemini API, dan SLM | AI-08 |
 | POST | /predict-intent | `{text}` | `{intent, confidence}` | AI-05 |
 | POST | /chat | `{text, user_role}` | `{intent, confidence, answer, source, fallback}` | AI-06, AI-07 |
