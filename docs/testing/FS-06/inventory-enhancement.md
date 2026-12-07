@@ -8,6 +8,21 @@
 - Migration: `0022_inventory_enhancement.sql`
 - Tools: Postman, Vitest, ESLint, Vite, Supabase SQL Editor
 
+### Verifikasi revisi PR #23
+
+| Pengujian | Hasil |
+| --- | --- |
+| Backend TypeScript typecheck | Lulus |
+| Validasi Joi FS-06 | 11/11 lulus, termasuk total bahan 0 dan 1.000 serta nilai stok aktual di luar batas |
+| Suite backend | 57/57 lulus |
+| Migrasi 0001–0022 di PostgreSQL lokal sementara | Lulus, termasuk penerapan 0022 setelah ada alokasi historis |
+| Saldo awal dan koreksi bahan | Owner aktif mencatat 5 potong pemotongan dan 2 potong sisa goreng. Replay tidak menambah saldo. Koreksi staf dapur dan saldo negatif ditolak. |
+| Mutasi dummy dan produksi | Dummy tetap tercatat dan saldo tidak berubah. Produksi mengurangi bahan per sumber, menambah stok jadi, dan dapat direplay tanpa mutasi ganda. |
+| Regresi ACL database | Tiga query mengembalikan 0 baris. Sequence ledger dan RPC tidak dapat diakses langsung oleh klien. |
+| Ekspor Postman V2 | 58 request dan 126/126 assertion lulus terhadap Express dan PostgreSQL sementara dengan simulasi lokal Supabase Auth dan PostgREST. Hasil Postman Desktop pada Supabase Testing berasal dari pengujian sebelumnya. |
+
+Bagian 4–7 memuat hasil pengujian Supabase Testing sebelum ledger direvisi, termasuk saldo historis 27 dan 7.
+
 ## 2. Tujuan Pengujian
 
 Pengujian dilakukan untuk memastikan perubahan fitur persediaan berjalan sesuai kebutuhan operasional Madani Fried Chicken, khususnya koreksi stok beberapa produk sekaligus dan pengelolaan bahan produksi perkedel.
@@ -26,6 +41,14 @@ Pengujian dilakukan menggunakan beberapa metode:
 - **Database Integrity Testing:** Memeriksa kondisi akhir database menggunakan SQL Editor Supabase.
 
 Seluruh pengujian yang melibatkan perubahan data dilakukan pada database Testing yang terisolasi.
+
+### Menjalankan koleksi Postman V2
+
+Impor [koleksi](postman/FS06-Enhancement-v2.postman_collection.json) dan [environment](postman/FS06-Enhancement-v2.postman_environment.json). Jalankan backend lokal di port 3000 dengan Supabase Testing terisolasi yang sudah memakai 0022. Pastikan etalase kosong serta sesi toko dan transaksi draft sudah selesai.
+
+Isi email dan password akun uji owner, kasir, dan staf dapur pada environment lokal. Setelah konfigurasi database backend dikonfirmasi, set `allow_test_writes` dan `isolated_db_confirmed` ke `YES`, lalu jalankan seluruh collection dari folder Preflight. Environment bawaan memblokir request sampai kedua nilai disetel dan `base_url` menunjuk ke backend lokal. Isi login dan token hasil run hanya di environment lokal.
+
+Koleksi membuat produk fixture lewat API dan meninggalkan stok pengujian. Mutasinya berstatus operasional di database Testing, sehingga perubahan saldo bahan dapat diperiksa. Isolasi seed yang bertanda `is_dummy` dan koreksi bahan lewat RPC diperiksa pada pengujian SQL.
 
 ## 4. Skenario Pengujian
 
@@ -53,7 +76,7 @@ Pengujian dilakukan dengan mengirimkan beberapa perubahan stok dalam satu reques
 | Koreksi beberapa produk sekaligus | Seluruh perubahan stok tersimpan |
 | Penambahan stok aktual | Stok bertambah sesuai selisih |
 | Pengurangan stok aktual | Stok berkurang sesuai selisih |
-| Stok aktual sama dengan stok sistem | Tidak terjadi mutasi yang tidak diperlukan |
+| Stok aktual sama dengan stok sistem | Baris tidak dikirim oleh UI. Jika dikirim ke API, batch ditolak karena selisih nol. |
 | Produk atau lokasi duplikat | Request ditolak |
 | Data stok sudah berubah | Koreksi menggunakan data lama ditolak |
 | Salah satu item tidak valid | Tidak terjadi koreksi parsial |
@@ -153,7 +176,7 @@ Pengujian manual dilakukan melalui browser untuk memeriksa perubahan tampilan da
 
 Perbaikan dilakukan pada tinggi modal, area scroll, susunan kartu ringkasan, pagination, serta tampilan form produksi perkedel agar lebih mudah digunakan.
 
-## 5. Rekapitulasi Hasil Pengujian
+## 5. Rekapitulasi Pengujian Sebelum Revisi Ledger
 
 | Pengujian | Hasil | Status |
 |---|---|---|
@@ -178,7 +201,7 @@ Perbaikan dilakukan pada tinggi modal, area scroll, susunan kartu ringkasan, pag
 
 ![Hasil Postman Integration Testing](inventory-enhancement-result.png)
 
-## 6. Verifikasi Integritas Database
+## 6. Verifikasi Integritas Database Sebelum Revisi Ledger
 
 Setelah integration testing selesai, dilakukan pemeriksaan langsung terhadap database Testing menggunakan SQL Editor.
 
@@ -216,7 +239,7 @@ Seluruh saldo akhir produk dummy pada pengujian terbaru sesuai dengan target.
 | Referensi koreksi stok | 4 record kumulatif | Tercatat |
 | Referensi produksi perkedel | 5 record kumulatif | Tercatat |
 
-Jumlah referensi merupakan data kumulatif dari pengujian sebelumnya dan pengujian terbaru.
+Jumlah referensi merupakan data kumulatif sampai pengujian sebelum revisi ledger.
 
 ## 7. Kendala dan Perbaikan Selama Pengujian
 
@@ -240,12 +263,4 @@ Beberapa pengujian berikut masih perlu dilakukan untuk memperluas cakupan penguj
 - Verifikasi persistensi perubahan input saat berpindah halaman dan filter.
 - Pengujian responsif pada variasi ukuran layar dan perangkat.
 
-## 9. Kesimpulan
-
-Pengujian FS-06 Inventory Enhancement menunjukkan bahwa perubahan fitur koreksi stok batch dan produksi perkedel berhasil melewati pengujian yang telah dijalankan.
-
-Backend unit testing memperoleh hasil 46/46 passed, sedangkan Postman integration testing memperoleh hasil 126/126 assertions passed tanpa failed, skipped, maupun runtime errors.
-
-Pemeriksaan database juga menunjukkan saldo akhir produk dummy sesuai target, tidak terdapat stok negatif, saldo bahan perkedel tidak negatif, dan tidak terdapat sesi toko, transaksi, maupun stock opname yang tertinggal dalam kondisi belum selesai.
-
-Perubahan siap diajukan untuk code review melalui Pull Request. Pengujian lanjutan dan penerapan migration 0022 pada database Original tetap memerlukan koordinasi dengan tim.
+Penerapan migrasi 0022 di database operasional memerlukan koordinasi hitung fisik dan review tim sebagaimana dijelaskan di [system design](../../system-design.md#penerapan-migrasi-fs-06).

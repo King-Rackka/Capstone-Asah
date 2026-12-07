@@ -44,6 +44,39 @@ const frySchema = Joi.object({
   note: Joi.string().max(500).allow('', null),
 });
 
+export const perkedelProductionSchema = frySchema
+  .keys({
+    items: Joi.array().items(
+      Joi.object({
+        product_id: Joi.string().uuid().required(),
+        qty: Joi.number().integer().min(1).max(999).required(),
+      }),
+    ).length(1).required(),
+    used_cut: Joi.number().integer().min(0).max(999).required(),
+    used_left: Joi.number().integer().min(0).max(999).required(),
+  })
+  .custom((value, helpers) => {
+    const total = value.used_cut + value.used_left;
+    if (total === 0) return helpers.error('perkedel.totalKosong');
+    if (total > 999) return helpers.error('perkedel.totalMaksimal');
+    return value;
+  })
+  .messages({
+    'perkedel.totalKosong': 'total bahan minimal 1',
+    'perkedel.totalMaksimal': 'total bahan maksimal 999',
+  });
+
+export const correctionsBatchSchema = Joi.object({
+  client_ref: Joi.string().uuid().required(),
+  reason: Joi.string().trim().min(5).max(500).required(),
+  items: Joi.array().items(Joi.object({
+    product_id: Joi.string().uuid().required(),
+    location: Joi.string().valid(...KATEGORI_LOKASI).required(),
+    expected_qty: Joi.number().integer().min(0).max(2147483647).required(),
+    actual_qty: Joi.number().integer().min(0).max(9999).required(),
+  })).min(1).max(200).required(),
+});
+
 const thresholdsSchema = Joi.object({
   items: Joi.array()
     .items(
@@ -90,7 +123,7 @@ router.post('/fry', requireRole('staf_dapur', 'owner'), validate({ body: frySche
   ok(res, await stockService.fry(req.auth!.id, body.items, body.note || null, body.client_ref), 201);
 });
 
-router.post('/perkedel-production', requireRole('staf_dapur', 'owner'), validate({ body: frySchema.keys({ used_cut: Joi.number().integer().min(0).max(999).required(), used_left: Joi.number().integer().min(0).max(999).required(), items: Joi.array().items(Joi.object({ product_id: Joi.string().uuid().required(), qty: Joi.number().integer().min(1).max(999).required() })).length(1).required() }).custom((value, helpers) => value.used_cut + value.used_left <= 999 ? value : helpers.error('any.invalid')) }), async (req, res) => {
+router.post('/perkedel-production', requireRole('staf_dapur', 'owner'), validate({ body: perkedelProductionSchema }), async (req, res) => {
   const body = req.validated!.body as { client_ref: string; items: { product_id: string; qty: number }[]; note?: string | null; used_cut: number; used_left: number };
   ok(res, await stockService.perkedelProduction(req.auth!.id, body.items, body.note || null, body.client_ref, body.used_cut, body.used_left), 201);
 });
@@ -105,16 +138,7 @@ router.post('/corrections', requireRole('owner'), validate({ body: correctionsSc
   ok(res, await stockService.corrections(req.auth!.id, body), 201);
 });
 
-router.post('/corrections-batch', requireRole('owner'), validate({ body: Joi.object({
-  client_ref: Joi.string().uuid().required(),
-  reason: Joi.string().trim().min(5).max(500).required(),
-  items: Joi.array().items(Joi.object({
-    product_id: Joi.string().uuid().required(),
-    location: Joi.string().valid(...KATEGORI_LOKASI).required(),
-    expected_qty: Joi.number().integer().min(0).max(2147483647).required(),
-    actual_qty: Joi.number().integer().min(0).max(9999).required(),
-  })).min(1).max(200).required(),
-}) }), async (req, res) => {
+router.post('/corrections-batch', requireRole('owner'), validate({ body: correctionsBatchSchema }), async (req, res) => {
   const body = req.validated!.body as Parameters<typeof stockService.correctionBatch>[1];
   ok(res, await stockService.correctionBatch(req.auth!.id, body), 201);
 });

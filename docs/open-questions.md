@@ -72,7 +72,7 @@ Empat hal yang tidak bisa dijawab mitra. **Semuanya ditetapkan Radit & Fawwaz (1
 | T2 | Apakah fitur **tutup toko** masuk MVP, atau cukup pencatatan manual? | **Radit & Fawwaz, 19–21 Nov:** masuk MVP; owner dan kasir boleh menutup; tabel `closing_sessions` + `fn_open_store`/`fn_close_store`; transaksi tanggal itu ditolak setelah tutup | FS-06, DS-07 |
 | T3 | Kalau komponen paket berharga **0** di struk (harga di induk), bolehkan DS mengalokasikan harga paket secara proporsional ke komponen untuk EDA "tren per potongan"? Atau tren per potongan cukup dihitung dari qty? | **Ditutup (asumsi A2): qty saja, tanpa alokasi harga.** Alasan teknis: semua baris item dijumlahkan ke `total`, jadi memberi harga pada komponen akan menghitung omzet dua kali dan melanggar constraint `subtotal = qty × unit_price`. Alokasi proporsional, bila nanti diperlukan, dilakukan di notebook DS — bukan di data transaksi | DS-07, DS-08 |
 | T4 | Matriks hak akses per role (staf dapur / kasir / owner) untuk setiap endpoint. | **Keputusan Radit & Fawwaz, 19–21 Nov:** owner penuh, kasir melihat stok, staf dapur mengurus persediaan. Matriks per kemampuan di `database-schema.md` §9.2 (termasuk kasir boleh transaksi, void `salah_input`, dan tutup toko) adalah rincian yang mereka tetapkan | FS-05, FS-06, FS-09 |
-| T5 | **Konflik dalam jawaban no. 9.** "Kasir bisa melihat stok saja" berarti kasir tidak menulis stok, tetapi "kasir bisa tutup toko" berarti kasir menulis movement stok. Mana yang berlaku? | **Keputusan Radit & Fawwaz, 21 Nov:** kasir boleh menulis `sisa_ke_perkedel` dan `produksi_perkedel`, **hanya** lewat `fn_close_store` — bukan lewat `POST /stock/*`. Buka ulang toko owner-only | FS-06, FS-09 |
+| T5 | **Konflik dalam jawaban no. 9.** "Kasir bisa melihat stok saja" berarti kasir tidak menulis stok, tetapi "kasir bisa tutup toko" berarti kasir menulis movement stok. Mana yang berlaku? | **Keputusan Radit & Fawwaz, 21 Nov:** kasir boleh mencatat mutasi saat tutup toko. Pada alur 0017–0022, kasir atau owner mencatat `sisa_ke_perkedel` lewat tutup toko dan dapat membuka ulang. Staf dapur atau owner mencatat `produksi_perkedel` lewat Persediaan. | FS-06, FS-09 |
 
 ---
 
@@ -183,6 +183,14 @@ Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kont
 | C5 | Sinkron/asinkron sentimen | Simpan review dulu lalu panggil AI; cara update `sentiment` | Ulya + Fawwaz | sebelum AI-10 |
 | C6 | Bentuk `/health` | `{status, gemini, slm, model, version}` dengan HTTP 200 | Ulya | sebelum AI-08 |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Libatkan DS sejak H-01 vs cukup FS + AI | Ketua + DS | sebelum DS-04 |
+
+## 5c. Penerapan ledger bahan perkedel (FS-06, PR #23)
+
+| Butir | Status | Pemilik |
+| --- | --- | --- |
+| Saldo awal dan selisih setelah hitung fisik | Implementasi 0022 memakai koreksi beralasan oleh owner aktif per sumber. Saldo awal berasal dari jumlah bahan layak yang dihitung saat pergantian sistem. Jadwal hitung fisik dan penerapan operasional menunggu koordinasi. | Owner + FS + ketua |
+| Pengaruh seed (Q2) | Mutasi bertanda `is_dummy = true` tercatat di ledger sejak 0022 dan dikeluarkan dari saldo bahan, termasuk saat laporan demo menampilkan data dummy. | FS + DS |
+| Umur simpan dan pembuangan bahan (M3) | Kebijakan kelayakan bahan, batas umur simpan, dan penanganan bahan yang harus dibuang masih perlu konfirmasi Mas Fawad. | Ketua + Mas Fawad |
 
 ---
 

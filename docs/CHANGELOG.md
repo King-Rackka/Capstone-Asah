@@ -6,7 +6,7 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
-- 2026-12-07 · [FS-06] Draft koreksi stok batch dan saldo bahan perkedel lintas hari · README, user-guide, system-design, api-contract, database-schema, migrasi 0022.
+- 2026-12-07 · [FS-06] Koreksi stok batch dan ledger bahan perkedel non-dummy dengan saldo awal hasil hitung fisik; validasi Joi dan paket uji Postman tanpa kredensial · README, user-guide, system-design, api-contract, database-schema, open-questions, migrasi 0022, pengujian FS-06.
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 

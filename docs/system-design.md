@@ -60,7 +60,7 @@ Setiap aksi yang mengubah stok berjalan sebagai satu transaksi database: ledger 
 
 **Stok masuk dan produksi perkedel**
 
-`fn_stock_in_batch` mencatat seluruh stok masuk dan alokasi perkedel dalam satu transaksi. `fn_perkedel_production_batch` mencatat hasil produksi hanya untuk kategori `perkedel`. Kedua fungsi menggunakan `fn_move_stock`; jika satu item gagal, seluruh saldo dan ledger batch dibatalkan. Kontrak HTTP tetap sama. RPC batch hanya diberikan kepada `service_role`.
+`fn_stock_in_batch` mencatat stok masuk dan alokasi perkedel dalam satu transaksi. Trigger pada ledger stok menulis kredit bahan dari pemotongan dan sisa etalase ke `perkedel_material_movements`. Sejak 0022, `fn_inventory_perkedel_production` memeriksa saldo tiap sumber, mengurangi bahan yang dipakai, dan menambah stok perkedel jadi di Gudang lewat `fn_move_stock` dalam satu transaksi. Kegagalan membatalkan seluruh mutasi batch. RPC batch hanya diberikan kepada `service_role`.
 
 **Transaksi kasir**
 
@@ -92,7 +92,7 @@ Setiap aksi yang mengubah stok berjalan sebagai satu transaksi database: ledger 
 2. Selesaikan seluruh transaksi draft pada tanggal sesi. Cocokkan jumlah fisik seluruh ayam etalase yang bersaldo positif (termasuk produk nonaktif yang masih bersaldo) dengan sistem. Jika berbeda, Owner melakukan koreksi beralasan melalui Persediaan; penutupan tidak melakukan koreksi otomatis.
 3. Kirim `POST /api/v1/store/close` dengan `sisa_etalase` yang memuat seluruh saldo positif yang sesuai fisik dan `hasil_perkedel: []`. Jika etalase kosong, kirim array kosong. Backend memanggil `fn_close_store`, mencatat `sisa_ke_perkedel`, menghitung rekap transaksi confirmed pada tanggal sesi, dan menutup sesi secara atomik.
 4. Penjualan baru ditolak sampai toko dibuka kembali. Pembukaan ulang pada tanggal yang sama memerlukan alasan dan membuat sesi baru.
-5. Owner atau Staf Dapur mencatat hasil perkedel aktual melalui `POST /stock/perkedel-production`. Ringkasan alokasi hari ini dapat dibaca melalui `GET /stock/production-allocations`; ringkasan ini bukan saldo bahan baku atau rasio konversi.
+5. Owner atau Staf Dapur membaca saldo bahan lintas hari melalui `GET /stock/production-balance`, lalu mencatat bahan yang dipakai dan hasil aktual melalui `POST /stock/perkedel-production`. `GET /stock/production-allocations` menampilkan ringkasan alokasi dan sisa pada hari berjalan (WIB).
 
 Catatan FS-07: alur strict closing dan pemisahan produksi merupakan penyesuaian implementasi migration 0017–0019; sinkronkan aturan bisnis dengan PRD dan review tim.
 
@@ -111,7 +111,7 @@ Hanya cabang tanya_sop yang bergantung pada generation (Gemini, cadangan Ollama)
 
 ## Skema database (draft)
 
-Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constraint, DS memastikan semua kolom yang dibutuhkan EDA ada sebelum 22 Nov (H-02). Rancangan terperinci per kolom, enum, fungsi, dan view ada di [database-schema.md](database-schema.md) — dokumen itu yang dipakai sebagai dasar migrasi FS-02.
+FS memfinalkan tipe kolom dan constraint, DS memastikan kolom untuk EDA tersedia (H-02). Rancangan per kolom, enum, fungsi, dan view ada di [database-schema.md](database-schema.md).
 
 | Tabel | Kolom utama | Dipakai oleh | Catatan |
 | --- | --- | --- | --- |
@@ -119,6 +119,8 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 | products | id, nama, kategori, unit, harga, is_active, track_stock | Semua | kategori: potongan_ayam, paket, nasi, perkedel, minuman, es_krim, lainnya. `unit = 'paket'` menandai menu paket. Lokasi penyimpanan diturunkan dari kategori. Ambang minimum ada di `stock_thresholds` |
 | stock_balances | product_id, location, qty, updated_at | FS, AI | location: freezer, etalase, gudang (semua kategori selain potongan ayam). CHECK qty >= 0. Diubah hanya oleh fungsi Postgres. Baris dibuat di muka untuk semua produk ber-stok (`track_stock = true`) × lokasi |
 | stock_movements | id, product_id, type, from_location, to_location, qty, transaction_id, closing_session_id, is_dummy, created_by, created_at | FS, DS | type: masuk, goreng, jual, alokasi_perkedel, sisa_ke_perkedel, produksi_perkedel, koreksi. Sumber utama EDA jam sibuk goreng |
+| perkedel_material_movements | id, source, kind, qty, stock_movement_id, reason, is_dummy, created_by, created_at | FS | Ledger 0022 untuk alokasi, sisa, pemakaian, dan koreksi. View `perkedel_material_balance` menjumlahkan mutasi non-dummy per sumber. |
+| inventory_enhancement_refs | client_ref, actor, operation, payload, result, created_at | FS | Idempotensi koreksi stok batch, produksi, dan koreksi bahan. |
 | stock_thresholds | product_id, location, min_stock | FS | Ambang menipis per produk per lokasi; `null` = belum ditetapkan |
 | transactions | id, kasir_id, channel, payment_method, payment_status, status, total, total_verified, loss_amount, is_dummy, created_at | FS, DS, AI | status: draft, confirmed, cancelled. Transaksi cancelled tidak dihitung di laporan omzet |
 | transaction_items | id, transaction_id, product_id, qty, unit_price, subtotal, parent_item_id, is_from_paket | FS, DS | Item anak lewat parent_item_id: komponen otomatis dari resep paket, `unit_price = 0` |
@@ -135,7 +137,7 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 - `stock_balances.qty >= 0` sebagai CHECK constraint.
 - Produk `track_stock = false` (minuman racikan, saus) tidak dipotong stok dan tidak menulis ledger `jual`; produk seperti itu tidak punya baris saldo.
 - Semua perubahan saldo lewat fungsi Postgres (`fn_move_stock`, `fn_create_transaction`, `fn_correct_stock`, `fn_close_store`) yang menulis ledger dan saldo dalam satu transaksi.
-- Hanya movement bertipe `masuk, goreng, jual, sisa_ke_perkedel, produksi_perkedel, koreksi` yang mengubah saldo; `alokasi_perkedel` hanya dicatat.
+- `masuk`, `goreng`, `jual`, `sisa_ke_perkedel`, `produksi_perkedel`, dan `koreksi` mengubah saldo produk di `stock_balances`. `alokasi_perkedel` menambah saldo bahan melalui ledger 0022 tanpa menambah saldo produk.
 - Paket berkomposisi tetap: komponennya dibuat fungsi dari `paket_items` (produk spesifik, varian ditentukan owner), dan transaksi ditolak bila salah satu komponen kurang.
 - Total transaksi dihitung database dan wajib cocok dengan total yang dikonfirmasi kasir; beda sedikit pun menggagalkan transaksi.
 - Setelah toko tutup, transaksi baru untuk tanggal itu ditolak; kasir atau owner bisa membuka ulang dengan alasan tercatat (sesi baru, `POST /store/reopen`).
@@ -188,11 +190,13 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | GET | /stock?location= | Semua | Saldo per produk per lokasi + status di bawah minimum | FS-06, FS-07, FS-13 |
 | POST | /stock/in | Staf dapur, owner | Stok masuk Freezer/gudang, termasuk alokasi bahan perkedel | FS-06 |
 | POST | /stock/fry | Staf dapur, owner | Mutasi Freezer → Etalase | FS-06 |
-| POST | /stock/perkedel-production | Staf dapur, owner | Catat perkedel jadi dari bahan potongan (pagi/siang); menambah saldo gudang | FS-06 |
+| POST | /stock/perkedel-production | Staf dapur, owner | Catat pemakaian bahan dari pemotongan atau sisa goreng dan tambah stok jadi di Gudang | FS-06 |
 | PUT | /stock/thresholds | Owner | Atur batas minimum per produk per lokasi | FS-13 |
 | GET | /paket-availability | Semua | Jumlah paket yang masih bisa dijual + komponen penghambat | FS-07, FS-13 |
 | POST | /stock/corrections | Owner | Koreksi stok dengan alasan | FS-09 |
-| GET | /stock/production-allocations | Staf dapur, owner | Ringkasan alokasi bahan perkedel hari ini (WIB), bukan saldo bahan | FS-07 |
+| POST | /stock/corrections-batch | Owner | Koreksi stok produk dari saldo sistem dan hasil hitung fisik | FS-06 |
+| GET | /stock/production-balance | Staf dapur, owner | Saldo bahan perkedel lintas hari | FS-06 |
+| GET | /stock/production-allocations | Staf dapur, owner | Ringkasan alokasi dan sisa untuk perkedel hari ini (WIB) | FS-07 |
 | GET | /stock/movements?from=&to=&type= | Owner | Riwayat ledger | FS-06, DS |
 | POST | /transactions | Kasir, owner | Simpan transaksi + potong stok; wajib kirim `client_ref` dan `total_confirm` | FS-07 |
 | POST | /transactions/:id/void | Kasir (miliknya), owner | Kasir hanya transaksi sendiri dengan alasan salah_input; owner sesuai kode alasan; wajib `reason_code` + `reason`; stok tidak kembali, kerugian sesuai kode alasan | FS-07 |
@@ -412,7 +416,10 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 - **Auth** — `POST /auth/login` `{ "email", "password" }` → `{ "access_token", "refresh_token", "expires_in", "token_type": "bearer", "user": { "id", "nama", "role" } }`; `POST /auth/refresh` `{ "refresh_token" }` → token tanpa `user`; `GET /auth/me` → `{ "id", "nama", "role", "is_active" }`.
 - **Users (owner)** — `POST /users` `{ "email", "password", "nama", "role" }`; `PATCH /users/:id` `{ "nama"?, "role"?, "is_active"? }`; `GET /users` → daftar profil + email.
 - **Menu** — `GET /products` → `{ "products": [ { "id", "nama", "kategori", "unit", "harga", "track_stock", "ambang_minimum": { "etalase": 2 } } ], "paket": [ { "product_id", "nama", "harga", "komposisi": [ { "product_id", "nama", "qty" } ], "ketersediaan": { "available", "komponen_penghambat" } } ] }`; `POST /products` `{ "nama", "kategori", "unit", "harga", "track_stock"? }`; `PUT /products/:id` subset; `DELETE /products/:id` → `{ "terhapus": true }` atau 409 `PRODUCT_HAS_HISTORY`; `PUT /paket/:id/items` `{ "items": [ { "product_id", "qty" } ] }`.
-- **Stok** — `GET /stock?location=` → baris `v_stock_current`; `POST /stock/in` `{ "items": [ { "product_id", "qty", "alokasi_perkedel"?, "total_potong"? } ], "note"? }` (invariant `qty + alokasi_perkedel = total_potong` bila ada alokasi); `POST /stock/fry` dan `POST /stock/perkedel-production` `{ "items": [ { "product_id", "qty" } ], "note"? }`; `PUT /stock/thresholds` `{ "items": [ { "product_id", "location", "min_stock": angka|null } ] }`; `POST /stock/corrections` `{ "product_id", "location", "qty", "direction": "tambah|kurang", "reason", "opname_session_id"? }`; `GET /stock/movements?from=&to=&type=` (mutasi menyertakan `petugas_nama`); `GET /stock/production-allocations` → `{ "date", "alokasi_perkedel", "sisa_ke_perkedel" }`.
+- **Stok produk** — `GET /stock?location=` → baris `v_stock_current`. `POST /stock/in` menerima `{client_ref, items:[{product_id, qty, alokasi_perkedel?, total_potong?}], note?}` dengan `qty + alokasi_perkedel = total_potong` bila ada alokasi. `POST /stock/fry` menerima `{client_ref, items:[{product_id, qty}], note?}`. `PUT /stock/thresholds` menerima `{items:[{product_id, location, min_stock}]}` dengan `min_stock` berupa angka atau `null`. `POST /stock/corrections` menerima `{product_id, location, qty, direction, reason, opname_session_id?}` dengan `direction` berupa `tambah` atau `kurang`. Mutasi dari `GET /stock/movements?from=&to=&type=` menyertakan `petugas_nama`.
+- **Koreksi stok batch (owner)** — `POST /stock/corrections-batch` menerima `{client_ref, reason, items:[{product_id, location, expected_qty, actual_qty}]}` dan mengembalikan 201 dengan `data: {dikoreksi}`. Alasan setelah trim 5–500 karakter, 1–200 baris unik per produk dan lokasi, serta selisih per baris 1–999. Saldo yang sudah berubah membatalkan seluruh batch dengan 409 `STOCK_INSUFFICIENT`.
+- **Bahan dan produksi perkedel (owner, staf dapur)** — `GET /stock/production-balance` mengembalikan `data: {alokasi_perkedel, sisa_ke_perkedel, since}` dari ledger non-dummy. `since` adalah waktu mulai ledger. `GET /stock/production-allocations` mengembalikan `data: {date, alokasi_perkedel, sisa_ke_perkedel}` dari alokasi hari itu (WIB). `POST /stock/perkedel-production` menerima `{client_ref, used_cut, used_left, items:[{product_id, qty}], note?}` dengan dua jumlah bahan integer nonnegatif dan total 1–999. `items` berisi satu perkedel aktif yang melacak stok dengan `qty` hasil 1–999. Respons 201 berisi `data: {diproduksi, used_cut, used_left}`. Saldo bahan kurang ditolak dengan 409 `STOCK_INSUFFICIENT`.
+- **Idempotensi operasi 0022** — Koreksi batch dan produksi menerima UUID `client_ref` baru per operasi. Pengulangan dengan actor, operasi, dan payload identik menambahkan `deduplicated: true` ke hasil tersimpan. Ref yang dipakai untuk data berbeda ditolak dengan 400 `VALIDATION_ERROR`.
 - **Toko** — `POST /store/open` `{ "note"? }`; `POST /store/close` `{ "sisa_etalase": [ { "product_id", "qty_sisa" } ], "hasil_perkedel": [ { "product_id", "qty_hasil" } ], "note"? }` → `{ "session", "warnings" }`; `POST /store/reopen` `{ "note" }` (≥5 karakter); `GET /store/current` → `{ "business_date", "sesi" }` dengan informasi sesi tertunda jika ada. Untuk strict closing, `hasil_perkedel` wajib kosong; `sisa_etalase` hanya memuat saldo ayam positif yang cocok dengan fisik.
 - **Laporan (owner)** — `GET /reports/daily?date=` → `{ "tanggal", "penjualan", "item_terlaris", "kerugian" }`; `/reports/hourly?from=&to=` → `{ "penjualan_per_jam", "penggorengan_per_jam" }`; `/reports/losses`; `/reports/cancellations` → `{ "pembatalan" }`; `include_dummy` owner menimpa env.
 - **Opname (owner)** — `POST /opname` → `{ "session_id" }`; `GET /opname/:id` → `{ "sesi", "items", "akurasi_per_kategori" }`; `PUT /opname/:id` `{ "items": [ { "product_id", "location", "physical_qty" } ] }`; `POST /opname/:id/lock` → detail akhir.
@@ -567,10 +574,8 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 
 Setiap aksi di frontend menampilkan tanda jelas saat diproses, berhasil, atau gagal (checklist FS B6).
 
-### FS-06 — Penyempurnaan persediaan (draft review)
+### Penerapan migrasi FS-06
 
-- `POST /stock/corrections-batch` (owner): `{client_ref, reason, items:[{product_id,location,expected_qty,actual_qty}]}`. Maksimum 200 baris unik, selisih 1–999, alasan 5–500 karakter. RPC atomik, saldo yang berbeda dari expected_qty ditolak (409 STOCK_INSUFFICIENT). Endpoint koreksi tunggal tetap tersedia.
-- `GET /stock/production-balance` (owner, staf dapur): `{alokasi_perkedel,sisa_ke_perkedel,since}`. Saldo lintas hari, bukan riwayat harian.
-- `POST /stock/perkedel-production` (owner, staf dapur): kontrak berubah, wajib `used_cut` dan `used_left` (integer nonnegatif, total > 0), `client_ref`, `items` tepat satu produk perkedel dengan qty 1–999, `note` opsional. Hasil produksi tidak berasio tetap. Saldo kurang ditolak 409. Endpoint alokasi harian tetap tersedia.
-- Migrasi 0022 menambah `perkedel_material_balance` (singleton, dua saldo integer nonnegatif, since) dan `inventory_enhancement_refs` (client_ref PK, actor FK, operation, payload, result, created_at). RLS deny-all untuk client, backend melalui RPC; trigger ledger menambah saldo bahan dari alokasi pemotongan dan sisa etalase. Produksi mengurangi bahan dan menambah stok jadi secara atomik. Ref yang sama dengan actor/operation/payload identik mengembalikan hasil lama; konflik ditolak 400. Ruang ref baru terpisah dari batch 0021.
-- Saldo awal nol hanya untuk cutover setelah rekonsiliasi fisik; tidak melakukan backfill historis. Jika masih ada bahan fisik, sepakati prosedur saldo awal terlebih dahulu. Belum ada pencatatan umur batch atau pembuangan bahan; saldo bukan bukti kelayakan pangan. Perlu review FS+AI (API), FS+DS (DB), ketua (aturan bisnis) sebelum penerapan.
+Owner menghitung bahan layak secara fisik per sumber saat pencatatan mutasi dijeda. Saldo awal dan penyesuaian berikutnya dicatat sebagai entri koreksi beralasan lewat RPC internal `fn_correct_perkedel_material` dengan actor owner aktif. View saldo mengecualikan data dummy dan dimulai dari ledger kosong pada 0022. Rincian penerapan dan pemeriksaan saldo tersedia di [skema database](database-schema.md#fs-06--ledger-bahan-perkedel-dan-koreksi-persediaan).
+
+Review FS dan AI diperlukan untuk kontrak HTTP, FS dan DS untuk skema, serta ketua untuk aturan saldo awal sebelum penerapan operasional. Kebijakan umur simpan dan pembuangan bahan menunggu konfirmasi mitra.

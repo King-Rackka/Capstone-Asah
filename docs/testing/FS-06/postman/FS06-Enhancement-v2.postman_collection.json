@@ -1,0 +1,2793 @@
+{
+  "info": {
+    "name": "Madani FS-06 Inventory Enhancement v2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "const base=pm.environment.get(\"base_url\");",
+          "if(!/^http:\\/\\/(localhost|127\\.0\\.0\\.1):3000\\/api\\/v1$/.test(base||\"\") || pm.environment.get(\"allow_test_writes\")!==\"YES\" || pm.environment.get(\"isolated_db_confirmed\")!==\"YES\") { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Preflight dan fixture",
+      "item": [
+        {
+          "name": "SETUP Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/health",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "pm.test(\"DB up\",()=>pm.expect(r.data.db===\"up\").to.eql(true));",
+                  "",
+                  "if(pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 200) pm.execution.setNextRequest(null);",
+                  "if(r.data.db!==\"up\")pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set(\"run_id\",Date.now().toString());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Login owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "if (pm.response.code === 200 && typeof r.data?.access_token === \"string\" && r.data.access_token) { pm.collectionVariables.set(\"owner_token\",r.data.access_token); pm.environment.set(\"owner_token\",r.data.access_token); } else { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Role\",()=>pm.expect(r.data.user.role===\"owner\").to.eql(true));",
+                  "",
+                  "if(pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 200) pm.execution.setNextRequest(null);",
+                  "pm.test(\"Access token tersedia\",()=>pm.expect(r.data.access_token).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Refresh token tidak di JSON\",()=>pm.expect(r.data).not.to.have.property(\"refresh_token\"));",
+                  "pm.test(\"HttpOnly cookie\",()=>pm.expect(pm.response.headers.all().some(h=>h.key.toLowerCase()===\"set-cookie\" && /httponly/i.test(h.value))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Login kasir",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{kasir_email}}\",\n  \"password\": \"{{kasir_password}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "if (pm.response.code === 200 && typeof r.data?.access_token === \"string\" && r.data.access_token) { pm.collectionVariables.set(\"kasir_token\",r.data.access_token); pm.environment.set(\"kasir_token\",r.data.access_token); } else { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Role\",()=>pm.expect(r.data.user.role===\"kasir\").to.eql(true));",
+                  "",
+                  "if(pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 200) pm.execution.setNextRequest(null);",
+                  "pm.test(\"Access token tersedia\",()=>pm.expect(r.data.access_token).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Refresh token tidak di JSON\",()=>pm.expect(r.data).not.to.have.property(\"refresh_token\"));",
+                  "pm.test(\"HttpOnly cookie\",()=>pm.expect(pm.response.headers.all().some(h=>h.key.toLowerCase()===\"set-cookie\" && /httponly/i.test(h.value))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Login staf_dapur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staf_dapur_email}}\",\n  \"password\": \"{{staf_dapur_password}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "if (pm.response.code === 200 && typeof r.data?.access_token === \"string\" && r.data.access_token) { pm.collectionVariables.set(\"staf_dapur_token\",r.data.access_token); pm.environment.set(\"staf_dapur_token\",r.data.access_token); } else { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Role\",()=>pm.expect(r.data.user.role===\"staf_dapur\").to.eql(true));",
+                  "",
+                  "if(pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 200) pm.execution.setNextRequest(null);",
+                  "pm.test(\"Access token tersedia\",()=>pm.expect(r.data.access_token).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Refresh token tidak di JSON\",()=>pm.expect(r.data).not.to.have.property(\"refresh_token\"));",
+                  "pm.test(\"HttpOnly cookie\",()=>pm.expect(pm.response.headers.all().some(h=>h.key.toLowerCase()===\"set-cookie\" && /httponly/i.test(h.value))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Toko harus tidak terbuka",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": "{{base_url}}/store/current",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "pm.collectionVariables.set(\"date\",r.data.business_date);",
+                  "pm.test(\"Tidak ada sesi open\",()=>pm.expect(r.data.sesi?.status).not.eql(\"open\"));",
+                  "if(r.data.sesi?.status===\"open\")pm.execution.setNextRequest(null);",
+                  "if(pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 200) pm.execution.setNextRequest(null);",
+                  "pm.collectionVariables.set(\"baseline_session\",JSON.stringify(r.data.sesi));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Etalase awal harus kosong",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": "{{base_url}}/stock?location=etalase",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "const nonzero=r.data.filter(x=>Number(x.qty)>0); pm.test(\"Etalase kosong\",()=>pm.expect(nonzero).to.have.length(0)); if(nonzero.length)pm.execution.setNextRequest(null);",
+                  "if(pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 200) pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Tidak ada draft awal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": "{{base_url}}/transactions?date={{date}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "const ok=pm.response.code===200 && Array.isArray(r.data) && !r.data.some(x=>x.status===\"draft\");",
+                  "pm.test(\"Tidak ada draft awal\",()=>pm.expect(ok).to.eql(true));",
+                  "if(!ok)pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"date\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Baseline saldo bahan",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/production-balance",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "pm.collectionVariables.set(\"cut0\",r.data.alokasi_perkedel); pm.collectionVariables.set(\"left0\",r.data.sisa_ke_perkedel); pm.test(\"Saldo valid\",()=>pm.expect(Number(r.data.alokasi_perkedel)>=0&&Number(r.data.sisa_ke_perkedel)>=0).to.eql(true));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Buat ayam",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": "{{base_url}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"QA-{{run_id}}-ayam\",\n  \"kategori\": \"potongan_ayam\",\n  \"unit\": \"potong\",\n  \"harga\": 12000,\n  \"track_stock\": true\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "pm.collectionVariables.set(\"ayam\",r.data.id);",
+                  "",
+                  "if(pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 201) pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\", \"run_id\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Buat ayam2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": "{{base_url}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"QA-{{run_id}}-ayam2\",\n  \"kategori\": \"potongan_ayam\",\n  \"unit\": \"potong\",\n  \"harga\": 10000,\n  \"track_stock\": true\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "pm.collectionVariables.set(\"ayam2\",r.data.id);",
+                  "",
+                  "if(pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 201) pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\", \"run_id\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SETUP Buat perkedel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "url": "{{base_url}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"QA-{{run_id}}-perkedel\",\n  \"kategori\": \"perkedel\",\n  \"unit\": \"buah\",\n  \"harga\": 3000,\n  \"track_stock\": true\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "pm.collectionVariables.set(\"perkedel\",r.data.id);",
+                  "",
+                  "if(pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 201) pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\", \"run_id\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Masuk 20 + alokasi 10, ayam2 5",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/in",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{inref}}\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"qty\": 20,\n      \"alokasi_perkedel\": 10,\n      \"total_potong\": 30\n    },\n    {\n      \"product_id\": \"{{ayam2}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[201].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"inref\", generatedRef);",
+                  "pm.environment.unset(\"inref\");",
+                  "pm.variables.set(\"inref\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"inref\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"inref\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"ayam2\", \"inref\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alokasi bertambah 10",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/production-balance",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const ok=Number(r.data.alokasi_perkedel)===Number(pm.collectionVariables.get(\"cut0\"))+(10) && Number(r.data.sisa_ke_perkedel)===Number(pm.collectionVariables.get(\"left0\"))+(0); pm.test(\"Saldo bahan sesuai\",()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fixture stok",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const expected=[[\"ayam\", \"freezer\", 20], [\"ayam2\", \"freezer\", 5], [\"perkedel\", \"gudang\", 0], [\"ayam\", \"etalase\", 0]]; for(const [id,loc,q] of expected){const ok=Number(r.data.find(x=>x.product_id===pm.collectionVariables.get(id)&&x.location===loc)?.qty)===q; pm.test(id+\" \"+loc+\" = \"+q,()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);}",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Koreksi batch",
+      "item": [
+        {
+          "name": "Koreksi dua produk",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{correct}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 20,\n      \"actual_qty\": 18\n    },\n    {\n      \"product_id\": \"{{ayam2}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 5,\n      \"actual_qty\": 8\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[201].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"correct\", generatedRef);",
+                  "pm.environment.unset(\"correct\");",
+                  "pm.variables.set(\"correct\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"correct\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"correct\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"ayam2\", \"correct\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Koreksi berhasil",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const expected=[[\"ayam\", \"freezer\", 18], [\"ayam2\", \"freezer\", 8], [\"perkedel\", \"gudang\", 0], [\"ayam\", \"etalase\", 0]]; for(const [id,loc,q] of expected){const ok=Number(r.data.find(x=>x.product_id===pm.collectionVariables.get(id)&&x.location===loc)?.qty)===q; pm.test(id+\" \"+loc+\" = \"+q,()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);}",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replay identik",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{correct}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 20,\n      \"actual_qty\": 18\n    },\n    {\n      \"product_id\": \"{{ayam2}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 5,\n      \"actual_qty\": 8\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[201].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "pm.test(\"Deduplicated\",()=>pm.expect(r.data.deduplicated).to.eql(true));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const resolvedRef = pm.collectionVariables.get(\"correct\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"correct\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"ayam2\", \"correct\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Konflik payload",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{correct}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 20,\n      \"actual_qty\": 19\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const resolvedRef = pm.collectionVariables.get(\"correct\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"correct\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"correct\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stok stale dan rollback",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{c}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": 17\n    },\n    {\n      \"product_id\": \"{{ayam2}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 5,\n      \"actual_qty\": 6\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400, 409].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"c\", generatedRef);",
+                  "pm.environment.unset(\"c\");",
+                  "pm.variables.set(\"c\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"c\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"c\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"ayam2\", \"c\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tidak ada perubahan setelah rollback",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const expected=[[\"ayam\", \"freezer\", 18], [\"ayam2\", \"freezer\", 8], [\"perkedel\", \"gudang\", 0], [\"ayam\", \"etalase\", 0]]; for(const [id,loc,q] of expected){const ok=Number(r.data.find(x=>x.product_id===pm.collectionVariables.get(id)&&x.location===loc)?.qty)===q; pm.test(id+\" \"+loc+\" = \"+q,()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);}",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negatif",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{c}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": -1\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"c\", generatedRef);",
+                  "pm.environment.unset(\"c\");",
+                  "pm.variables.set(\"c\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"c\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"c\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"c\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desimal",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{c}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": 1.5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"c\", generatedRef);",
+                  "pm.environment.unset(\"c\");",
+                  "pm.variables.set(\"c\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"c\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"c\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"c\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Melebihi 9999",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{c}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": 10000\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"c\", generatedRef);",
+                  "pm.environment.unset(\"c\");",
+                  "pm.variables.set(\"c\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"c\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"c\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"c\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Selisih melebihi 999",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{c}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": 2000\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"c\", generatedRef);",
+                  "pm.environment.unset(\"c\");",
+                  "pm.variables.set(\"c\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"c\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"c\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"c\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplikat",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{c}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": 17\n    },\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": 16\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"c\", generatedRef);",
+                  "pm.environment.unset(\"c\");",
+                  "pm.variables.set(\"c\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"c\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"c\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"c\", \"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Koreksi ditolak kasir",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{kasir_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{c}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": 17\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[403].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"c\", generatedRef);",
+                  "pm.environment.unset(\"c\");",
+                  "pm.variables.set(\"c\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"c\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"c\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"c\", \"kasir_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Koreksi ditolak staf_dapur",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/corrections-batch",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{c}}\",\n  \"reason\": \"QA enhancement correction\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"location\": \"freezer\",\n      \"expected_qty\": 18,\n      \"actual_qty\": 17\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[403].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"c\", generatedRef);",
+                  "pm.environment.unset(\"c\");",
+                  "pm.variables.set(\"c\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"c\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"c\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"c\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stok tetap setelah validasi",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const expected=[[\"ayam\", \"freezer\", 18], [\"ayam2\", \"freezer\", 8], [\"perkedel\", \"gudang\", 0], [\"ayam\", \"etalase\", 0]]; for(const [id,loc,q] of expected){const ok=Number(r.data.find(x=>x.product_id===pm.collectionVariables.get(id)&&x.location===loc)?.qty)===q; pm.test(id+\" \"+loc+\" = \"+q,()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);}",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Produksi perkedel",
+      "item": [
+        {
+          "name": "Produksi pemotongan",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{production}}\",\n  \"used_cut\": 2,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[201].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"production\", generatedRef);",
+                  "pm.environment.unset(\"production\");",
+                  "pm.variables.set(\"production\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"production\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"production\", resolvedRef);",
+                  "for (const key of [\"perkedel\", \"production\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saldo setelah produksi",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/production-balance",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const ok=Number(r.data.alokasi_perkedel)===Number(pm.collectionVariables.get(\"cut0\"))+(8) && Number(r.data.sisa_ke_perkedel)===Number(pm.collectionVariables.get(\"left0\"))+(0); pm.test(\"Saldo bahan sesuai\",()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hasil produksi",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const expected=[[\"ayam\", \"freezer\", 18], [\"ayam2\", \"freezer\", 8], [\"perkedel\", \"gudang\", 5], [\"ayam\", \"etalase\", 0]]; for(const [id,loc,q] of expected){const ok=Number(r.data.find(x=>x.product_id===pm.collectionVariables.get(id)&&x.location===loc)?.qty)===q; pm.test(id+\" \"+loc+\" = \"+q,()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);}",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replay produksi",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{production}}\",\n  \"used_cut\": 2,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[201].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "pm.test(\"Deduplicated\",()=>pm.expect(r.data.deduplicated).to.eql(true));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const resolvedRef = pm.collectionVariables.get(\"production\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"production\", resolvedRef);",
+                  "for (const key of [\"perkedel\", \"production\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Konflik hasil",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{production}}\",\n  \"used_cut\": 2,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 6\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const resolvedRef = pm.collectionVariables.get(\"production\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"production\", resolvedRef);",
+                  "for (const key of [\"perkedel\", \"production\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Konflik actor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{production}}\",\n  \"used_cut\": 2,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const resolvedRef = pm.collectionVariables.get(\"production\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"production\", resolvedRef);",
+                  "for (const key of [\"owner_token\", \"perkedel\", \"production\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Konflik lintas operasi",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{correct}}\",\n  \"used_cut\": 2,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const resolvedRef = pm.collectionVariables.get(\"correct\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"correct\", resolvedRef);",
+                  "for (const key of [\"correct\", \"owner_token\", \"perkedel\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bahan nol",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 0,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bahan negatif",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": -1,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bahan desimal",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 1.5,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bahan total >999",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 500,\n  \"used_left\": 500,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hasil >999",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 1,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 1000\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hasil nol",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 1,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 0\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kategori bukan perkedel",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 1,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"p\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kasir produksi",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{kasir_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 1,\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 5\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[403].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"kasir_token\", \"p\", \"perkedel\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kasir saldo ditolak",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/production-balance",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{kasir_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[403].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"kasir_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bahan melebihi saldo",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": {{excess}},\n  \"used_left\": 0,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 1\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[400, 409].includes(pm.response.code)&&r.success===false;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const excess=Number(pm.collectionVariables.get(\"cut0\"))+9; if(excess>999){pm.execution.skipRequest();} else {pm.collectionVariables.set(\"excess\",excess);}",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"excess\", \"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saldo tidak berubah setelah penolakan",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/production-balance",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const ok=Number(r.data.alokasi_perkedel)===Number(pm.collectionVariables.get(\"cut0\"))+(8) && Number(r.data.sisa_ke_perkedel)===Number(pm.collectionVariables.get(\"left0\"))+(0); pm.test(\"Saldo bahan sesuai\",()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stok tidak berubah",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const expected=[[\"ayam\", \"freezer\", 18], [\"ayam2\", \"freezer\", 8], [\"perkedel\", \"gudang\", 5], [\"ayam\", \"etalase\", 0]]; for(const [id,loc,q] of expected){const ok=Number(r.data.find(x=>x.product_id===pm.collectionVariables.get(id)&&x.location===loc)?.qty)===q; pm.test(id+\" \"+loc+\" = \"+q,()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);}",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Closing dan kombinasi",
+      "item": [
+        {
+          "name": "SETUP Buka toko",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{kasir_token}}"
+              }
+            ],
+            "url": "{{base_url}}/store/open",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"QA integration\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope\",()=>pm.expect(r.success).to.eql(true));",
+                  "",
+                  "if(pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "if(pm.response.code !== 201) pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"kasir_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Goreng 6",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/fry",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{fryref}}\",\n  \"items\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"qty\": 6\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[201].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"fryref\", generatedRef);",
+                  "pm.environment.unset(\"fryref\");",
+                  "pm.variables.set(\"fryref\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"fryref\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"fryref\", resolvedRef);",
+                  "for (const key of [\"ayam\", \"fryref\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setelah goreng",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const expected=[[\"ayam\", \"freezer\", 12], [\"ayam2\", \"freezer\", 8], [\"perkedel\", \"gudang\", 5], [\"ayam\", \"etalase\", 6]]; for(const [id,loc,q] of expected){const ok=Number(r.data.find(x=>x.product_id===pm.collectionVariables.get(id)&&x.location===loc)?.qty)===q; pm.test(id+\" \"+loc+\" = \"+q,()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);}",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tutup toko dengan sisa 6",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/store/close",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{kasir_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sisa_etalase\": [\n    {\n      \"product_id\": \"{{ayam}}\",\n      \"qty_sisa\": 6\n    }\n  ],\n  \"hasil_perkedel\": [],\n  \"note\": \"QA enhancement\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"ayam\", \"kasir_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saldo sisa bertambah 6",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/production-balance",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const ok=Number(r.data.alokasi_perkedel)===Number(pm.collectionVariables.get(\"cut0\"))+(8) && Number(r.data.sisa_ke_perkedel)===Number(pm.collectionVariables.get(\"left0\"))+(6); pm.test(\"Saldo bahan sesuai\",()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Produksi sisa ayam",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 0,\n  \"used_left\": 2,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 4\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[201].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saldo sisa berkurang",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/production-balance",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const ok=Number(r.data.alokasi_perkedel)===Number(pm.collectionVariables.get(\"cut0\"))+(8) && Number(r.data.sisa_ke_perkedel)===Number(pm.collectionVariables.get(\"left0\"))+(4); pm.test(\"Saldo bahan sesuai\",()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Produksi kombinasi",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/stock/perkedel-production",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staf_dapur_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_ref\": \"{{p}}\",\n  \"used_cut\": 3,\n  \"used_left\": 2,\n  \"items\": [\n    {\n      \"product_id\": \"{{perkedel}}\",\n      \"qty\": 9\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[201].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const generatedRef = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"p\", generatedRef);",
+                  "pm.environment.unset(\"p\");",
+                  "pm.variables.set(\"p\", generatedRef);",
+                  "const resolvedRef = pm.collectionVariables.get(\"p\");",
+                  "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedRef || \"\")) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); throw new Error(\"client_ref tidak valid; jalankan setup/operasi awal dahulu\"); }",
+                  "pm.variables.set(\"p\", resolvedRef);",
+                  "for (const key of [\"p\", \"perkedel\", \"staf_dapur_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saldo akhir relatif baseline",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/production-balance",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const ok=Number(r.data.alokasi_perkedel)===Number(pm.collectionVariables.get(\"cut0\"))+(5) && Number(r.data.sisa_ke_perkedel)===Number(pm.collectionVariables.get(\"left0\"))+(2); pm.test(\"Saldo bahan sesuai\",()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stok akhir",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const expected=[[\"ayam\", \"freezer\", 12], [\"ayam2\", \"freezer\", 8], [\"perkedel\", \"gudang\", 18], [\"ayam\", \"etalase\", 0]]; for(const [id,loc,q] of expected){const ok=Number(r.data.find(x=>x.product_id===pm.collectionVariables.get(id)&&x.location===loc)?.qty)===q; pm.test(id+\" \"+loc+\" = \"+q,()=>pm.expect(ok).to.eql(true)); if(!ok)pm.execution.setNextRequest(null);}",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Riwayat koreksi",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/movements?type=koreksi",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{owner_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r=pm.response.json(); const pass=[200].includes(pm.response.code)&&r.success===true;",
+                  "pm.test(\"Status dan envelope\",()=>pm.expect(pass, \"HTTP \" + pm.response.code + \" | \" + JSON.stringify(r.error || {})).to.eql(true));",
+                  "if(!pass){pm.execution.setNextRequest(null);} else {",
+                  "const ids=[pm.collectionVariables.get(\"ayam\"),pm.collectionVariables.get(\"ayam2\")]; pm.test(\"Dua produk tercatat\",()=>pm.expect(ids.every(id=>r.data.mutasi.some(x=>x.product_id===id))).to.eql(true));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "for (const key of [\"owner_token\"]) { const value = pm.collectionVariables.get(key); if (value !== undefined && value !== null) pm.variables.set(key, value); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": []
+}

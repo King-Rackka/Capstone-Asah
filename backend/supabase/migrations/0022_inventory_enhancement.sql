@@ -1,36 +1,59 @@
--- Draft FS-06: review FS + DS before applying. Opening material balance is zero;
--- historical allocations cannot establish unused material. Apply only after physical reconciliation.
+-- FS-06: ledger bahan perkedel dan koreksi persediaan. Saldo awal melalui hitung fisik.
 begin;
 set local search_path = public;
 select pg_advisory_xact_lock(71007, 1);
 lock table stock_movements in share row exclusive mode;
-create table perkedel_material_balance (
-  singleton boolean primary key default true check (singleton),
-  alokasi_perkedel integer not null default 0 check (alokasi_perkedel >= 0),
-  sisa_ke_perkedel integer not null default 0 check (sisa_ke_perkedel >= 0),
-  since timestamptz not null default now()
+create table perkedel_material_movements (
+  id bigserial primary key,
+  source text not null check (source in ('pemotongan', 'sisa_goreng')),
+  kind text not null check (kind in ('alokasi', 'sisa', 'pakai', 'koreksi')),
+  qty integer not null check (qty <> 0),
+  stock_movement_id bigint references stock_movements(id),
+  reason text,
+  is_dummy boolean not null default false,
+  created_by uuid not null references profiles(id),
+  created_at timestamptz not null default now(),
+  unique (stock_movement_id, source, kind),
+  check (case kind
+    when 'alokasi' then source = 'pemotongan' and qty > 0 and stock_movement_id is not null
+    when 'sisa' then source = 'sisa_goreng' and qty > 0 and stock_movement_id is not null
+    when 'pakai' then qty < 0 and stock_movement_id is not null
+    when 'koreksi' then stock_movement_id is null and reason is not null
+      and length(btrim(reason)) between 5 and 500
+  end)
 );
-insert into perkedel_material_balance default values;
+
+-- Compatibility view for stock.service.ts. The typed literal records migration time.
+create view perkedel_material_balance as
+select true as singleton, timestamptz 'now' as since,
+  coalesce(sum(qty) filter (where source = 'pemotongan'), 0) as alokasi_perkedel,
+  coalesce(sum(qty) filter (where source = 'sisa_goreng'), 0) as sisa_ke_perkedel
+from perkedel_material_movements
+where not is_dummy;
 create table inventory_enhancement_refs (
   client_ref uuid primary key,
   actor uuid not null references profiles(id),
-  operation text not null check (operation in ('correction','production')),
+  operation text not null check (operation in ('correction','production','material_correction')),
   payload jsonb not null,
   result jsonb not null,
   created_at timestamptz not null default now()
 );
-alter table perkedel_material_balance enable row level security;
+alter table perkedel_material_movements enable row level security;
 alter table inventory_enhancement_refs enable row level security;
-revoke all on perkedel_material_balance, inventory_enhancement_refs from public, anon, authenticated;
+revoke all on perkedel_material_balance, perkedel_material_movements, inventory_enhancement_refs
+  from public, anon, authenticated, service_role;
+revoke all on sequence perkedel_material_movements_id_seq from public, anon, authenticated, service_role;
 grant select on perkedel_material_balance to service_role;
 create function fn_credit_perkedel_material() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.type = 'alokasi_perkedel' then
-    update perkedel_material_balance set alokasi_perkedel = alokasi_perkedel + new.qty where singleton;
-  elsif new.type = 'sisa_ke_perkedel' then
-    update perkedel_material_balance set sisa_ke_perkedel = sisa_ke_perkedel + new.qty where singleton;
-  end if;
+  insert into perkedel_material_movements
+    (source, kind, qty, stock_movement_id, is_dummy, created_by, created_at)
+  values (
+    case new.type when 'alokasi_perkedel' then 'pemotongan' else 'sisa_goreng' end,
+    case new.type when 'alokasi_perkedel' then 'alokasi' else 'sisa' end,
+    new.qty, new.id, new.is_dummy, new.created_by, new.created_at
+  );
   return new;
 end; $$;
 create trigger credit_perkedel_material after insert on stock_movements
@@ -87,7 +110,7 @@ end; $$;
 create function fn_inventory_perkedel_production(p_actor uuid,p_items jsonb,p_note text,p_client_ref uuid,p_used_cut integer,p_used_left integer)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  previous inventory_enhancement_refs; payload jsonb; result jsonb; material perkedel_material_balance; item jsonb; pid uuid; output_qty integer;
+  previous inventory_enhancement_refs; payload jsonb; result jsonb; material perkedel_material_balance; movement stock_movements; item jsonb; pid uuid; output_qty integer;
 begin
   perform fn_assert_active(p_actor);
   if not exists(select 1 from profiles where id=p_actor and role in ('owner','staf_dapur')) then
@@ -95,7 +118,7 @@ begin
   end if;
   perform pg_advisory_xact_lock(71007,1);
   if p_client_ref is null or p_used_cut is null or p_used_left is null or p_used_cut<0 or p_used_left<0
-    or p_used_cut::bigint+p_used_left=0 or jsonb_typeof(p_items) is distinct from 'array' or length(coalesce(p_note,''))>500 then
+    or (p_used_cut::bigint+p_used_left) not between 1 and 999 or jsonb_typeof(p_items) is distinct from 'array' or length(coalesce(p_note,''))>500 then
     raise exception 'VALIDATION_ERROR: bahan produksi tidak valid' using errcode='P0001';
   end if;
   if jsonb_array_length(p_items)<>1 then raise exception 'VALIDATION_ERROR: satu produk perkedel per produksi' using errcode='P0001'; end if;
@@ -107,7 +130,7 @@ begin
     end if;
     return previous.result || jsonb_build_object('deduplicated',true);
   end if;
-  select * into material from perkedel_material_balance where singleton for update;
+  select * into material from perkedel_material_balance where singleton;
   if not found or material.alokasi_perkedel<p_used_cut or material.sisa_ke_perkedel<p_used_left then
     raise exception 'STOCK_INSUFFICIENT: saldo bahan perkedel tidak cukup' using errcode='P0001';
   end if;
@@ -115,8 +138,12 @@ begin
   if output_qty is null or output_qty not between 1 and 999 or not exists(select 1 from products where id=pid and kategori='perkedel' and is_active and track_stock) then
     raise exception 'VALIDATION_ERROR: produk atau hasil produksi tidak valid' using errcode='P0001';
   end if;
-  perform fn_move_stock(p_product_id=>pid,p_type=>'produksi_perkedel',p_qty=>output_qty,p_actor=>p_actor,p_to=>'gudang',p_note=>p_note);
-  update perkedel_material_balance set alokasi_perkedel=alokasi_perkedel-p_used_cut,sisa_ke_perkedel=sisa_ke_perkedel-p_used_left where singleton;
+  select * into strict movement from fn_move_stock(p_product_id=>pid,p_type=>'produksi_perkedel',p_qty=>output_qty,p_actor=>p_actor,p_to=>'gudang',p_note=>p_note);
+  insert into perkedel_material_movements
+    (source, kind, qty, stock_movement_id, is_dummy, created_by)
+  select source, 'pakai', -used_qty, movement.id, movement.is_dummy, p_actor
+  from (values ('pemotongan', p_used_cut), ('sisa_goreng', p_used_left)) as used(source, used_qty)
+  where used_qty > 0;
   result := jsonb_build_object('diproduksi',1,'used_cut',p_used_cut,'used_left',p_used_left);
   insert into inventory_enhancement_refs(client_ref,actor,operation,payload,result) values(p_client_ref,p_actor,'production',payload,result);
   return result;
@@ -125,4 +152,46 @@ revoke all on function fn_inventory_correction_batch(uuid,jsonb,text,uuid), fn_i
 grant execute on function fn_inventory_correction_batch(uuid,jsonb,text,uuid), fn_inventory_perkedel_production(uuid,jsonb,text,uuid,integer,integer) to service_role;
 -- Old production RPC cannot bypass material accounting through backend.
 revoke execute on function fn_perkedel_production_batch(uuid,jsonb,text,uuid) from public, anon, authenticated, service_role;
+-- Owner records an opening balance or a signed adjustment after physical counting.
+create function fn_correct_perkedel_material(
+  p_actor uuid, p_source text, p_qty integer, p_reason text, p_client_ref uuid
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  previous inventory_enhancement_refs;
+  payload jsonb;
+  result jsonb;
+  balance_qty bigint;
+  entry_id bigint;
+begin
+  perform fn_assert_active(p_actor);
+  if not exists(select 1 from profiles where id = p_actor and role = 'owner') then
+    raise exception 'FORBIDDEN: hanya owner boleh koreksi bahan';
+  end if;
+  if p_client_ref is null or p_source is null or p_source not in ('pemotongan','sisa_goreng')
+    or p_qty is null or p_qty = 0 or p_reason is null or length(btrim(p_reason)) not between 5 and 500 then
+    raise exception 'VALIDATION_ERROR: sumber, jumlah koreksi, alasan, atau client_ref tidak valid';
+  end if;
+  perform pg_advisory_xact_lock(71007, 1);
+  payload := jsonb_build_object('source', p_source, 'qty', p_qty, 'reason', btrim(p_reason));
+  select * into previous from inventory_enhancement_refs where client_ref = p_client_ref;
+  if found then
+    if previous.actor <> p_actor or previous.operation <> 'material_correction' or previous.payload <> payload then
+      raise exception 'VALIDATION_ERROR: client_ref sudah digunakan untuk permintaan lain';
+    end if;
+    return previous.result || jsonb_build_object('deduplicated', true);
+  end if;
+  select case p_source when 'pemotongan' then alokasi_perkedel else sisa_ke_perkedel end
+    into balance_qty from perkedel_material_balance;
+  if balance_qty + p_qty < 0 then
+    raise exception 'STOCK_INSUFFICIENT: saldo bahan perkedel tidak cukup';
+  end if;
+  insert into perkedel_material_movements(source, kind, qty, reason, created_by)
+    values (p_source, 'koreksi', p_qty, btrim(p_reason), p_actor) returning id into entry_id;
+  result := jsonb_build_object('movement_id', entry_id, 'source', p_source, 'qty', p_qty);
+  insert into inventory_enhancement_refs(client_ref, actor, operation, payload, result)
+    values (p_client_ref, p_actor, 'material_correction', payload, result);
+  return result;
+end; $$;
+revoke all on function fn_correct_perkedel_material(uuid,text,integer,text,uuid) from public, anon, authenticated;
+grant execute on function fn_correct_perkedel_material(uuid,text,integer,text,uuid) to service_role;
 commit;
