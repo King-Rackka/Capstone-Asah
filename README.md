@@ -61,21 +61,23 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
 
+Status per 7 Des 2026:
+
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
-| Authentication berbasis role | Wajib | FS | Belum |
-| Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Belum |
-| POS kasir dengan pengurangan stok otomatis | Wajib | FS | Belum |
-| Stock opname terkunci | Wajib | FS | Belum |
-| Dashboard penjualan | Wajib | FS | Belum |
-| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Belum |
-| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Belum |
-| Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Belum |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Belum |
+| Authentication berbasis role | Wajib | FS | Selesai |
+| Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai; saldo bahan perkedel sedang direview |
+| POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
+| Stock opname terkunci | Wajib | FS | Selesai |
+| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai, halaman menyusul |
+| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Berjalan: setup AI service selesai, model intent sedang direview, endpoint belum |
+| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI belum |
+| Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Belum; ChromaDB sudah disiapkan |
 | Sentiment analysis ulasan | Tambahan | AI | Belum |
 | Dasbor analisis interaktif | Tambahan | DS | Belum |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Belum |
-| Peringatan stok menipis | Tambahan | FS | Belum |
+| Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Payment gateway (QR) | Tambahan | FS | Belum |
 
 **Alur utama:** input stok freezer → mutasi goreng ke etalase → transaksi kasir → stock opname terkunci → owner memantau lewat dashboard dan chatbot.
@@ -110,7 +112,7 @@ flowchart TD
 | Lapisan | Teknologi |
 | --- | --- |
 | Frontend | React 19.3.1, Vite 8.1.4, Tailwind 4.3.3, Axios 1.21.0 |
-| Backend | Express.js, Joi |
+| Backend | Express 5, TypeScript, Joi, Vitest |
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.10+, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
 | Data science | Python, [TODO] library, Streamlit |

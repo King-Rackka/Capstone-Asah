@@ -6,11 +6,13 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+- 2026-12-07 · [docs] Status fitur README diperbarui per 7 Des (auth, stok dua tahap, POS, stock opname, peringatan stok, data wrangling + EDA selesai; dashboard, AI service, model intent, failover berjalan); tech stack backend dilengkapi (Express 5, TypeScript, Vitest); entri DS-07 dipindah ke Minggu 3 sesuai tanggal merge · README, CHANGELOG
+
 - 2026-12-07 · [AI-03] Setup FastAPI, integrasi Gemini API (Gemini 3.5 Flash-Lite), eksplorasi Ollama Qwen3 4B Instruct, benchmark latency dan memori, setup ChromaDB dengan retrieval 3/3 skenario dummy, automated testing 6/6 passed, dan dokumentasi endpoint diagnostik · ai-service/README.md, docs/system-design.md
 
-## Minggu 2 · 27 Nov–3 Des 2026
-
 - 2026-12-07 · [DS-07] Generator & dataset dummy 1 bulan (1–30 Nov 2026: 20.130 baris transaksi dalam jam buka 08:00–20:00 WIB, 19.810 mutasi stok termasuk koreksi sisa perkedel harian, saldo non-negatif & rekonsiliasi 0, menggantikan seed 22 Nov untuk impor demo multi-hari) serta notebook EDA `DS-07_eda_operasional_madani.ipynb` (eksekusi lengkap + 4 visualisasi) menjawab Q1 (baseline jadwal 5 kloter goreng), Q2 (tren potongan; Paket Besar 49,7% dari 537 paket / ~2,9% total ayam terjual), dan Q3 (rasio sisa etalase 2,62% → perkedel) · README, data-science/README, data-dictionary, CHANGELOG
+
+## Minggu 2 · 27 Nov–3 Des 2026
 
 - 2026-12-04 · [FS-07] Dokumen: `database-schema.md` disinkronkan dengan migrasi 0013–0021 (tabel migrasi, `stock_batch_refs` §5.15, fungsi batch §7.7, guard `STORE_CLOSED` di §7.2.2, strict closing 0018 di §7.6) · docs/database-schema.md
 
