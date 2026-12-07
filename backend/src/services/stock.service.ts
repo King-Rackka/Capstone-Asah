@@ -50,12 +50,16 @@ export async function perkedelProduction(
   items: { product_id: string; qty: number }[],
   note: string | null,
   clientRef: string,
+  usedCut: number,
+  usedLeft: number,
 ): Promise<{ diproduksi: number; deduplicated?: boolean }> {
-  const { data, error } = await supabaseAdmin().rpc('fn_perkedel_production_batch', {
+  const { data, error } = await supabaseAdmin().rpc('fn_inventory_perkedel_production', {
     p_actor: actorId,
     p_items: items,
     p_note: note,
     p_client_ref: clientRef,
+    p_used_cut: usedCut,
+    p_used_left: usedLeft,
   });
   if (error) throw error;
   return data as { diproduksi: number; deduplicated?: boolean };
@@ -202,4 +206,23 @@ export async function productionAllocations() {
     date,
     ...totals,
   };
+}
+
+export async function correctionBatch(actorId: string, body: {
+  client_ref: string;
+  reason: string;
+  items: { product_id: string; location: string; expected_qty: number; actual_qty: number }[];
+}) {
+  const { data, error } = await supabaseAdmin().rpc('fn_inventory_correction_batch', {
+    p_actor: actorId, p_items: body.items, p_reason: body.reason, p_client_ref: body.client_ref,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function productionBalance() {
+  const { data, error } = await supabaseAdmin().from('perkedel_material_balance')
+    .select('alokasi_perkedel, sisa_ke_perkedel, since').eq('singleton', true).single();
+  if (error) throw error;
+  return data;
 }
