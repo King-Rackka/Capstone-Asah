@@ -75,8 +75,8 @@ Status per 7 Des 2026:
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Belum; ChromaDB sudah disiapkan |
 | Sentiment analysis ulasan | Tambahan | AI | Belum |
-| Dasbor analisis interaktif | Tambahan | DS | Belum |
-| Prediksi kebutuhan stok harian | Tambahan | DS | Belum |
+| Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
+| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; integrasi web menyusul) |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Payment gateway (QR) | Tambahan | FS | Belum |
 
@@ -148,7 +148,7 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 | Backend | `cd backend && npm install && npm run dev` | 3000 |
 | Frontend | `cd frontend && npm install && npm run dev` | 5173 |
 | AI service | `cd ai-service && pip install -r requirements.txt && uvicorn app.main:app --reload` | [TODO saat FS-10/AI track] |
-| Dasbor | `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` | [TODO saat DS-09] |
+| Dasbor | `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` | 8501 |
 
 **Seed data dummy:** katalog master (44 produk + resep paket) dan data operasional demo sudah dimuat di project Supabase demo; skrip akun demo tersedia di `backend/supabase/seed/seed_users.mjs` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD` lewat environment). Impor seed historis DS-03 dari `data-science/datasets/` menyusul importer-nya (keputusan Q2).
 
