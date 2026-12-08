@@ -1,10 +1,12 @@
 # Changelog
 
-Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Project Plan.
+Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Project Plan. **Hanya ketua yang mengubah file ini**, setelah merge, dengan menyalin bagian "Baris CHANGELOG" dari deskripsi PR (aturan lengkap di `docs/git-workflow.md`). PR anggota tidak menyentuh file ini supaya tidak konflik.
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
+
+- 2026-12-08 · [docs] CHANGELOG ditulis ketua setelah merge dari bagian "Baris CHANGELOG" di deskripsi PR; PR anggota tidak lagi mengubah `docs/CHANGELOG.md`. Status migrasi di rancangan database tidak lagi menyebut nomor terakhir · git-workflow, PRD, template PR, AGENTS, copilot-instructions, open-questions, database-schema, CHANGELOG
 
 - 2026-12-08 · [AI-03] Perbaikan default .env.example dan penanganan konfigurasi timeout serta CHROMA_PATH kosong berdasarkan audit PR #27; penambahan 6 regression test konfigurasi dengan hasil keseluruhan 12 test lulus · ai-service/README.md
 

@@ -14,7 +14,7 @@ Kalau user belum menyebut kode tugas PRD (mis. `FS-07`, `AI-04`, `DS-03`), tanya
 ## Aturan
 
 - **Ikuti kontrak dan skema yang ada.** Jangan mengubah endpoint, format request/response, tabel/kolom database, atau format dataset tanpa memberi tahu user bahwa perubahan itu butuh persetujuan path lain dan pembaruan dokumen.
-- **Dokumentasi wajib.** Setiap perubahan perilaku harus disertai pembaruan dokumen sesuai tabel di PRD bagian "Perubahan dan fitur baru", plus satu baris di `docs/CHANGELOG.md`. Ingatkan user dan bantu menuliskannya di perubahan yang sama.
+- **Dokumentasi wajib.** Setiap perubahan perilaku harus disertai pembaruan dokumen sesuai tabel di PRD bagian "Perubahan dan fitur baru", plus satu baris CHANGELOG di bagian "Baris CHANGELOG" deskripsi PR. Jangan mengubah `docs/CHANGELOG.md` di PR anggota; ketua menulisnya setelah merge. Ingatkan user dan bantu menuliskannya.
 - **Fitur di luar PRD:** sarankan user membuat GitHub Issue usulan (`type:feature`) dan menunggu persetujuan ketua sebelum mengerjakan.
 - **Tetap di folder path user.** Jangan mengubah folder path lain kecuali user memintanya secara eksplisit dan menyadari butuh review pemilik folder itu.
 - **Batas arsitektur:** frontend hanya memanggil backend (`/api/v1`); backend satu-satunya yang memegang kunci database dan memanggil AI service; AI service mengambil data stok/omzet lewat endpoint internal backend, bukan akses database langsung.

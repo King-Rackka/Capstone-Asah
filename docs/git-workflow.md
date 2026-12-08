@@ -205,7 +205,13 @@ Reviewer adalah rekan satu path untuk perubahan di dalam path, dan perwakilan pa
 
 **Judul PR:** `[KODE] ringkasan`, mis. `[FS-07] POS kasir memotong stok etalase`. Hanya ketua yang menekan merge (aturan 6): PR anggota setelah approval yang dibutuhkan lengkap, PR ketua setelah selesai direview ketua sendiri.
 
-**Dokumentasi wajib ikut di PR yang sama** (tabel lengkap di PRD bagian "Perubahan dan fitur baru"), plus satu baris di `docs/CHANGELOG.md`. Reviewer menolak PR yang mengubah perilaku tanpa memperbarui dokumennya.
+**Dokumentasi wajib ikut di PR yang sama** (tabel lengkap di PRD bagian "Perubahan dan fitur baru"). Reviewer menolak PR yang mengubah perilaku tanpa memperbarui dokumennya.
+
+**CHANGELOG ditulis ketua setelah merge, bukan di PR.** PR yang terbuka bersamaan selalu konflik kalau semuanya menambah baris di posisi yang sama, jadi:
+
+- PR **tidak mengubah** `docs/CHANGELOG.md`. Penulis PR menulis usulan barisnya di bagian **Baris CHANGELOG** pada deskripsi PR (tanpa tanggal).
+- Setelah squash merge, ketua menyalin baris itu ke `docs/CHANGELOG.md` dengan tanggal merge, lewat PR ketua `[docs] CHANGELOG ...`. Satu PR boleh memuat beberapa baris sekaligus, paling lambat di akhir hari merge.
+- PR ketua lain boleh langsung menulis barisnya sendiri di `docs/CHANGELOG.md`, asalkan di-merge sebelum PR anggota berikutnya.
 
 | Yang diubah | Reviewer wajib |
 | --- | --- |
@@ -237,11 +243,15 @@ Issue usulan (khusus fitur di luar PRD): #
 ## Checklist
 - [ ] Memenuhi kolom "Selesai jika" di PRD
 - [ ] Dokumentasi diperbarui sesuai tabel "Perubahan dan fitur baru" di PRD
-- [ ] Satu baris ditambahkan di docs/CHANGELOG.md
+- [ ] Baris CHANGELOG ditulis di bagian "Baris CHANGELOG" di bawah (jangan ubah `docs/CHANGELOG.md`)
 - [ ] Fitur di luar PRD sudah disetujui ketua lewat issue usulan
 - [ ] Tidak ada .env, key, token, atau data mentah yang ikut ter-commit
 - [ ] Jika kontrak API / skema DB / dataset berubah, reviewer path terkait sudah diminta
 - [ ] Untuk perubahan tampilan: screenshot dari layar HP dilampirkan
+
+## Baris CHANGELOG
+<!-- Satu baris, tanpa tanggal; ketua menyalinnya ke docs/CHANGELOG.md setelah merge -->
+- [KODE] ringkasan · dokumen yang diperbarui
 
 ## Membuka tugas berikutnya
 Tugas yang tidak lagi menunggu setelah PR ini di-merge: 

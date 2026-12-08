@@ -199,5 +199,5 @@ Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kont
 ## 6. Catatan
 
 - Penomoran `M*`, `T*`, `H*` hanya untuk pelacakan di dokumen ini; tidak perlu dicantumkan di Notion.
-- Setelah dijawab, asumsi yang **dikoreksi** harus dipindahkan ke `docs/database-schema.md` dan `docs/system-design.md` di PR yang sama, plus satu baris `docs/CHANGELOG.md` sesuai aturan PRD bagian "Perubahan dan fitur baru".
+- Setelah dijawab, asumsi yang **dikoreksi** harus dipindahkan ke `docs/database-schema.md` dan `docs/system-design.md` di PR yang sama, plus satu baris CHANGELOG di deskripsi PR sesuai aturan PRD bagian "Perubahan dan fitur baru".
 - Pertanyaan yang menyangkut kontrak API atau skema DB memerlukan review 1 FS + 1 DS sebelum merge.

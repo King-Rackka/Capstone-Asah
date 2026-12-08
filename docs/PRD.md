@@ -269,9 +269,9 @@ Setiap perubahan atau fitur di luar tabel tugas PRD harus diusulkan, disetujui k
 | Fitur yang terlihat pengguna | README bagian Solusi dan fitur + panduan pengguna (`docs/user-guide.md`) |
 | Model AI atau DS | README bagian model: metrik, perbandingan, keterbatasan |
 | Aturan bisnis atau keputusan arsitektur (D1–D8) | PRD atau system design, reviewer ketua |
-| Semua perubahan | Satu baris di `docs/CHANGELOG.md` |
+| Semua perubahan | Satu baris di `docs/CHANGELOG.md`, ditulis ketua setelah merge dari bagian "Baris CHANGELOG" di deskripsi PR (`docs/git-workflow.md`) |
 
-Perbaikan bug yang tidak mengubah perilaku yang disepakati tidak perlu usulan, cukup satu baris di `docs/CHANGELOG.md`.
+Perbaikan bug yang tidak mengubah perilaku yang disepakati tidak perlu usulan, cukup satu baris CHANGELOG di deskripsi PR.
 
 ## Pertanyaan terbuka dan keputusan yang belum diambil
 

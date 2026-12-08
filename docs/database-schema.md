@@ -2,7 +2,7 @@
 
 19 Nov 2026 · Draf H-02 · pemilik: FS (Fawwaz, Raditya) · pemeriksa: DS (Abdur, Anggun)
 
-Status: **tersepakati dan menjadi migrasi** (`backend/supabase/migrations/0001–0023`, sumber kebenaran database — lihat tabel di §6). Draft ini memperinci bagian "Skema database" di `docs/system-design.md` menjadi bentuk SQL; persetujuan FS + DS terjadi lewat review migrasi 0001–0012 (rilis v0.1.0, 26 Nov). Setiap perubahan skema selanjutnya wajib file migrasi baru — file yang sudah ter-merge immutable.
+Status: **tersepakati dan menjadi migrasi** (`backend/supabase/migrations/`, sumber kebenaran database — daftar file dan isinya di tabel §6). Draft ini memperinci bagian "Skema database" di `docs/system-design.md` menjadi bentuk SQL; persetujuan FS + DS terjadi lewat review migrasi 0001–0012 (rilis v0.1.0, 26 Nov). Setiap perubahan skema selanjutnya wajib file migrasi baru — file yang sudah ter-merge immutable.
 
 Database: **Supabase (PostgreSQL 15)**, satu schema `public`, semua waktu `timestamptz` dan ditampilkan dalam WIB (`Asia/Jakarta`).
 
