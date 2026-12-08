@@ -73,7 +73,7 @@ def load_and_validate_transactions(source: str | IO[bytes]) -> pd.DataFrame:
         )
 
     df = df.copy()
-    if df[['transaction_kode', 'waktu', 'product_kode', 'qty', 'subtotal']].isna().any().any():
+    if df[['transaction_kode', 'waktu', 'product_kode', 'qty', 'harga_satuan', 'subtotal']].isna().any().any():
         raise DataValidationError("File transaksi mengandung nilai kosong (missing value) pada kolom wajib.")
 
     df['waktu_dt'] = pd.to_datetime(df['waktu'], errors='coerce')
@@ -81,13 +81,22 @@ def load_and_validate_transactions(source: str | IO[bytes]) -> pd.DataFrame:
         raise DataValidationError("Kolom 'waktu' pada file transaksi mengandung format tanggal yang tidak valid.")
 
     df['qty'] = pd.to_numeric(df['qty'], errors='coerce')
+    df['harga_satuan'] = pd.to_numeric(df['harga_satuan'], errors='coerce')
     df['subtotal'] = pd.to_numeric(df['subtotal'], errors='coerce')
-    if df['qty'].isna().any() or df['subtotal'].isna().any():
-        raise DataValidationError("Kolom 'qty' atau 'subtotal' pada file transaksi harus berupa angka.")
+    if df[['qty', 'harga_satuan', 'subtotal']].isna().any().any():
+        raise DataValidationError("Kolom 'qty', 'harga_satuan', atau 'subtotal' pada file transaksi harus berupa angka.")
     if (df['qty'] <= 0).any():
         raise DataValidationError("Kolom 'qty' pada file transaksi tidak boleh <= 0.")
-    if (df['subtotal'] < 0).any():
-        raise DataValidationError("Kolom 'subtotal' pada file transaksi tidak boleh negatif.")
+    if (df['harga_satuan'] < 0).any() or (df['subtotal'] < 0).any():
+        raise DataValidationError("Kolom 'harga_satuan' dan 'subtotal' pada file transaksi tidak boleh negatif.")
+    # Omzet dihitung dari subtotal, jadi subtotal wajib = qty x harga_satuan (anak paket: harga 0, subtotal 0).
+    salah_hitung = (df['qty'] * df['harga_satuan'] - df['subtotal']).abs() > 0.5
+    if salah_hitung.any():
+        contoh = df.loc[salah_hitung, 'item_kode'].astype(str).head(3).tolist()
+        raise DataValidationError(
+            f"Kolom 'subtotal' tidak sama dengan qty x harga_satuan pada {int(salah_hitung.sum())} baris "
+            f"(contoh item: {', '.join(contoh)})."
+        )
 
     if 'is_dummy' not in df.columns:
         df['is_dummy'] = False

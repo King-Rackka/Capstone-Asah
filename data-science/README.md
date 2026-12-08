@@ -132,3 +132,20 @@ Dataset sentimen ulasan disusun untuk melatih dan mengevaluasi model analisis se
 - **Variasi bahasa:** Mencakup ulasan formal, informal/singkatan, serta variasi bahasa Sunda dan Jawa Serang terkait kualitas makanan, paket, pelayanan kasir/ojol, dan kebersihan toko.
 - **Kalimat ambigu yang dibuang:** Sebanyak **12 kalimat** ulasan ambigu/campuran/netral (`AMBIGUOUS_EXCLUDED` di script) disisihkan dan tidak dimasukkan ke dataset karena enum database saat ini hanya mendukung `positif` dan `negatif`.
 - **Keterbatasan:** Disusun secara kurasi manual & semi-sintetis berbasis operasional toko karena belum ada data ulasan pelanggan produksi.
+
+---
+
+## Pengujian Pipeline Data (DS-12)
+
+Suite pengujian terpadu tersedia di `tests/test_ds12_pipeline_validation.py` untuk memverifikasi keandalan seluruh pipeline Data Science terhadap **sampel normal** dan **data bermasalah**:
+
+- **Perintah uji:** `python -m unittest discover -s data-science/tests -v` (**10/10 lolos**).
+- **Cara membandingkan:** hitungan manual memakai modul `csv` dan aritmetika biasa (tanpa pandas dan tanpa fungsi pipeline), lalu dibandingkan dengan output `load_and_validate_*` + `filter_transactions`/`filter_movements` (`dashboard/data_loader.py`) yang diagregasi sama seperti KPI di `dashboard/app.py`.
+- **Sampel normal:**
+  - Seed 22 Nov (`DS-03`) dan data 1 bulan (`DS-07`): omzet, jumlah transaksi, potongan terjual per potongan, jam sibuk goreng dan jual per jam, serta sisa stok per potongan per lokasi sama 100% dengan hitungan manual. Etalase akhir = 0, freezer tidak pernah negatif, anak paket bernilai 0.
+  - Angka acuan: 22 Nov 796 potong ayam; 1 bulan omzet Rp206.933.250, 10.541 transaksi, 18.416 potong; kloter goreng terbesar 10:xx dan puncak jual 11:xx WIB; tidak ada penjualan di luar 08.00–20.00.
+  - Filter dasbor: kanal `ojol` (Rp52.263.000, 2.700 transaksi) dan filter satu tanggal sama dengan hitungan manual; dummy dimatikan menghasilkan data kosong.
+  - Anti-leakage `DS-08`: `max(train) < min(test)`, dan seluruh `lag_1`/`rolling_mean_3` hanya memakai hari sebelumnya.
+  - Anti-leakage `group_id`, deduplikasi teks, dan 100% data uji `manual` pada `DS-05` & `DS-06`.
+- **Sampel bermasalah (wajib ditolak):**
+  - Transaksi & mutasi dengan `qty <= 0`, harga atau `subtotal` negatif, `subtotal` yang tidak sama dengan `qty × harga_satuan`, nilai `null`/kosong, kolom hilang, file kosong, prediksi negatif/tanggal tidak valid, serta deteksi saldo etalase negatif saat penjualan mendahului penggorengan.

@@ -330,8 +330,8 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 | Login per role | Hanya halaman sesuai hak akses | [TODO] |
 | Transaksi kasir | Stok berkurang sesuai jumlah, tidak negatif | [TODO] |
 | Dashboard penjualan | Grafik sama dengan transaksi tersimpan | [TODO] |
-| Validasi pipeline data | Omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | [TODO] |
-| Dasbor & model prediksi | Filter akurat, file salah ditolak, metrik sesuai target | [TODO] |
+| Validasi pipeline data | Omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | Lulus (10/10 uji `DS-12` lolos: stok negatif/null dan subtotal salah ditolak, 0 leakage, output loader + filter dasbor untuk omzet, sisa stok per potongan, dan jam sibuk 100% sama dengan hitungan manual) |
+| Dasbor & model prediksi | Filter akurat, file salah ditolak, metrik sesuai target | Lulus (6/6 uji dasbor & `AppTest` lolos: filter akurat, file kosong/kolom salah ditolak; Ridge MAE 3,26 / MAPE 2,97%) |
 
 Log pengujian lengkap: [TODO tautan].
 

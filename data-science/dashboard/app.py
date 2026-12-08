@@ -301,7 +301,7 @@ with tab5:
     st.subheader("Status Validasi Kualitas Data")
     st.success(
         f"Lolos validasi skema: {len(tx_f):,} baris item transaksi & {len(mov_f):,} baris mutasi stok "
-        f"(0 missing value pada kolom wajib, seluruh qty > 0, subtotal >= 0)."
+        f"(0 missing value pada kolom wajib, seluruh qty > 0, subtotal = qty × harga_satuan)."
     )
     st.markdown("**Pratinjau 20 Baris Transaksi Teratas:**")
     st.dataframe(tx_f.head(20), use_container_width=True)
