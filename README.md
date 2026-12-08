@@ -134,7 +134,7 @@ flowchart TD
 
 <!-- Diisi: FS (frontend, backend), AI (ai-service), DS (data-science) · Checklist Gen AI PP-B "cara menjalankan model" -->
 
-**Prasyarat:** Node.js ≥ 20, Python 3.11 (AI service memakai `asyncio.timeout`), akun Supabase, API key Gemini, Ollama (opsional, cadangan chatbot RAG).
+**Prasyarat:** Node.js 22 (minimal 22.13; vitest di backend tidak mendukung Node 20, dan CI juga memakai Node 22), Python 3.11 (AI service memakai `asyncio.timeout`), akun Supabase, API key Gemini, Ollama (opsional, cadangan chatbot RAG).
 
 ```bash
 git clone https://github.com/rachmankirin/Capstone-Asah.git
@@ -332,6 +332,8 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 | Dashboard penjualan | Grafik sama dengan transaksi tersimpan | [TODO] |
 | Validasi pipeline data | Omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | Lulus (10/10 uji `DS-12` lolos: stok negatif/null dan subtotal salah ditolak, 0 leakage, output loader + filter dasbor untuk omzet, sisa stok per potongan, dan jam sibuk 100% sama dengan hitungan manual) |
 | Dasbor & model prediksi | Filter akurat, file salah ditolak, metrik sesuai target | Lulus (6/6 uji dasbor & `AppTest` lolos: filter akurat, file kosong/kolom salah ditolak; Ridge MAE 3,26 / MAPE 2,97%) |
+
+**Pengujian otomatis (CI):** setiap PR ke `main` dan push ke `main` menjalankan GitHub Actions di `.github/workflows/ci.yml`, yaitu typecheck + vitest backend, `tsc -b` + ESLint + build frontend, pytest ai-service, dan pytest data-science (uji `DS-12` + dasbor). Job hanya jalan untuk folder yang berubah, tanpa secret (Supabase, Gemini, dan Ollama di-mock); rinciannya di [git-workflow.md](docs/git-workflow.md) bagian "CI (GitHub Actions)".
 
 Log pengujian lengkap: [TODO tautan].
 

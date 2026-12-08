@@ -14,7 +14,7 @@ Repo tim (**upstream**) di akun GitHub ketua hanya menerima perubahan ke `main` 
 6. **PR wajib direview sebelum merge, dan hanya ketua yang melakukan merge.**
    - **PR anggota:** ketua mereview dan menekan **Approve** di GitHub sebelum merge, supaya jejak review tercatat di PR. Perubahan kontrak API wajib disetujui FS dan AI, dan perubahan skema database wajib disetujui FS dan DS: ketua menunggu approval pemilik path itu sebelum merge.
    - **PR ketua:** boleh di-merge ketua tanpa approval anggota lain, termasuk bila menyentuh kontrak API, skema database, atau PRD. Sebagai gantinya, setelah merge ketua mengumumkan PR itu di grup tim beserta ringkasan perubahannya. Anggota yang path-nya terdampak wajib sync fork, membaca perubahannya, lalu membalas di grup atau di PR bahwa sudah membaca. Keberatan disampaikan lewat komentar di PR atau PR koreksi.
-   - Begitu CI dipasang, semua PR juga wajib lulus pengecekan otomatis.
+   - Semua PR juga wajib lulus CI otomatis: check **CI lulus** harus hijau (bagian "CI (GitHub Actions)"). Karena `main` tidak diproteksi, aturan ini dijaga ketua dengan tidak menekan merge selama check itu merah atau belum selesai.
 7. **Merge memakai squash merge**, lalu branch tugas dihapus (di fork untuk anggota, di upstream untuk ketua).
 8. **Rahasia dan data mentah tidak pernah di-commit:** file `.env`, key Supabase, token service, dan data asli dari Mas Fawad.
 9. **Setiap PR menyebut kode tugasnya** di judul, supaya progres di PRD dan Notion bisa dilacak dari GitHub.
@@ -273,6 +273,25 @@ Tugas yang tidak lagi menunggu setelah PR ini di-merge:
 
 Setiap folder punya minimal dua pemilik karena GitHub tidak mengizinkan penulis PR menyetujui PR-nya sendiri, sehingga PR anggota selalu bisa disetujui pemilik lain. PR ketua tidak butuh approval (aturan 6); permintaan review otomatis dari CODEOWNERS pada PR ketua berfungsi sebagai pemberitahuan ke pemilik folder.
 
+## CI (GitHub Actions)
+
+Setiap PR ke `main` dan setiap push ke `main` menjalankan `.github/workflows/ci.yml` (dipasang ketua, 8 Des); job per folder hanya jalan kalau folder itu berubah, dan check **CI lulus** merangkum hasil semuanya.
+
+| Job | Jalan kalau berubah | Perintah (dijalankan dari dalam folder) |
+| --- | --- | --- |
+| backend | `backend/` | Node 22: `npm ci`, `npm run typecheck`, `npm test` |
+| frontend | `frontend/` | Node 22: `npm ci`, `npx tsc -b`, `npx eslint src`, `npx vite build` |
+| ai-service | `ai-service/` | Python 3.11: `pip install -r requirements.txt`, `python -m pytest tests -v` |
+| data-science | `data-science/` | Python 3.11: `pip install -r requirements.txt -r dashboard/requirements.txt pytest==9.2.0`, `python -m pytest tests dashboard/tests -v` |
+| CI lulus | selalu | Merah kalau ada job di atas yang gagal; job yang dilewati karena foldernya tidak berubah dihitung lulus |
+
+Mengubah `.github/workflows/ci.yml` menjalankan keempat job sekaligus.
+
+- **Sebelum push**, jalankan perintah job foldermu di laptop supaya CI tidak merah karena hal yang bisa dicek sendiri.
+- **CI tidak memakai secret.** PR dari fork memang tidak menerima secret repo, jadi tes wajib memakai mock atau nilai dummy (backend: `tests/setup.ts`). Pengecekan yang butuh Gemini, Ollama, Supabase asli, atau unduhan model tetap jadi script manual di luar pola `test_*.py`, seperti `ai-service/tests/check_chroma.py`.
+- **Kalau CI merah**, buka tab Checks di PR, klik job yang merah, perbaiki di branch yang sama, lalu push lagi.
+- **Kalau `npm ci` gagal** karena `package-lock.json` tidak sinkron dengan `package.json`, jalankan `npm install` di laptop lalu commit kedua file itu bersama.
+
 ## Yang tidak boleh masuk repo
 
 Rahasia, data mentah, folder hasil build, dan model berukuran besar tidak pernah di-commit; `.gitignore` di root di bawah ini menjaganya sejak commit pertama.
@@ -347,9 +366,10 @@ Selesaikan sebelum 19 Nov supaya semua anggota sudah memakai alur ini sejak hari
 - [x] Buat repo upstream di akun GitHub ketua: `rachmankirin/Capstone-Asah` (private).
 - [x] Undang 5 anggota sebagai collaborator dengan akses **Write**. Akses ini dibutuhkan agar approval mereka dihitung dan CODEOWNERS berlaku; aturan tim melarang push langsung ke `main` dan melarang anggota push branch ke upstream.
 - [ ] Commit awal langsung di `main` upstream (satu-satunya pengecualian): struktur folder, `.gitignore`, kerangka `README.md`, `.env.example` tiap service, `.github/pull_request_template.md`, `.github/CODEOWNERS` dengan username asli.
-- [x] Proteksi `main`: **tidak dipasang di Settings** (keputusan ketua, 25 Nov). Merge dijaga ketua sesuai aturan 6. Kalau nanti dipasang: Settings → Rules/Branches → wajib PR sebelum merge, minimal 1 approval, wajib review Code Owners, larang force push dan penghapusan branch, dan pemilik repo tidak boleh ada di daftar bypass.
+- [x] Proteksi `main`: **tidak dipasang di Settings** (keputusan ketua, 25 Nov). Merge dijaga ketua sesuai aturan 6. Kalau nanti dipasang: Settings → Rules/Branches → wajib PR sebelum merge, minimal 1 approval, wajib review Code Owners, wajib lulus status check **CI lulus**, larang force push dan penghapusan branch, dan pemilik repo tidak boleh ada di daftar bypass.
 - [ ] Settings → General → Pull Requests: izinkan squash merge saja, aktifkan hapus branch otomatis setelah merge.
 - [ ] Buat label sesuai tabel di atas.
 - [ ] FS menghubungkan `frontend/` upstream ke Vercel. Preview untuk PR dari fork bisa tertahan sampai diotorisasi anggota tim di Vercel; cek setelan proteksi fork di proyek Vercel.
-- [ ] CI GitHub Actions minimal (build frontend, test backend, test ai-service) ditambahkan FS dan AI begitu folder siap, lalu dijadikan wajib lulus. Workflow dari PR fork tidak menerima secrets repo, jadi test tidak boleh bergantung pada key Supabase asli; kalau workflow tertahan "awaiting approval", setujui di tab Actions.
+- [x] CI GitHub Actions dipasang ketua (8 Des) di `.github/workflows/ci.yml` untuk backend, frontend, ai-service, dan data-science; detail di bagian "CI (GitHub Actions)". Workflow dari PR fork tidak menerima secrets repo, jadi test tidak boleh bergantung pada key Supabase asli; kalau workflow tertahan "awaiting approval", setujui di tab Actions.
+- [ ] Izinkan CI jalan di PR dari fork (repo private, default mati): Settings → Actions → General → *Fork pull request workflows in private repositories* → centang **Run workflows from fork pull requests**, tanpa mencentang *Send write tokens* dan *Send secrets*. Tanpa ini CI hanya jalan di PR ketua dan push ke `main`.
 - [ ] Kirim link repo dan dokumen ini ke grup tim. Tiap anggota menjalankan setup di bagian "Fork dan upstream" lalu membuat satu PR latihan dari fork-nya (mis. menambah nama dan perannya di README); ketua membuat PR latihan dari branch. Target sebelum 20 Nov.
