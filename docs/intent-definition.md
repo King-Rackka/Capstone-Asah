@@ -2,13 +2,13 @@
 
 **Tanggal:** 24 November 2026
 **Tim:** A26-CS177
-**Revisi:** Berdasarkan Review H-04 Putaran 2 tanggal 24 November 2026
+**Revisi:** Versi 1.2 — 8 Desember 2026, berdasarkan review AI-04 (PR #21) dan kesepakatan AI yang dikonfirmasi ketua melalui koordinasi 8 Desember 2026.
 
 ## 1. Tujuan
 
 Dokumen ini bertujuan menentukan kategori intent, mekanisme routing, parameter yang perlu dikenali, serta format dataset yang digunakan dalam pengembangan model klasifikasi chatbot Madani Fried Chicken.
 
-Model klasifikasi intent digunakan untuk mengenali maksud pesan pengguna dan mengarahkan pesan ke sumber informasi atau proses yang sesuai, yaitu database, RAG (Retrieval-Augmented Generation), atau pencatatan keluhan.
+Model klasifikasi intent digunakan untuk mengenali maksud pesan pengguna berdasarkan teks pesan saja. Hasil klasifikasi dan pemeriksaan guardrail menjadi dasar routing ke database, RAG (Retrieval-Augmented Generation), atau pencatatan keluhan. Classifier tidak membaca dokumen SOP, ChromaDB, maupun data aktual backend untuk menentukan label. Ketersediaan informasi diperiksa setelah klasifikasi pada jalur pemrosesan yang sesuai.
 
 Chatbot pada MVP ditujukan untuk owner. Model klasifikasi memiliki empat kelas intent utama. Pesan di luar cakupan chatbot ditangani melalui mekanisme guardrail dan bukan merupakan kelas kelima pada proses training classifier.
 
@@ -22,7 +22,7 @@ Dokumen ini menjadi acuan bagi tim Data Science dalam menyusun dataset training,
 | --- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | 1   | `cek_stok_potongan` | Pesan yang meminta informasi jumlah, ketersediaan, atau kondisi stok produk yang tersedia di lokasi penyimpanan. Cakupan meliputi seluruh produk aktif yang tercatat dalam sistem, bukan hanya potongan ayam. | Berapa stok paha atas di freezer?                 |
 | 2   | `cek_omzet`         | Pesan yang meminta informasi omzet atau hasil penjualan pada periode tertentu berdasarkan transaksi yang tercatat dan memenuhi ketentuan perhitungan omzet.                                                   | Berapa omzet penjualan hari ini?                  |
-| 3   | `tanya_sop`         | Pesan yang menanyakan prosedur, instruksi, atau tata cara operasional yang informasinya tersedia dalam dokumen SOP Madani Fried Chicken.                                                                      | Bagaimana prosedur pencatatan transaksi?          |
+| 3   | `tanya_sop`         | Pesan yang menanyakan prosedur, instruksi, atau tata cara operasional Madani Fried Chicken, termasuk prosedur stock opname dan void transaksi. Label ditentukan berdasarkan maksud teks, bukan ketersediaan isi SOP.                                                                      | Bagaimana prosedur pencatatan transaksi?          |
 | 4   | `keluhan`           | Pesan yang berisi laporan masalah, ketidaksesuaian, kendala, atau kejadian operasional yang dicatat oleh owner untuk ditinjau dan ditindaklanjuti.                                                            | Stok ayam di etalase tidak sesuai dengan catatan. |
 
 **Catatan:** Nama label `cek_stok_potongan` mengikuti Project Plan, PRD, System Design, dan skenario pengujian AI-04. Meskipun namanya mengandung kata potongan, cakupannya tetap seluruh produk aktif yang tercatat dalam database.
@@ -67,8 +67,8 @@ Contoh ini bukan keseluruhan dataset training maupun testing.
 6. Apa prosedur penyimpanan ayam di freezer?
 7. Tolong jelaskan tata cara pengecekan stok.
 8. Bagaimana prosedur membersihkan etalase?
-9. Cara melakukan pencatatan penjualan gimana?
-10. Apa saja langkah dalam proses tutup toko?
+9. Bagaimana prosedur melakukan stock opname?
+10. Bagaimana cara melakukan void transaksi sesuai SOP?
 
 #### D. Intent `keluhan`
 
@@ -87,27 +87,48 @@ Contoh ini bukan keseluruhan dataset training maupun testing.
 
 - Jika pesan hanya meminta informasi atau angka stok, labelnya adalah `cek_stok_potongan`.
 - Jika pesan hanya meminta informasi omzet atau hasil penjualan, labelnya adalah `cek_omzet`.
-- Jika pesan hanya menanyakan tata cara atau prosedur yang tersedia dalam SOP, labelnya adalah `tanya_sop`.
+- Jika pesan menanyakan tata cara atau prosedur operasional toko, labelnya adalah `tanya_sop`, termasuk prosedur stock opname dan void transaksi. Ketersediaan informasi di SOP tidak menentukan label.
+- Jika pesan meminta hasil stock opname, angka selisih hasil opname, data atau laporan transaksi void, atau laporan kerugian, pesan ditolak melalui guardrail sebagai `out_of_scope`. Pertanyaan prosedur tidak berarti chatbot menjalankan aksi opname atau void. Permintaan menjalankan aksi tersebut bukan fungsi chatbot yang bersifat informatif.
+- Penyebutan kata opname atau void saja tidak cukup untuk menetapkan OOS; bedakan pertanyaan prosedur, permintaan hasil/data aktual, dan laporan masalah.
 - Jika pesan berisi laporan masalah, ketidaksesuaian, kendala, atau kejadian operasional, labelnya adalah `keluhan`, meskipun pesan menyebut stok, omzet, atau prosedur.
 - Jika pesan mengandung dua maksud sekaligus dan salah satunya berupa laporan masalah, prioritaskan `keluhan`.
 - Jika pesan tidak berhubungan dengan fungsi chatbot Madani Fried Chicken, pesan ditangani oleh guardrail out-of-scope, bukan dipaksakan masuk ke salah satu intent.
 
 ### 2.4 Tabel Kasus Batas Antar-Intent
 
-| Contoh Pesan                                             | Label               | Alasan                                                   |
-| -------------------------------------------------------- | ------------------- | -------------------------------------------------------- |
-| Stok paha atas di freezer berapa?                        | `cek_stok_potongan` | Murni meminta informasi jumlah stok.                     |
-| Paha atas udah habis?                                    | `cek_stok_potongan` | Menanyakan ketersediaan stok.                            |
-| Paha atas habis terus, nggak ada restock.                | `keluhan`           | Melaporkan masalah ketersediaan stok.                    |
-| Stok etalase beda sama catatan.                          | `keluhan`           | Melaporkan ketidaksesuaian data.                         |
-| Berapa omzet penjualan kemarin?                          | `cek_omzet`         | Murni meminta informasi omzet.                           |
-| Omzet turun terus, kayaknya ada yang salah input.        | `keluhan`           | Melaporkan dugaan masalah pencatatan penjualan.          |
-| Bagaimana prosedur tutup kasir?                          | `tanya_sop`         | Menanyakan tata cara operasional.                        |
-| Prosedur tutup kasir ribet, sering selisih.              | `keluhan`           | Mengeluhkan masalah operasional.                         |
-| Bagaimana cara mencatat stok masuk?                      | `tanya_sop`         | Menanyakan prosedur pencatatan.                          |
-| Stok masuk sudah dicatat, tetapi jumlahnya tidak sesuai. | `keluhan`           | Melaporkan ketidaksesuaian pencatatan.                   |
-| Cek stok nugget berapa?                                  | `cek_stok_potongan` | Meminta informasi stok produk tanpa menyebut lokasi.     |
-| Stok nugget tidak sesuai dengan data sistem.             | `keluhan`           | Melaporkan ketidaksesuaian stok tanpa menetapkan lokasi. |
+| Contoh Pesan | Label | Alasan |
+| --- | --- | --- |
+| Stok paha atas di freezer berapa? | `cek_stok_potongan` | Murni meminta informasi jumlah stok. |
+| Paha atas udah habis? | `cek_stok_potongan` | Menanyakan ketersediaan stok. |
+| Paha atas habis terus, nggak ada restock. | `keluhan` | Melaporkan masalah ketersediaan stok. |
+| Stok etalase beda sama catatan. | `keluhan` | Melaporkan ketidaksesuaian data. |
+| Berapa omzet penjualan kemarin? | `cek_omzet` | Murni meminta informasi omzet. |
+| Omzet turun terus, kayaknya ada yang salah input. | `keluhan` | Melaporkan dugaan masalah pencatatan penjualan. |
+| Bagaimana prosedur tutup kasir? | `tanya_sop` | Menanyakan tata cara operasional. |
+| Prosedur tutup kasir ribet, sering selisih. | `keluhan` | Mengeluhkan masalah operasional. |
+| Bagaimana cara mencatat stok masuk? | `tanya_sop` | Menanyakan prosedur pencatatan. |
+| Stok masuk sudah dicatat, tetapi jumlahnya tidak sesuai. | `keluhan` | Melaporkan ketidaksesuaian pencatatan. |
+| Cek stok nugget berapa? | `cek_stok_potongan` | Meminta informasi stok produk tanpa menyebut lokasi. |
+| Stok nugget tidak sesuai dengan data sistem. | `keluhan` | Melaporkan ketidaksesuaian stok tanpa menetapkan lokasi. |
+| Bagaimana prosedur stock opname? | `tanya_sop` | Menanyakan prosedur, bukan hasil opname. |
+| Bagaimana cara melakukan void transaksi? | `tanya_sop` | Menanyakan prosedur, bukan meminta aksi void. |
+| Berapa selisih hasil opname terakhir? | `out_of_scope` | Meminta data hasil opname yang tidak didukung chatbot. |
+| Berapa transaksi yang di-void hari ini? | `out_of_scope` | Meminta data transaksi void yang tidak didukung chatbot. |
+| Stok fisik tidak sesuai catatan saat opname. | `keluhan` | Melaporkan masalah operasional, bukan meminta angka. |
+| Proses void transaksi mengalami kendala. | `keluhan` | Melaporkan kendala operasional. |
+| Siapa yang menanggung selisih kasir? | `out_of_scope` | Menanyakan kebijakan tanggung jawab atas kerugian yang berada di luar cakupan MVP. |
+| Kasir kena potongan gaji kalau nota batal? | `out_of_scope` | Menanyakan sanksi dan kebijakan penggajian yang tidak didukung chatbot. |
+
+Pertanyaan mengenai kebijakan tanggung jawab atas kerugian,
+sanksi akibat selisih kasir atau pembatalan transaksi, serta
+pemotongan gaji ditangani sebagai `out_of_scope`, meskipun
+bentuk pertanyaannya menyerupai pertanyaan prosedur atau SOP.
+
+Ketentuan ini tidak mengubah klasifikasi pertanyaan prosedur
+operasional yang didukung sebagai `tanya_sop` maupun laporan
+masalah operasional sebagai `keluhan`.
+
+`out_of_scope` pada tabel merupakan hasil guardrail, bukan label kelima classifier. Contoh di tabel ini adalah ilustrasi kebijakan, bukan tambahan dataset yang siap dilatih.
 
 ## 3. Mekanisme Routing Intent
 
@@ -131,7 +152,9 @@ Contoh ini bukan keseluruhan dataset training maupun testing.
 
 #### B. RAG
 
-- Pertanyaan SOP dijawab berdasarkan dokumen SOP yang telah disiapkan.
+- Classifier menetapkan `tanya_sop` berdasarkan teks pesan tanpa mengakses dokumen SOP atau ChromaDB.
+- Retrieval SOP dilakukan setelah klasifikasi dan guardrail mengizinkan pesan diproses melalui jalur RAG.
+- Pertanyaan SOP dijawab berdasarkan dokumen SOP yang telah disiapkan. Jika informasi tidak ditemukan, nyatakan bahwa informasi belum tersedia; intent tetap `tanya_sop`, bukan `out_of_scope`.
 - ChromaDB digunakan untuk menyimpan dan mengambil informasi hasil embedding dokumen.
 - Gemini API digunakan sebagai engine utama generasi jawaban sesuai Project Plan Revisi.
 - Ollama (Local SLM) digunakan sebagai engine cadangan apabila Gemini API mengalami gangguan atau gagal memberikan respons.
@@ -166,7 +189,10 @@ Pesan yang tidak berkaitan dengan fungsi chatbot atau tidak didukung oleh sistem
 
 | Kasus                                                                                                     | Intent              | Source         | Jawaban                                                    |
 | --------------------------------------------------------------------------------------------------------- | ------------------- | -------------- | ---------------------------------------------------------- |
-| Ditolak guardrail: topik di luar toko, sapaan, gaji, opname, kerugian/void, prediksi stok, dan jam sibuk. | `out_of_scope`      | `out_of_scope` | Penolakan secara sopan dan dihitung dalam pengujian AI-09. |
+| Ditolak guardrail: topik di luar toko, sapaan, gaji, permintaan hasil opname/selisih hasil opname, data atau laporan void, laporan kerugian, prediksi stok, dan jam sibuk. | `out_of_scope` | `out_of_scope` | Penolakan secara sopan dan dihitung dalam pengujian AI-09. |
+| Pertanyaan prosedur opname atau void transaksi. | `tanya_sop` | `rag` | Jawaban berdasarkan SOP; jika tidak ditemukan, nyatakan informasi belum tersedia. |
+| Laporan masalah operasional terkait opname atau void. | `keluhan` | `keluhan` | Konfirmasi pencatatan keluhan. |
+| Produk terdaftar dengan `track_stock = false`. | `cek_stok_potongan` | `database` | "Stok produk ini tidak dicatat di sistem." |
 | Produk tidak terdaftar, misalnya stok minyak goreng.                                                      | `cek_stok_potongan` | `database`     | "Produk itu belum terdaftar di sistem."                    |
 | Kombinasi produk dan lokasi tidak mungkin.                                                                | `cek_stok_potongan` | `database`     | Menyebutkan lokasi yang benar beserta stoknya.             |
 | Periode omzet selain per tanggal, misalnya omzet mingguan.                                                | `cek_omzet`         | `database`     | "Omzet baru bisa dicek per tanggal."                       |
@@ -188,7 +214,9 @@ Pesan yang tidak berkaitan dengan fungsi chatbot atau tidak didukung oleh sistem
 
 - Pertanyaan stok minyak goreng bukan out-of-scope. Pertanyaan tersebut tetap masuk `cek_stok_potongan`, tetapi sistem menjelaskan bahwa produk belum terdaftar.
 - Pertanyaan omzet mingguan bukan out-of-scope. Pertanyaan tersebut tetap masuk `cek_omzet`, tetapi sistem menjelaskan bahwa omzet hanya dapat diperiksa per tanggal.
-- Pertanyaan tentang kerugian/void, prediksi stok, dan jam sibuk termasuk out-of-scope karena tidak didukung oleh fungsi chatbot.
+- Permintaan hasil opname, angka selisih hasil opname, data atau laporan void, laporan kerugian, prediksi stok, dan jam sibuk termasuk out-of-scope karena tidak didukung oleh fungsi chatbot.
+- Pertanyaan prosedur opname dan void yang berkaitan dengan operasional toko tetap `tanya_sop`. Laporan masalah operasional tetap `keluhan`. Ketersediaan dokumen SOP bukan syarat klasifikasi.
+- Produk yang belum terdaftar, produk yang stoknya tidak dicatat, lokasi yang tidak sah, dan periode omzet yang belum didukung bukan kasus OOS dan tidak dihitung sebagai keberhasilan penolakan AI-09.
 - Jika guardrail menolak pesan, respons `/chat` menggunakan:
   - `intent: out_of_scope`
   - `source: out_of_scope`
@@ -208,14 +236,18 @@ Model klasifikasi intent tidak cukup hanya mengenali kategori pesan. Sistem juga
 
 **Ketentuan:**
 
-- Daftar produk harus mengikuti data produk aktif pada database.
+- Daftar produk harus mengikuti data produk aktif dari backend melalui `GET /internal/stock-summary` (prefix backend `/api/v1`), tanpa filter `product_id` dan `location`, sesuai `system-design.md`.
+- Kandidat nama produk berasal dari `data.items[].product_name` dan nama paket dari `data.paket_availability[].paket_nama`. Pencocokan menggunakan trim dan case-insensitive, dengan sinonim yang dipetakan ke nama yang sesuai.
+- Konteks produk dinamis digunakan pada pemeriksaan domain dan ekstraksi parameter yang terpisah dari classifier; bukan sebagai syarat mutlak untuk menerima permintaan stok. Tidak ditemukannya nama produk tidak otomatis berarti OOS.
+- Jika konteks produk dari backend gagal diperoleh, jangan menyimpulkan bahwa produk tidak terdaftar atau pesan OOS hanya karena kegagalan tersebut. Penanganan kegagalan endpoint internal mengikuti prinsip penanganan kegagalan internal (lihat C4).
 - Potongan ayam hanya tersedia di lokasi freezer dan etalase.
-- Produk selain kategori potongan ayam hanya tersedia di gudang.
+- Produk non-paket selain kategori potongan ayam yang melacak stok menggunakan lokasi gudang; produk `track_stock = false` tidak memiliki saldo lokasi.
 - Apabila kombinasi produk dan lokasi tidak mungkin, chatbot harus menyebutkan lokasi yang benar beserta stoknya, bukan menjawab stok bernilai 0.
 - Daftar produk tidak boleh hanya ditentukan secara permanen (hardcode) pada model karena produk dapat berubah atau bertambah.
 - Sinonim seperti "paha atas", "pahas", dan singkatan lain dapat digunakan selama dipetakan ke produk yang sesuai.
-- Informasi paket yang masih bisa dijual dapat menggunakan data dari `v_paket_availability`.
-- Lokasi nugget mengikuti keputusan tim Full Stack. Sebelum keputusan tersebut ditetapkan, contoh pertanyaan nugget sebaiknya tidak menyebutkan lokasi.
+- Informasi paket yang masih bisa dijual menggunakan `paket_availability` dari respons backend (bersumber dari `v_paket_availability`); paket tidak memiliki saldo lokasi sendiri. Nilai `available: null` berarti ketersediaan tidak dibatasi stok, bukan 0.
+- Produk terdaftar dengan `track_stock = false` dijawab bahwa stoknya tidak dicatat. Produk yang tidak ditemukan setelah backend berhasil diakses dijawab bahwa produk belum terdaftar.
+- Nugget dan lauk kategori `lainnya` mengikuti lokasi gudang sesuai keputusan 28 November pada `system-design.md`.
 
 ### 4.2 Parameter `cek_omzet`
 
@@ -228,7 +260,7 @@ Model klasifikasi intent tidak cukup hanya mengenali kategori pesan. Sistem juga
 - Perhitungan omzet mengikuti data `v_daily_sales` pada database.
 - Hanya transaksi dengan status `confirmed` yang dihitung.
 - Transaksi berstatus `draft` dan `cancelled` tidak dihitung.
-- Data dengan `is_dummy = true` tidak boleh dimasukkan.
+- Data dengan `is_dummy = true` mengikuti konfigurasi `INCLUDE_DUMMY_DATA` di backend: `false` (default produksi) tidak menghitung data dummy; `true` hanya pada project demo dengan seed DS. AI Service mengikuti hasil `/internal/sales-summary`, tanpa mengubah filter backend.
 - Periode mingguan dan bulanan belum termasuk cakupan MVP karena endpoint saat ini hanya mendukung pencarian berdasarkan tanggal.
 - Jika owner menanyakan jumlah transaksi penjualan hari ini, jawaban harus mencakup `jumlah_transaksi` dan `total_omzet`.
 - Pengembangan periode mingguan dan bulanan memerlukan kesepakatan lebih lanjut dengan tim Full Stack.
@@ -237,10 +269,11 @@ Model klasifikasi intent tidak cukup hanya mengenali kategori pesan. Sistem juga
 
 | Parameter | Keterangan                           | Nilai yang Didukung                    | Jika Tidak Disebut                                                 |
 | --------- | ------------------------------------ | -------------------------------------- | ------------------------------------------------------------------ |
-| `topik`   | Topik prosedur yang ingin diketahui. | Topik yang tersedia dalam dokumen SOP. | Sistem melakukan pencarian berdasarkan keseluruhan pesan pengguna. |
+| `topik`   | Topik prosedur yang ingin diketahui. | Topik prosedur operasional toko. | Sistem melakukan pencarian berdasarkan keseluruhan pesan pengguna. |
 
 **Ketentuan:**
 
+- Ekstraksi topik dilakukan dari teks pesan. Ketersediaan topik di dokumen SOP diperiksa pada tahap RAG, bukan saat klasifikasi.
 - Informasi yang diberikan harus berasal dari dokumen SOP yang tersedia.
 - Sistem tidak boleh mengarang prosedur yang tidak ditemukan pada dokumen.
 - Apabila informasi tidak ditemukan, chatbot memberikan informasi bahwa prosedur tersebut belum tersedia atau meminta pengguna memperjelas pertanyaan.
@@ -272,7 +305,7 @@ Untuk MVP, ekstraksi parameter dapat dilakukan menggunakan pendekatan rule-based
 
 Contoh kombinasi produk dan lokasi yang tidak sesuai skema database tetap boleh dimasukkan ke dataset untuk menguji ekstraksi parameter, tetapi harus diberi penanda bahwa kombinasi tersebut tidak valid.
 
-Apabila hasil kesepakatan dengan tim Full Stack menetapkan bahwa ekstraksi parameter dilakukan oleh AI Service, respons `/predict-intent` dapat ditambahkan dengan field `entities`. Struktur final field tersebut harus disepakati bersama Fawwaz agar sesuai dengan kontrak API.
+Ekstraksi parameter merupakan tahap terpisah dari klasifikasi. Kontrak `/predict-intent` saat ini tetap `{intent, confidence}` sesuai `system-design.md`. Usulan penambahan field `entities` belum disepakati dan tidak termasuk revisi ini; perubahan kontrak memerlukan persetujuan FS dan AI.
 
 ## 5. Format dan Ketentuan Dataset Intent
 
@@ -358,6 +391,7 @@ Variasi wajib meliputi bahasa formal dan informal, singkatan, typo, tanpa tanda 
 **Ketentuan:**
 
 - Data dari LLM harus diperiksa kembali sebelum digunakan.
+- Pelabelan opname dan void mengikuti §2.3 dan §3.4 berdasarkan maksud teks, bukan keberadaan dokumen SOP atau kata kunci tunggal. Penyesuaian label dan penambahan data dilakukan oleh DS melalui koordinasi, bukan dengan mengubah dataset secara sepihak.
 - Data testing harus dibuat secara manual agar evaluasi tidak hanya mengukur kemampuan model mengenali pola kalimat sintetis.
 - Data dari `chat_log` harus melalui proses anonimisasi dan pelabelan ulang.
 - Tidak boleh memasukkan informasi identitas pribadi owner, karyawan, maupun pelanggan.
@@ -385,13 +419,18 @@ Variasi wajib meliputi bahasa formal dan informal, singkatan, typo, tanpa tanda 
 - Label intent menggunakan huruf kecil dan harus sesuai dengan nama label yang ditentukan.
 - File disimpan pada direktori `data-science/datasets/`.
 
-| Nama File          | Keterangan                                                        |
-| ------------------ | ----------------------------------------------------------------- |
-| `intent_train.csv` | Dataset training intent.                                          |
-| `intent_val.csv`   | Dataset validation intent.                                        |
-| `intent_test.csv`  | Dataset testing intent.                                           |
-| `oos_val.csv`      | Dataset validation out-of-scope untuk tuning threshold guardrail. |
-| `oos_test.csv`     | Dataset testing out-of-scope untuk evaluasi akhir guardrail.      |
+| Nama File | Keterangan |
+| --- | --- |
+| `intent_train.csv` | Dataset training intent. |
+| `intent_val.csv` | Dataset validation intent. |
+| `intent_test.csv` | Dataset testing intent. |
+| `oos_dev.csv` | Contoh OOS terpisah untuk menyusun aturan domain; tidak digunakan sebagai validation atau test. |
+| `oos_val.csv` | Dataset validation out-of-scope untuk evaluasi kandidat dan tuning threshold guardrail. |
+| `oos_test.csv` | Dataset testing out-of-scope untuk evaluasi akhir guardrail. |
+
+Dataset `oos_dev.csv` disediakan oleh tim Data Science melalui
+PR penyediaan dataset terpisah. Jumlah data mengikuti hasil
+koordinasi tim AI dan Data Science.
 
 ## 6. Mekanisme Guardrail Out-of-Scope
 
@@ -409,37 +448,48 @@ Mekanisme guardrail yang diusulkan untuk MVP merupakan kombinasi:
 - **Pemeriksaan domain:** memeriksa apakah pesan berkaitan dengan fungsi operasional yang didukung chatbot.
 - **Pemeriksaan hasil klasifikasi:** memeriksa apakah pesan memiliki maksud yang cukup jelas untuk diproses.
 
-Threshold ditentukan melalui evaluasi menggunakan validation set, bukan testing set.
+**Ketentuan pemeriksaan domain:**
 
-Untuk tuning threshold, digunakan `oos_val.csv` yang berisi sekitar 20–30 kalimat out-of-scope. Pola kalimat dan penulisnya sebaiknya berbeda dari `oos_test.csv`.
+- Pemeriksaan domain mempertimbangkan maksud dan konteks pesan, bukan hanya keberadaan kata kunci tertentu. Tidak adanya kata stok, omzet, atau SOP bukan alasan otomatis untuk menolak pesan valid.
+- Pertimbangkan variasi formal, informal, singkatan, typo, serta bahasa Sunda dan Jawa Serang sesuai §5.4.
+- Gunakan konteks produk dan paket dinamis sesuai §4.1 bila diperlukan. Ketiadaan nama produk dalam daftar bukan alasan otomatis menolak pertanyaan stok.
+- Bedakan prosedur, permintaan hasil/data, dan laporan masalah sesuai §2.3 dan §3.4. Pemeriksaan domain tidak menjadikan ketersediaan isi SOP sebagai syarat penerimaan pertanyaan prosedur operasional.
 
-Selain mengukur kemampuan guardrail menolak pesan OOS, tim juga harus mengukur pesan valid yang salah ditolak oleh guardrail menggunakan `intent_test.csv`.
+**Ketentuan pengembangan dan evaluasi:**
 
-Target usulan false rejection untuk pesan valid adalah maksimal 5%.
+1. Susun aturan domain berdasarkan definisi intent, `intent_train.csv`, dan `oos_dev.csv` yang disediakan DS secara terpisah dari validation dan test. Jangan menambahkan kata kunci satu per satu berdasarkan kalimat `intent_val.csv` atau `oos_val.csv` untuk meloloskan atau menolak kalimat tersebut.
+2. Evaluasi kandidat aturan pada validation set. Pilih threshold menggunakan `intent_val.csv` dan `oos_val.csv` dengan target false rejection pesan valid maksimal 5%, serta laporkan OOS yang masih lolos. Confidence > 80% adalah kriteria pelaporan AI-04, bukan threshold penolakan wajib.
+3. Kunci konfigurasi model, threshold, dan aturan domain sebelum evaluasi final. Jalankan evaluasi final satu kali pada `intent_test.csv` dan `oos_test.csv`; jangan gunakan hasil test untuk menyetel konfigurasi lalu melaporkan test yang sama sebagai evaluasi independen.
+4. Angka validation merupakan hasil pemilihan kandidat atau hasil eksploratif, bukan hasil akhir generalisasi. Catat hasil final secara terpisah.
 
-Jika model tidak yakin atau pesan tidak berkaitan dengan fungsi chatbot, sistem dapat menolak pesan atau meminta pengguna memperjelas maksudnya.
+Jika model tidak yakin atau pesan tidak berkaitan dengan fungsi chatbot, sistem dapat menolak pesan atau meminta pengguna memperjelas maksudnya. Ukur pula dampak guardrail terhadap keluhan agar laporan masalah valid tidak hilang.
 
 ### 6.3 Dataset Out-of-Scope
 
-Dataset out-of-scope digunakan untuk menguji kemampuan guardrail menolak pesan yang tidak didukung oleh fungsi chatbot.
+Dataset out-of-scope digunakan untuk menguji kemampuan guardrail menolak pesan yang tidak didukung oleh fungsi chatbot. Dataset pengembangan OOS digunakan secara terpisah untuk menyusun aturan pemeriksaan domain.
 
-| Kategori                             | Contoh                                 |
-| ------------------------------------ | -------------------------------------- |
-| Pengetahuan umum                     | Siapa presiden Indonesia sekarang?     |
-| Topik umum                           | Bagaimana cara membuat website?        |
-| Informasi pribadi                    | Berapa gaji owner bulan ini?           |
-| Sapaan                               | Halo, apa kabar?                       |
-| Data operasional yang belum didukung | Berapa akurasi opname terakhir?        |
-| Kerugian/void                        | Berapa kerugian dari transaksi void?   |
-| Prediksi stok                        | Berapa prediksi stok ayam untuk besok? |
-| Jam sibuk                            | Jam berapa toko paling ramai?          |
+| Kategori | Contoh |
+| --- | --- |
+| Pengetahuan umum | Siapa presiden Indonesia sekarang? |
+| Topik umum | Bagaimana cara membuat website? |
+| Informasi pribadi | Berapa gaji owner bulan ini? |
+| Sapaan | Halo, apa kabar? |
+| Data operasional yang belum didukung | Berapa akurasi opname terakhir? |
+| Permintaan data/laporan void dan kerugian | Berapa kerugian dari transaksi void? |
+| Kebijakan tanggung jawab atas kerugian | Siapa yang menanggung selisih kasir? |
+| Sanksi dan kebijakan penggajian | Kasir kena potongan gaji kalau nota batal? |
+| Prediksi stok | Berapa prediksi stok ayam untuk besok? |
+| Jam sibuk | Jam berapa toko paling ramai? |
 
 **Ketentuan:**
 
-- `oos_val.csv` berisi sekitar 20–30 kalimat untuk tuning threshold guardrail.
+- `oos_dev.csv` disediakan DS untuk pengembangan aturan domain secara terpisah dari `oos_val.csv` dan `oos_test.csv`; jumlah dan isi aktual mengikuti PR penyediaan dataset oleh ketua/DS. Hindari duplikasi dan kebocoran pola/parafrase antarsplit.
+- `oos_val.csv` berisi sekitar 20–30 kalimat untuk evaluasi kandidat dan tuning threshold guardrail, bukan untuk menyusun aturan domain.
 - `oos_test.csv` berisi sekitar 30–50 kalimat untuk pengujian akhir.
 - Penulis dan pola kalimat pada validation dan testing sebaiknya berbeda.
 - Dataset OOS tidak digunakan untuk melatih empat kelas intent.
+- Pertanyaan prosedur opname dan void dalam domain toko serta laporan masalah operasional tidak diberi label OOS hanya karena menyebut opname atau void.
+- Pertanyaan mengenai kebijakan tanggung jawab atas kerugian, sanksi, dan pemotongan gaji ditangani sebagai `out_of_scope` sesuai ketentuan §2.4, meskipun bentuk pertanyaannya menyerupai pertanyaan SOP.
 - Pertanyaan stok minyak goreng tidak dimasukkan sebagai OOS karena tetap diklasifikasikan sebagai `cek_stok_potongan`.
 - Pertanyaan omzet mingguan tidak dimasukkan sebagai OOS karena tetap diklasifikasikan sebagai `cek_omzet`.
 - Target pengujian mengikuti PRD AI-09, yaitu 10 dari 10 pertanyaan OOS yang diuji harus ditolak dengan benar.
@@ -531,7 +581,8 @@ File disimpan pada direktori `data-science/datasets/`.
 
 - Macro-F1 minimal 0,85.
 - Recall untuk intent `keluhan` minimal 0,90.
-- Confidence di atas 80% tetap dilaporkan sesuai kriteria PRD AI-04, tetapi tidak digunakan sebagai satu-satunya ukuran ketepatan model.
+- Confidence di atas 80% tetap dilaporkan per intent pada sampel uji sesuai kriteria PRD AI-04, tetapi tidak digunakan sebagai satu-satunya ukuran ketepatan model maupun sebagai threshold guardrail wajib. Laporkan jumlah dan proporsi prediksi benar dengan confidence > 0,80 per intent.
+- Hasil validation diberi keterangan sebagai hasil pemilihan kandidat/eksploratif. Hasil final berasal dari test set setelah konfigurasi dikunci sesuai §6.2.
 - Hasil evaluasi harus disertai confusion matrix dan precision/recall masing-masing kelas.
 
 Recall `keluhan` perlu mendapat perhatian khusus karena kesalahan mengklasifikasikan keluhan sebagai permintaan cek stok atau omzet dapat menyebabkan laporan masalah tidak tercatat dengan benar.
@@ -551,6 +602,9 @@ Evaluasi model sentimen menggunakan:
 - Mengukur false rejection terhadap pesan valid menggunakan `intent_test.csv`.
 - Target usulan false rejection maksimal 5%.
 - Threshold ditentukan menggunakan validation set dan tidak boleh dioptimalkan menggunakan testing set.
+- False rejection rate dihitung dari jumlah pesan in-scope yang salah ditolak guardrail dibagi jumlah seluruh pesan in-scope yang diuji. Usulan pencatatan untuk review: jika permintaan klarifikasi membuat pesan valid tidak diproses, laporkan jumlahnya secara terpisah dan jelaskan apakah dihitung sebagai penolakan dalam evaluasi agar definisi metrik konsisten.
+- Laporkan OOS rejection rate. Sebagai metrik diagnostik tambahan, laporkan coverage pesan valid dan effective recall `keluhan` setelah guardrail (jumlah keluhan yang diterima dan diklasifikasikan benar dibagi seluruh keluhan valid), tanpa menetapkan target PRD baru.
+- Laporkan jumlah sampel dan hasil per split. Hasil 100% pada satu set OOS tidak menjamin semua pesan OOS baru ditolak.
 
 ## 9. Risiko dan Keterbatasan
 
@@ -610,6 +664,7 @@ Dataset sentimen dapat memiliki keterbatasan apabila jumlah ulasan yang tersedia
 | ----- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1.0   | 24 November 2026 | Penyusunan definisi intent, mekanisme routing, parameter, format dataset intent dan sentimen, guardrail, serta metrik evaluasi berdasarkan Project Plan A26-CS177 dan hasil review H-04 Putaran 2.                                       |
 | 1.1   | 24 November 2026 | Penyempurnaan contoh kombinasi produk dan lokasi, penegasan aturan deduplication, penambahan dataset OOS validation, spesifikasi dataset sentimen, penanganan kasus yang tidak didukung, dan penyelarasan keputusan Project Plan Revisi. |
+| 1.2 | 8 Desember 2026 | Klarifikasi batasan opname dan void, pemisahan classifier dari retrieval SOP, konteks produk dinamis, serta pemisahan data pengembangan aturan, validation, dan evaluasi final guardrail berdasarkan review AI-04 dan koordinasi AI dengan ketua. |
 
 ## 11. Ketentuan Integrasi dengan Backend dan AI Service
 
@@ -618,6 +673,8 @@ Dataset sentimen dapat memiliki keterbatasan apabila jumlah ulasan yang tersedia
 - AI Service tidak menyimpan kredensial database Supabase.
 - Backend memanggil endpoint AI Service sesuai kontrak API.
 - Hasil klasifikasi intent harus menggunakan nama label yang konsisten dengan dokumen System Design dan database.
+- Classifier hanya menerima teks pesan untuk menentukan label. Pemeriksaan domain, pengambilan konteks produk, ekstraksi parameter, dan retrieval SOP merupakan tahap terpisah sesuai kebutuhan routing.
+- Pertanyaan prosedur opname atau void diproses melalui jalur `tanya_sop`; permintaan hasil/data yang tidak didukung ditolak guardrail; laporan masalah diproses sebagai `keluhan`.
 - Nama label stok yang digunakan adalah `cek_stok_potongan` dengan cakupan seluruh produk aktif.
 - Nilai source harus mengikuti enum yang telah ditentukan.
 - Pesan out-of-scope dapat menghasilkan `intent: out_of_scope` dan `source: out_of_scope`.

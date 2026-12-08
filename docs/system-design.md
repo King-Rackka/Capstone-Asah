@@ -339,18 +339,25 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 | POST | /chat | `{text, user_role}` | `{intent, confidence, answer, source, fallback}` | AI-06, AI-07 |
 | POST | /analyze-sentiment | `{text}` | `{label, confidence}` | AI-10 |
 
-**Label intent final (AI-01, review H-04 24 Nov):** `cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`. Nama `cek_stok_potongan` dipertahankan karena tertulis di skenario uji Project Plan bagian F, tetapi **cakupannya semua produk aktif** (potongan ayam, paket, nasi, perkedel, minuman, es krim, `lainnya`) di lokasi yang sah untuk kategorinya: `potongan_ayam` di freezer/etalase, kategori lain di gudang, paket dari `v_paket_availability`.
+**Label intent final (AI-01, review H-04 24 Nov; revisi 8 Des 2026):** `cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`. Nama `cek_stok_potongan` dipertahankan karena tertulis di skenario uji Project Plan bagian F, tetapi **cakupannya semua produk aktif** (potongan ayam, paket, nasi, perkedel, minuman, es krim, `lainnya`) di lokasi yang sah untuk kategorinya: `potongan_ayam` di freezer/etalase, produk non-paket lainnya yang melacak stok di gudang, dan paket dari `v_paket_availability`.
+
+Classifier menentukan label berdasarkan teks pesan pengguna, tanpa membaca dokumen SOP, ChromaDB, atau data aktual backend. Pemeriksaan domain, ekstraksi parameter, pengambilan konteks produk, dan retrieval SOP merupakan proses terpisah sesuai kebutuhan routing.
 
 | Kasus | `intent` | `source` | Jawaban |
 | --- | --- | --- | --- |
-| Ditolak guardrail (topik di luar toko, sapaan, gaji, opname, kerugian/void, prediksi stok, jam sibuk) | `out_of_scope` | `out_of_scope` | Penolakan sopan; dihitung untuk uji AI-09 |
+| Ditolak guardrail (topik di luar toko, sapaan, gaji, permintaan hasil opname atau angka selisih hasil opname, data/laporan transaksi void, laporan kerugian, prediksi stok, jam sibuk, serta permintaan menjalankan aksi opname atau void) | `out_of_scope` | `out_of_scope` | Penolakan sopan; dihitung untuk uji AI-09 |
+| Pertanyaan prosedur stock opname atau void transaksi | `tanya_sop` | `rag` | Jawaban berdasarkan dokumen SOP; jika informasi tidak ditemukan, nyatakan informasi belum tersedia |
 | Produk tidak terdaftar di `products` (mis. "stok minyak goreng") | `cek_stok_potongan` | `database` | "Produk itu belum terdaftar di sistem"; tidak dihitung untuk AI-09 |
 | Produk terdaftar tetapi `track_stock = false` (mis. "stok es teh berapa?") | `cek_stok_potongan` | `database` | "Stok produk ini tidak dicatat di sistem" — bukan "belum terdaftar"; tidak dihitung untuk AI-09 |
 | Kombinasi produk–lokasi tidak mungkin (mis. "ayam di gudang") | `cek_stok_potongan` | `database` | Sebutkan lokasi yang benar beserta stoknya, bukan "0" |
 | Periode omzet selain per tanggal (mis. "omzet minggu ini") | `cek_omzet` | `database` | "Omzet baru bisa dicek per tanggal"; tidak dihitung untuk AI-09 |
-| Keluhan | `keluhan` | `keluhan` | Konfirmasi bahwa keluhan dicatat; owner melihatnya lewat `GET /chat-logs?source=keluhan` |
+| Keluhan, termasuk laporan masalah saat opname atau void | `keluhan` | `keluhan` | Konfirmasi bahwa keluhan dicatat; owner melihatnya lewat `GET /chat-logs?source=keluhan` |
 
-`out_of_scope` bukan kelas training classifier, tetapi boleh tersimpan di `chat_logs.intent` saat guardrail menolak pesan. Chatbot hanya dipakai owner, jadi keluhan dicatat, bukan diteruskan. Generation memakai Gemini API dengan Ollama sebagai cadangan (D4).
+`out_of_scope` bukan kelas training classifier, tetapi boleh tersimpan di `chat_logs.intent` saat guardrail menolak pesan. Penyebutan kata opname atau void tidak otomatis menyebabkan penolakan; sistem membedakan maksud prosedur, permintaan data aktual, dan laporan masalah operasional. Permintaan menjalankan aksi opname atau void transaksi berada di luar fungsi chatbot.
+
+Ketersediaan informasi SOP diperiksa pada tahap RAG, bukan pada saat klasifikasi intent. Jika informasi prosedur operasional tidak ditemukan dalam dokumen SOP, intent tetap `tanya_sop` dan tidak dianggap `out_of_scope`.
+
+Chatbot hanya dipakai owner, jadi keluhan dicatat, bukan diteruskan. Generation memakai Gemini API dengan Ollama sebagai cadangan (D4). Definisi dan batasan intent selengkapnya mengikuti [intent-definition.md](intent-definition.md) versi 1.2.
 
 **Skema request/response tiap endpoint AI**
 
@@ -389,6 +396,10 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92, "answer": "
 - `user_role` berasal dari token terverifikasi backend (enum `profiles.role`), bukan input bebas klien. MVP: hanya `owner` yang boleh memanggil `/chat`; perluasan role butuh perubahan kontrak.
 - Input tidak valid → `422`. Pesan valid yang ditolak guardrail → `200` dengan `intent: out_of_scope` dan `source: out_of_scope`. Respons normal → `200`.
 - Klasifikasi intent, guardrail, dan routing dilakukan di dalam AI Service; backend tidak memanggil `/predict-intent` lebih dulu.
+- Classifier menentukan label berdasarkan teks pesan pengguna, tanpa mengakses dokumen SOP atau data aktual backend.
+- Pemeriksaan domain mempertimbangkan maksud pesan, variasi bahasa, dan konteks produk dinamis bila diperlukan. Nama produk dan paket mengikuti respons `/internal/stock-summary`; ketiadaan nama produk tidak otomatis menyebabkan penolakan OOS.
+- Retrieval dokumen SOP dilakukan setelah klasifikasi dan pemeriksaan guardrail pada jalur `tanya_sop`. Ketiadaan informasi SOP tidak mengubah intent menjadi `out_of_scope`.
+- Pengembangan dan evaluasi guardrail mengikuti `intent-definition.md` §6.2 dan §8.4. Confidence > 80% pada PRD AI-04 merupakan kriteria pelaporan evaluasi, bukan threshold penolakan wajib.
 - **Siapa menyusun jawaban:** untuk jalur database (`cek_stok_potongan`, `cek_omzet`), backend mengirim data terstruktur dari endpoint internal dan AI Service menyusun kalimatnya dengan **template**, tanpa LLM. Template wajib memakai angka, satuan, lokasi, dan periode persis dari data backend. Ini syarat AI-06 dan menjaga target < 5 detik. Generation (Gemini, cadangan Ollama) hanya untuk `tanya_sop`.
 - **`fallback`:** `false` selama jawaban masih berasal dari dokumen, termasuk saat Gemini gagal dan Ollama mengambil alih. `true` hanya bila Gemini dan Ollama sama-sama gagal sehingga dipakai jawaban cadangan.
 - **`latency_ms`:** backend mengukur total waktu request `/chat` dan menyimpannya ke `chat_logs`. AI Service boleh mencatat latency internal untuk debugging.
@@ -514,7 +525,7 @@ DS memakai database yang sama dengan aplikasi: data dummy masuk sebagai seed ber
 2. **Analisis (Minggu 2):** EDA dan model prediksi membaca data dari Supabase (atau ekspor CSV-nya). Untuk prediksi harian, pembagian train/test berdasarkan waktu (periode awal untuk latih, periode akhir untuk uji), bukan acak, agar tidak bocor.
 3. **Hasil ke web:** DS membuat view SQL (`v_daily_sales`, `v_hourly_sales`, `v_hourly_frying`, `v_perkedel_ratio`) yang dibaca dashboard owner, dan job batch yang menulis `stock_forecasts`. Job dijalankan manual sebelum demo; dijadwalkan otomatis hanya jika waktu cukup.
 4. **Dasbor Streamlit:** membaca Supabase lewat connection string Postgres `DS_DATABASE_URL` (role `ds_reader`, `database-schema.md` §9.1.1) dan menerima unggahan CSV; file dengan kolom salah atau kosong ditolak dengan pesan jelas (skenario uji Project Plan F).
-5. **Dataset teks AI:** dataset intent dan sentimen dibagi train/val/test 70/15/15 sebagai file terpisah. Dataset intent dibagi per `group_id` agar parafrase dari pola yang sama tidak tersebar lintas file, ditambah set out-of-scope untuk guardrail. Format lengkap di `intent-definition.md` §5 dan §7.
+5. **Dataset teks AI:** dataset intent dan sentimen dibagi train/val/test 70/15/15 sebagai file terpisah. Dataset intent dibagi per `group_id` agar parafrase dari pola yang sama tidak tersebar lintas file, ditambah set out-of-scope untuk guardrail. Pengembangan aturan domain menggunakan `intent_train.csv` dan `oos_dev.csv` yang terpisah dari validation dan test. Validation menggunakan `intent_val.csv` dan `oos_val.csv` untuk evaluasi kandidat dan pemilihan threshold; test menggunakan `intent_test.csv` dan `oos_test.csv` untuk evaluasi final satu kali setelah konfigurasi dikunci. Dataset `oos_dev.csv` disediakan melalui PR penyediaan dataset oleh ketua/DS, dengan jumlah data mengikuti hasil koordinasi tim AI dan DS. Format dan ketentuan lengkap di `intent-definition.md` §5, §6, §7, dan §8.
 
 | Artefak | Format | Lokasi | Dipakai oleh |
 | --- | --- | --- | --- |
@@ -522,7 +533,7 @@ DS memakai database yang sama dengan aplikasi: data dummy masuk sebagai seed ber
 | Seed operasional | CSV + script impor | data-science/ di repo | FS (demo), DS |
 | View analisis | SQL view di Supabase | Supabase | FS (dashboard), Streamlit |
 | Prediksi stok | Tabel `stock_forecasts` | Supabase | FS (FS-11) |
-| Dataset intent | CSV `intent_train/val/test.csv` (kolom `id, group_id, text, intent, source`) + `oos_val.csv`, `oos_test.csv` | data-science/datasets/ | AI (AI-04, AI-09) |
+| Dataset intent | CSV `intent_train/val/test.csv` (kolom `id, group_id, text, intent, source`) + `oos_dev.csv`, `oos_val.csv`, `oos_test.csv` | data-science/datasets/ | AI (AI-04, AI-09) |
 | Dataset sentimen | CSV `sentiment_train/val/test.csv` (kolom `id, text, label, source`) | data-science/datasets/ | AI (AI-10) |
 
 Data mentah dari Mas Fawad tidak di-commit ke repo; yang masuk repo hanya data yang sudah dibersihkan dan tidak memuat identitas atau data finansial keluarga.
