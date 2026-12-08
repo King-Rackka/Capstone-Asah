@@ -50,7 +50,14 @@ Buka **Persediaan** untuk melihat stok freezer, etalase dan gudang. Gunakan penc
 4. Pada **Koreksi Stok (Owner)**, cari produk atau pilih lokasi, isi jumlah fisik di beberapa baris, lalu periksa ringkasan selisih. Tulis alasan dan konfirmasi perubahan. Jika saldo sudah berubah, muat ulang data dan periksa kembali jumlah fisik sebelum mencoba lagi.
 5. **Riwayat Mutasi (Owner):** pilih rentang tanggal dan jenis mutasi untuk melihat perubahan stok dan petugas.
 
-Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut. Stock opname merupakan cakupan FS-09.
+Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut.
+
+**Stock Opname (Owner)** dipakai untuk mencocokkan stok fisik dengan saldo sistem. Opname hanya bisa dimulai sebelum toko dibuka atau setelah toko ditutup.
+
+1. Di **Persediaan**, tekan **Stock Opname**, lalu **Mulai sesi baru**. Sistem menyalin saldo semua produk ke sesi opname.
+2. Catat ID sesi yang tampil. Menutup jendela tidak membatalkan sesi draft, dan sesi bisa dilanjutkan dengan memasukkan ID sesi lalu menekan **Buka sesi**. Tombol **Muat ulang sesi** di dalam sesi yang sedang terbuka hanya memuat ulang datanya.
+3. Isi jumlah fisik setiap produk per lokasi. Kolom **Selisih** menunjukkan beda dengan saldo sistem. Tekan **Simpan draft** untuk menyimpan sementara.
+4. Setelah semua terisi, tekan **Kunci hasil** dan konfirmasi. Penguncian menerapkan selisih sebagai koreksi stok dan tidak dapat dibatalkan. Hasil yang terkunci tidak bisa diubah lagi.
 
 Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemukan selisih bahan, Owner menghitung bahan fisik per sumber dan mengoordinasikan pencatatan koreksi beralasan dengan tim FS.
 

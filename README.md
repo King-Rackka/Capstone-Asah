@@ -116,7 +116,7 @@ flowchart TD
 | Frontend | React 19.3.1, Vite 8.1.4, Tailwind 4.3.3, Axios 1.21.0 |
 | Backend | Express 5, TypeScript, Joi, Vitest |
 | Database & auth | Supabase (PostgreSQL, Auth) |
-| AI service | FastAPI, Python 3.10+, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
+| AI service | FastAPI, Python 3.11, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
 | Data science | Python, [TODO] library, Streamlit |
 | Deployment | Vercel (frontend), [TODO] (backend), [TODO] (AI service) |
 
@@ -134,7 +134,7 @@ flowchart TD
 
 <!-- Diisi: FS (frontend, backend), AI (ai-service), DS (data-science) · Checklist Gen AI PP-B "cara menjalankan model" -->
 
-**Prasyarat:** Node.js ≥ 20, Python 3.10+, akun Supabase, API key Gemini, Ollama (opsional, cadangan chatbot RAG).
+**Prasyarat:** Node.js ≥ 20, Python 3.11 (AI service memakai `asyncio.timeout`), akun Supabase, API key Gemini, Ollama (opsional, cadangan chatbot RAG).
 
 ```bash
 git clone https://github.com/rachmankirin/Capstone-Asah.git

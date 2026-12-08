@@ -23,9 +23,12 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | POST | /auth/login | publik | Login, kembalikan token + profil | 05 |
 | POST | /auth/refresh | publik | Perbarui access token | 05 |
 | GET | /auth/me | semua | Profil + role aktif | 05 |
+| PATCH | /auth/password | semua | Ubah kata sandi sendiri, wajib kata sandi lama | 05 |
 | POST | /users | owner | Buat akun staf | 05 |
 | GET | /users | owner | Daftar akun dan role | 05 |
 | PATCH | /users/:id | owner | Ubah nama/role/nonaktifkan | 05 |
+| PATCH | /users/:id/password | owner | Reset kata sandi karyawan | 05 |
+| DELETE | /users/:id | owner | Hapus karyawan tanpa riwayat aktivitas | 05 |
 | GET | /products | semua | Menu, harga, ambang, komposisi paket, ketersediaan | 06 |
 | POST | /products | owner | Tambah menu/bahan | 06 |
 | PUT | /products/:id | owner | Ubah menu/bahan | 06 |
