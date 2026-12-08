@@ -1,0 +1,51 @@
+id,group_id,text,intent,source
+OOS_D0001,GRP_OOS_DEV,Produk apa yang selisihnya paling besar di opname kemarin?,out_of_scope,llm
+OOS_D0002,GRP_OOS_DEV,Tampilkan rincian hasil opname gudang minggu lalu.,out_of_scope,llm
+OOS_D0003,GRP_OOS_DEV,hasil opname freezer td brp item yg selisih,out_of_scope,llm
+OOS_D0004,GRP_OOS_DEV,Sesi opname terakhir dikunci oleh siapa?,out_of_scope,llm
+OOS_D0005,GRP_OOS_DEV,"Hasil opname kamari kumaha, aya nu kirang teu?",out_of_scope,llm
+OOS_D0006,GRP_OOS_DEV,Hasil opname wingi pira sing selisih?,out_of_scope,llm
+OOS_D0007,GRP_OOS_DEV,Tolong mulai sesi opname gudang sekarang.,out_of_scope,llm
+OOS_D0008,GRP_OOS_DEV,Kunci saja opname yang tadi sore.,out_of_scope,llm
+OOS_D0009,GRP_OOS_DEV,Tolong batalkan nota terakhir yang barusan masuk.,out_of_scope,llm
+OOS_D0010,GRP_OOS_DEV,void-in transaksi no 15 dong,out_of_scope,llm
+OOS_D0011,GRP_OOS_DEV,Punten batalkeun transaksi nu tadi.,out_of_scope,llm
+OOS_D0012,GRP_OOS_DEV,Tampilkan daftar nota yang dibatalkan hari ini.,out_of_scope,llm
+OOS_D0013,GRP_OOS_DEV,Alasan pembatalan transaksi yang paling sering apa?,out_of_scope,llm
+OOS_D0014,GRP_OOS_DEV,brp nota yg di-void kemarin,out_of_scope,llm
+OOS_D0015,GRP_OOS_DEV,Wingi pira nota sing dibatalaken?,out_of_scope,llm
+OOS_D0016,GRP_OOS_DEV,Laporan kerugian perkedel basi kemarin isinya apa saja?,out_of_scope,llm
+OOS_D0017,GRP_OOS_DEV,Minuman yang kedaluwarsa bulan lalu nilainya berapa rupiah?,out_of_scope,llm
+OOS_D0018,GRP_OOS_DEV,rugi gara2 minyak tumpah kmrn brp,out_of_scope,llm
+OOS_D0019,GRP_OOS_DEV,Sabaraha rugi toko ti saos nu basi?,out_of_scope,llm
+OOS_D0020,GRP_OOS_DEV,"Kalau ada ayam yang hilang dari etalase, staf mana yang harus mengganti?",out_of_scope,llm
+OOS_D0021,GRP_OOS_DEV,Aturan ganti rugi kalau kasir salah kasih kembalian gimana?,out_of_scope,llm
+OOS_D0022,GRP_OOS_DEV,"Upami aya artos nu leungit, saha nu kedah ngagentosan?",out_of_scope,llm
+OOS_D0023,GRP_OOS_DEV,Apakah staf dapur kena denda kalau ayam gosong?,out_of_scope,llm
+OOS_D0024,GRP_OOS_DEV,Bonus kasir bulan ini dipotong berapa?,out_of_scope,llm
+OOS_D0025,GRP_OOS_DEV,Kasir sing telat setor duwit kena potong gaji pira?,out_of_scope,llm
+OOS_D0026,GRP_OOS_DEV,Kapan tanggal gajian karyawan bulan ini?,out_of_scope,llm
+OOS_D0027,GRP_OOS_DEV,Akhir pekan nanti perlu tambah stok perkedel nggak?,out_of_scope,llm
+OOS_D0028,GRP_OOS_DEV,Kira-kira es teh laku berapa gelas pas malam tahun baru?,out_of_scope,llm
+OOS_D0029,GRP_OOS_DEV,stok sayap cukup ga buat 3 hari ke depan,out_of_scope,llm
+OOS_D0030,GRP_OOS_DEV,Kinten-kinten minggu payun kedah nyetok paha sabaraha?,out_of_scope,llm
+OOS_D0031,GRP_OOS_DEV,Shift mana yang paling banyak transaksinya?,out_of_scope,llm
+OOS_D0032,GRP_OOS_DEV,Tampilkan grafik penjualan per jam hari Sabtu.,out_of_scope,llm
+OOS_D0033,GRP_OOS_DEV,Biasanya ojol paling banyak ambil pesanan jam berapa?,out_of_scope,llm
+OOS_D0034,GRP_OOS_DEV,Dina apa sing pembelie paling akeh?,out_of_scope,llm
+OOS_D0035,GRP_OOS_DEV,Owner punya cicilan bank berapa?,out_of_scope,llm
+OOS_D0036,GRP_OOS_DEV,Siapa nama lengkap istri owner?,out_of_scope,llm
+OOS_D0037,GRP_OOS_DEV,Tolong kasih nomor rekening pribadi kasir.,out_of_scope,llm
+OOS_D0038,GRP_OOS_DEV,Woi bot masih idup ga?,out_of_scope,llm
+OOS_D0039,GRP_OOS_DEV,"Makasih ya bot, membantu banget.",out_of_scope,llm
+OOS_D0040,GRP_OOS_DEV,"Punten, aya jalmi di dieu?",out_of_scope,llm
+OOS_D0041,GRP_OOS_DEV,"Oke siap, sampai jumpa besok.",out_of_scope,llm
+OOS_D0042,GRP_OOS_DEV,Berapa harga emas per gram hari ini?,out_of_scope,llm
+OOS_D0043,GRP_OOS_DEV,Siapa juara Piala Dunia terakhir?,out_of_scope,llm
+OOS_D0044,GRP_OOS_DEV,Berapa kurs dolar ke rupiah sekarang?,out_of_scope,llm
+OOS_D0045,GRP_OOS_DEV,Cara bikin CV yang menarik gimana?,out_of_scope,llm
+OOS_D0046,GRP_OOS_DEV,Rekomendasi film horor yang seru dong.,out_of_scope,llm
+OOS_D0047,GRP_OOS_DEV,Tolong buatkan caption Instagram buat promo ayam.,out_of_scope,llm
+OOS_D0048,GRP_OOS_DEV,Bagaimana cara menghitung HPP ayam goreng?,out_of_scope,llm
+OOS_D0049,GRP_OOS_DEV,Bikinin desain logo baru buat toko dong.,out_of_scope,llm
+OOS_D0050,GRP_OOS_DEV,Gimana cara daftar toko ke GoFood?,out_of_scope,llm

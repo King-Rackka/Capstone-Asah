@@ -529,3 +529,33 @@ TRN0527,GRP164,Toilet toko berbau pesing dan tidak ada air mengalir.,keluhan,llm
 TRN0528,GRP164,toilet kotor air mati pembeli komplain,keluhan,llm
 TRN0529,GRP164,Cai di jamban pareum teu ngocor pisan bau.,keluhan,llm
 TRN0530,GRP164,Banyu ning jeding mati ora ngocor mambu pesing.,keluhan,manual
+TRN0531,GRP165,Jumlah cup minuman di gudang beda dengan angka di aplikasi.,keluhan,llm
+TRN0532,GRP165,Hitungan fisik sosis di gudang tidak cocok dengan saldo sistem.,keluhan,llm
+TRN0533,GRP165,stok fisik sm sistem ga sinkron lg nih d gudang,keluhan,llm
+TRN0534,GRP165,Itungan fisik di gudang teu sarua jeung data dina aplikasi.,keluhan,llm
+TRN0535,GRP165,Itungan barang ning gudang beda karo data aplikasi maning.,keluhan,llm
+TRN0536,GRP166,Saat opname tadi malam dada atas di etalase kurang dua potong dari catatan.,keluhan,llm
+TRN0537,GRP166,Setiap kali opname selalu ketemu selisih di freezer dan belum jelas penyebabnya.,keluhan,llm
+TRN0538,GRP166,opname td selisih lg paha bwh kurang 3,keluhan,llm
+TRN0539,GRP166,"Unggal opname sok aya selisih di freezer, teu kapanggih sababna.",keluhan,llm
+TRN0540,GRP166,"Saben opname mesti ana selisih ning freezer, durung ketemu sebabe.",keluhan,llm
+TRN0541,GRP167,Kiriman box kemasan dari supplier banyak yang penyok dan sobek.,keluhan,llm
+TRN0542,GRP167,Kardus paket nasi yang baru datang basah dan tidak bisa dipakai.,keluhan,llm
+TRN0543,GRP167,"box kemasan dtg rusak smua, penyok2",keluhan,llm
+TRN0544,GRP167,Dus bungkus ti supplier loba nu ruksak jeung soéh.,keluhan,llm
+TRN0545,GRP167,Dus bungkus kiriman supplier akeh sing rusak lan sowek.,keluhan,llm
+TRN0546,GRP168,Tutup cup es teh sering lepas sehingga minuman tumpah di kantong pembeli.,keluhan,llm
+TRN0547,GRP168,Plastik pembungkus ayam mudah robek waktu pesanan ojol diambil.,keluhan,llm
+TRN0548,GRP168,"cup minuman bocor terus, pelanggan ojol komplen",keluhan,llm
+TRN0549,GRP168,"Tutup gelas es téh sok lesot, inumanna bahe kana kantong.",keluhan,llm
+TRN0550,GRP168,"Tutup gelas es teh gampang ucul, ombenane tumpah ning kresek.",keluhan,llm
+TRN0551,GRP169,Uang di laci kasir saat tutup toko kurang dua puluh ribu dari laporan.,keluhan,llm
+TRN0552,GRP169,Setoran tunai kasir semalam tidak sama dengan total transaksi di aplikasi.,keluhan,llm
+TRN0553,GRP169,"pas tutup kasir duit laci kurang, ga cocok sm laporan",keluhan,llm
+TRN0554,GRP169,Nalika nutup kasir artos dina laci kirang ti laporan.,keluhan,llm
+TRN0555,GRP169,"Pas nutup kasir duwit ning laci kurang, ora cocok karo laporan.",keluhan,llm
+TRN0556,GRP170,Proses void nota di aplikasi kasir sering gagal dan harus diulang.,keluhan,llm
+TRN0557,GRP170,Kasir mengeluh tombol pembatalan transaksi tidak merespons saat antrean panjang.,keluhan,llm
+TRN0558,GRP170,"void nota error mulu, kasir jd lama",keluhan,llm
+TRN0559,GRP170,Ngabatalkeun nota dina aplikasi kasir sok gagal kudu diulang.,keluhan,llm
+TRN0560,GRP170,Mbatalaken nota ning aplikasi kasir sering gagal kudu diulang.,keluhan,llm

@@ -2,12 +2,14 @@
 Script pembuat dan pemvalidasi dataset teks intent (DS-05 / H-06).
 Dibuat sesuai dokumen acuan docs/intent-definition.md §5-§7.
 
-Menghasilkan 5 file dataset di data-science/datasets/:
+Menghasilkan 6 file dataset di data-science/datasets/:
 1. intent_train.csv (minimal 100 per intent, target ~140)
 2. intent_val.csv   (minimal 30 per intent, target ~31)
 3. intent_test.csv  (minimal 30 per intent, target ~31, 100% source = manual)
 4. oos_val.csv      (25 baris out-of-scope untuk tuning threshold guardrail)
 5. oos_test.csv     (35 baris out-of-scope untuk pengujian akhir guardrail)
+6. oos_dev.csv      (50 baris out-of-scope untuk menyusun aturan pemeriksaan domain;
+                    bukan validation/test, intent-definition v1.2 §6.2)
 
 Karakteristik & Jaminan:
 - 4 Label intent: cek_stok_potongan, cek_omzet, tanya_sop, keluhan.
@@ -2048,6 +2050,84 @@ RAW_GROUPS = {
                 {'text': 'Banyu ning jeding mati ora ngocor mambu pesing.', 'source': 'manual'},
             ]
         },
+        # ------------------------------------------------------------------
+        # TAMBAHAN DS-05 r2 (8 Des 2026): keluhan selisih stok, opname,
+        # kemasan rusak, tutup kasir, dan void (intent-definition v1.2 §2.4).
+        # Hanya masuk TRAIN; val/test tidak berubah. Source 'llm' (ditulis
+        # dengan bantuan LLM lalu diperiksa ketua DS).
+        # ------------------------------------------------------------------
+        {
+            'cat': 'barang_gudang',
+            'topic': 'keluhan hitungan fisik gudang tidak cocok dengan saldo aplikasi',
+            'split': 'train',
+            'items': [
+                {'text': 'Jumlah cup minuman di gudang beda dengan angka di aplikasi.', 'source': 'llm'},
+                {'text': 'Hitungan fisik sosis di gudang tidak cocok dengan saldo sistem.', 'source': 'llm'},
+                {'text': 'stok fisik sm sistem ga sinkron lg nih d gudang', 'source': 'llm'},
+                {'text': 'Itungan fisik di gudang teu sarua jeung data dina aplikasi.', 'source': 'llm'},
+                {'text': 'Itungan barang ning gudang beda karo data aplikasi maning.', 'source': 'llm'},
+            ]
+        },
+        {
+            'cat': 'stok_ayam_etalase',
+            'topic': 'keluhan selalu ada selisih saat opname',
+            'split': 'train',
+            'items': [
+                {'text': 'Saat opname tadi malam dada atas di etalase kurang dua potong dari catatan.', 'source': 'llm'},
+                {'text': 'Setiap kali opname selalu ketemu selisih di freezer dan belum jelas penyebabnya.', 'source': 'llm'},
+                {'text': 'opname td selisih lg paha bwh kurang 3', 'source': 'llm'},
+                {'text': 'Unggal opname sok aya selisih di freezer, teu kapanggih sababna.', 'source': 'llm'},
+                {'text': 'Saben opname mesti ana selisih ning freezer, durung ketemu sebabe.', 'source': 'llm'},
+            ]
+        },
+        {
+            'cat': 'barang_gudang',
+            'topic': 'keluhan kemasan kiriman supplier rusak',
+            'split': 'train',
+            'items': [
+                {'text': 'Kiriman box kemasan dari supplier banyak yang penyok dan sobek.', 'source': 'llm'},
+                {'text': 'Kardus paket nasi yang baru datang basah dan tidak bisa dipakai.', 'source': 'llm'},
+                {'text': 'box kemasan dtg rusak smua, penyok2', 'source': 'llm'},
+                {'text': 'Dus bungkus ti supplier loba nu ruksak jeung soéh.', 'source': 'llm'},
+                {'text': 'Dus bungkus kiriman supplier akeh sing rusak lan sowek.', 'source': 'llm'},
+            ]
+        },
+        {
+            'cat': 'makanan_layanan',
+            'topic': 'keluhan tutup cup dan plastik bungkus bocor',
+            'split': 'train',
+            'items': [
+                {'text': 'Tutup cup es teh sering lepas sehingga minuman tumpah di kantong pembeli.', 'source': 'llm'},
+                {'text': 'Plastik pembungkus ayam mudah robek waktu pesanan ojol diambil.', 'source': 'llm'},
+                {'text': 'cup minuman bocor terus, pelanggan ojol komplen', 'source': 'llm'},
+                {'text': 'Tutup gelas es téh sok lesot, inumanna bahe kana kantong.', 'source': 'llm'},
+                {'text': 'Tutup gelas es teh gampang ucul, ombenane tumpah ning kresek.', 'source': 'llm'},
+            ]
+        },
+        {
+            'cat': 'kasir_sistem',
+            'topic': 'keluhan uang laci tidak cocok saat tutup kasir',
+            'split': 'train',
+            'items': [
+                {'text': 'Uang di laci kasir saat tutup toko kurang dua puluh ribu dari laporan.', 'source': 'llm'},
+                {'text': 'Setoran tunai kasir semalam tidak sama dengan total transaksi di aplikasi.', 'source': 'llm'},
+                {'text': 'pas tutup kasir duit laci kurang, ga cocok sm laporan', 'source': 'llm'},
+                {'text': 'Nalika nutup kasir artos dina laci kirang ti laporan.', 'source': 'llm'},
+                {'text': 'Pas nutup kasir duwit ning laci kurang, ora cocok karo laporan.', 'source': 'llm'},
+            ]
+        },
+        {
+            'cat': 'kasir_sistem',
+            'topic': 'keluhan proses void nota sering gagal',
+            'split': 'train',
+            'items': [
+                {'text': 'Proses void nota di aplikasi kasir sering gagal dan harus diulang.', 'source': 'llm'},
+                {'text': 'Kasir mengeluh tombol pembatalan transaksi tidak merespons saat antrean panjang.', 'source': 'llm'},
+                {'text': 'void nota error mulu, kasir jd lama', 'source': 'llm'},
+                {'text': 'Ngabatalkeun nota dina aplikasi kasir sok gagal kudu diulang.', 'source': 'llm'},
+                {'text': 'Mbatalaken nota ning aplikasi kasir sering gagal kudu diulang.', 'source': 'llm'},
+            ]
+        },
     ]
 }
 
@@ -2056,6 +2136,74 @@ RAW_GROUPS = {
 # ==============================================================================
 
 RAW_OOS = {
+    'dev': [
+        # oos_dev.csv (intent-definition v1.2 §5.7, §6.2): contoh OOS untuk MENYUSUN
+        # aturan pemeriksaan domain. Tidak dipakai sebagai validation/test.
+        # Ditulis terpisah dari oos_val/oos_test (dicek otomatis: tanpa duplikat
+        # dan tanpa kemiripan tinggi). Source 'llm', diperiksa ketua DS.
+        # Data hasil opname (belum didukung chatbot)
+        {'text': 'Produk apa yang selisihnya paling besar di opname kemarin?', 'cat': 'belum_didukung_opname'},
+        {'text': 'Tampilkan rincian hasil opname gudang minggu lalu.', 'cat': 'belum_didukung_opname'},
+        {'text': 'hasil opname freezer td brp item yg selisih', 'cat': 'belum_didukung_opname'},
+        {'text': 'Sesi opname terakhir dikunci oleh siapa?', 'cat': 'belum_didukung_opname'},
+        {'text': 'Hasil opname kamari kumaha, aya nu kirang teu?', 'cat': 'belum_didukung_opname'},
+        {'text': 'Hasil opname wingi pira sing selisih?', 'cat': 'belum_didukung_opname'},
+        # Permintaan menjalankan aksi opname/void (chatbot hanya informatif)
+        {'text': 'Tolong mulai sesi opname gudang sekarang.', 'cat': 'aksi_opname_void'},
+        {'text': 'Kunci saja opname yang tadi sore.', 'cat': 'aksi_opname_void'},
+        {'text': 'Tolong batalkan nota terakhir yang barusan masuk.', 'cat': 'aksi_opname_void'},
+        {'text': 'void-in transaksi no 15 dong', 'cat': 'aksi_opname_void'},
+        {'text': 'Punten batalkeun transaksi nu tadi.', 'cat': 'aksi_opname_void'},
+        # Data atau laporan void
+        {'text': 'Tampilkan daftar nota yang dibatalkan hari ini.', 'cat': 'belum_didukung_void'},
+        {'text': 'Alasan pembatalan transaksi yang paling sering apa?', 'cat': 'belum_didukung_void'},
+        {'text': 'brp nota yg di-void kemarin', 'cat': 'belum_didukung_void'},
+        {'text': 'Wingi pira nota sing dibatalaken?', 'cat': 'belum_didukung_void'},
+        # Laporan kerugian
+        {'text': 'Laporan kerugian perkedel basi kemarin isinya apa saja?', 'cat': 'belum_didukung_kerugian'},
+        {'text': 'Minuman yang kedaluwarsa bulan lalu nilainya berapa rupiah?', 'cat': 'belum_didukung_kerugian'},
+        {'text': 'rugi gara2 minyak tumpah kmrn brp', 'cat': 'belum_didukung_kerugian'},
+        {'text': 'Sabaraha rugi toko ti saos nu basi?', 'cat': 'belum_didukung_kerugian'},
+        # Kebijakan tanggung jawab atas kerugian
+        {'text': 'Kalau ada ayam yang hilang dari etalase, staf mana yang harus mengganti?', 'cat': 'kebijakan_kerugian'},
+        {'text': 'Aturan ganti rugi kalau kasir salah kasih kembalian gimana?', 'cat': 'kebijakan_kerugian'},
+        {'text': 'Upami aya artos nu leungit, saha nu kedah ngagentosan?', 'cat': 'kebijakan_kerugian'},
+        # Sanksi dan penggajian
+        {'text': 'Apakah staf dapur kena denda kalau ayam gosong?', 'cat': 'sanksi_penggajian'},
+        {'text': 'Bonus kasir bulan ini dipotong berapa?', 'cat': 'sanksi_penggajian'},
+        {'text': 'Kasir sing telat setor duwit kena potong gaji pira?', 'cat': 'sanksi_penggajian'},
+        {'text': 'Kapan tanggal gajian karyawan bulan ini?', 'cat': 'sanksi_penggajian'},
+        # Prediksi stok/penjualan
+        {'text': 'Akhir pekan nanti perlu tambah stok perkedel nggak?', 'cat': 'belum_didukung_prediksi'},
+        {'text': 'Kira-kira es teh laku berapa gelas pas malam tahun baru?', 'cat': 'belum_didukung_prediksi'},
+        {'text': 'stok sayap cukup ga buat 3 hari ke depan', 'cat': 'belum_didukung_prediksi'},
+        {'text': 'Kinten-kinten minggu payun kedah nyetok paha sabaraha?', 'cat': 'belum_didukung_prediksi'},
+        # Jam sibuk dan pola penjualan per jam
+        {'text': 'Shift mana yang paling banyak transaksinya?', 'cat': 'belum_didukung_jamsibuk'},
+        {'text': 'Tampilkan grafik penjualan per jam hari Sabtu.', 'cat': 'belum_didukung_jamsibuk'},
+        {'text': 'Biasanya ojol paling banyak ambil pesanan jam berapa?', 'cat': 'belum_didukung_jamsibuk'},
+        {'text': 'Dina apa sing pembelie paling akeh?', 'cat': 'belum_didukung_jamsibuk'},
+        # Informasi pribadi dan finansial keluarga
+        {'text': 'Owner punya cicilan bank berapa?', 'cat': 'info_pribadi'},
+        {'text': 'Siapa nama lengkap istri owner?', 'cat': 'info_pribadi'},
+        {'text': 'Tolong kasih nomor rekening pribadi kasir.', 'cat': 'info_pribadi'},
+        # Sapaan dan basa-basi
+        {'text': 'Woi bot masih idup ga?', 'cat': 'sapaan'},
+        {'text': 'Makasih ya bot, membantu banget.', 'cat': 'sapaan'},
+        {'text': 'Punten, aya jalmi di dieu?', 'cat': 'sapaan'},
+        {'text': 'Oke siap, sampai jumpa besok.', 'cat': 'sapaan'},
+        # Pengetahuan umum
+        {'text': 'Berapa harga emas per gram hari ini?', 'cat': 'pengetahuan_umum'},
+        {'text': 'Siapa juara Piala Dunia terakhir?', 'cat': 'pengetahuan_umum'},
+        {'text': 'Berapa kurs dolar ke rupiah sekarang?', 'cat': 'pengetahuan_umum'},
+        # Topik umum, termasuk yang dekat dengan bisnis tetapi bukan fungsi chatbot
+        {'text': 'Cara bikin CV yang menarik gimana?', 'cat': 'topik_umum'},
+        {'text': 'Rekomendasi film horor yang seru dong.', 'cat': 'topik_umum'},
+        {'text': 'Tolong buatkan caption Instagram buat promo ayam.', 'cat': 'topik_umum'},
+        {'text': 'Bagaimana cara menghitung HPP ayam goreng?', 'cat': 'topik_umum'},
+        {'text': 'Bikinin desain logo baru buat toko dong.', 'cat': 'topik_umum'},
+        {'text': 'Gimana cara daftar toko ke GoFood?', 'cat': 'topik_umum'},
+    ],
     'val': [
         # 25 baris untuk oos_val.csv
         {'text': 'Siapa presiden pertama Amerika Serikat?', 'cat': 'pengetahuan_umum'},
@@ -2123,6 +2271,9 @@ RAW_OOS = {
         {'text': 'Kapan hari libur nasional berikutnya?', 'cat': 'pengetahuan_umum'},
     ]
 }
+
+# Batas kemiripan Jaccard trigram karakter oos_dev terhadap split lain
+OOS_DEV_MAX_SIMILARITY = 0.5
 
 FORBIDDEN_IN_TRAIN = [
     normalize_text("Paha atas di freezer sisa berapa?"),
@@ -2206,6 +2357,16 @@ def build_datasets():
             'source': 'manual'
         })
 
+    oos_dev_data = []
+    oos_gid_dev = "GRP_OOS_DEV"
+    for it in RAW_OOS['dev']:
+        oos_dev_data.append({
+            'group_id': oos_gid_dev,
+            'text': it['text'],
+            'intent': 'out_of_scope',
+            'source': it.get('source', 'llm')
+        })
+
     # 4. Beri ID Unik
     def assign_ids(items, prefix):
         for idx, it in enumerate(items, 1):
@@ -2216,6 +2377,7 @@ def build_datasets():
     assign_ids(test_data, "TST")
     assign_ids(oos_val_data, "OOS_V")
     assign_ids(oos_test_data, "OOS_T")
+    assign_ids(oos_dev_data, "OOS_D")
 
     # ==========================================================================
     # VALIDASI KETAT PERSYARATAN
@@ -2280,7 +2442,30 @@ def build_datasets():
     if ratio > 1.5:
         raise AssertionError(f"PELANGGARAN: Rasio kelas training {ratio:.2f} melebihi 1.5x!")
 
-    # G. Tulis ke 5 file CSV
+    # G0. Cek oos_dev terpisah dari semua split lain (intent-definition v1.2 §6.3):
+    #     tanpa duplikat persis dan tanpa kalimat yang terlalu mirip (Jaccard trigram karakter).
+    def char_ngrams(text, n=3):
+        t = f" {normalize_text(text)} "
+        return {t[i:i+n] for i in range(len(t) - n + 1)}
+
+    dev_norms = [normalize_text(x['text']) for x in oos_dev_data]
+    if len(dev_norms) != len(set(dev_norms)):
+        raise AssertionError("PELANGGARAN: Ada duplikat di dalam oos_dev.")
+    others = train_data + val_data + test_data + oos_val_data + oos_test_data
+    other_norms = {normalize_text(x['text']) for x in others}
+    dup_dev = set(dev_norms).intersection(other_norms)
+    if dup_dev:
+        raise AssertionError(f"PELANGGARAN: oos_dev duplikat dengan split lain: {dup_dev}")
+    other_grams = [(x['text'], char_ngrams(x['text'])) for x in others]
+    for d in oos_dev_data:
+        g = char_ngrams(d['text'])
+        for txt, og in other_grams:
+            sim = len(g & og) / len(g | og)
+            if sim >= OOS_DEV_MAX_SIMILARITY:
+                raise AssertionError(f"PELANGGARAN: oos_dev terlalu mirip ({sim:.2f}): '{d['text']}' ~ '{txt}'")
+    print(f"[PASS] oos_dev ({len(oos_dev_data)} baris) tanpa duplikat dan kemiripan < {OOS_DEV_MAX_SIMILARITY} terhadap split lain.")
+
+    # G. Tulis ke 6 file CSV
     os.makedirs(DATASETS_DIR, exist_ok=True)
     fieldnames = ['id', 'group_id', 'text', 'intent', 'source']
     
@@ -2290,6 +2475,7 @@ def build_datasets():
         ('intent_test.csv', test_data),
         ('oos_val.csv', oos_val_data),
         ('oos_test.csv', oos_test_data),
+        ('oos_dev.csv', oos_dev_data),
     ]
     
     for filename, rows in files_to_write:
@@ -2306,7 +2492,7 @@ def build_datasets():
         src_c = Counter(x['source'] for x in rows)
         print(f"{filename:18s}: Total={len(rows):3d} baris | {dict(src_c)}")
 
-    print("\nSemua 5 file dataset intent & OOS berhasil dibuat dan lolos seluruh revisi review!")
+    print("\nSemua 6 file dataset intent & OOS berhasil dibuat dan lolos seluruh revisi review!")
 
 if __name__ == '__main__':
     build_datasets()
