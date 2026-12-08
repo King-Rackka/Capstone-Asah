@@ -1,0 +1,49 @@
+id,text,label,source
+SEN_TST0001,"Ayam dada atasnya besar, renyah di luar dan lembut di dalam.",positif,manual
+SEN_TST0002,Pelayanan ramah dan proses pembayaran di kasir berlangsung cepat.,positif,manual
+SEN_TST0003,Bumbu marinasi meresap sempurna sehingga daging ayam terasa gurih.,positif,manual
+SEN_TST0004,Paket Hemat Paha Bawah sangat layak dibeli dengan harga terjangkau.,positif,manual
+SEN_TST0005,"Perkedel gorengnya gurih dan lembut, pas sebagai lauk pendamping.",positif,manual
+SEN_TST0006,Saus hot lava pedasnya mantap dan cocok dengan ayam goreng.,positif,manual
+SEN_TST0007,Minuman es teh dan lemon tea disajikan dingin dan menyegarkan.,positif,manual
+SEN_TST0008,Pesanan takeaway dibungkus rapi sehingga tidak tumpah saat dibawa.,positif,manual
+SEN_TST0009,Kebersihan area kasir dan etalase makanan terjaga dengan baik.,positif,manual
+SEN_TST0010,Pesanan ojol lengkap sesuai permintaan dan masih hangat saat tiba.,positif,manual
+SEN_TST0011,kulit ayamnya garing bgt ga berminyak enak pol,positif,manual
+SEN_TST0012,kasirnya ramah bgt pesenan cepet kelar,positif,manual
+SEN_TST0013,paha atasnya juicy empuk cocok buat makan siang,positif,manual
+SEN_TST0014,saus kejunya mantep gurih anak2 pada suka,positif,manual
+SEN_TST0015,beli paket hemat murah meriah tp bikin kenyang,positif,manual
+SEN_TST0016,bayar qris cepet bgt ga pake ribet,positif,manual
+SEN_TST0017,pesenan wa tepat waktu bgt nyampe langsung ambil,positif,manual
+SEN_TST0018,"Hayamna garing sareng gurih pisan, pelayananna oge gancang.",positif,manual
+SEN_TST0019,Paket hematna raos pisan nasina haneut sareng pulen.,positif,manual
+SEN_TST0020,Kasirna bageur pisan ngalayanan pembeli ku sabar.,positif,manual
+SEN_TST0021,Ayam gorenge enak pisan bumbune kerasa tekan jero.,positif,manual
+SEN_TST0022,"Bungkusane rapi tur resik, panganan esih anget.",positif,manual
+SEN_TST0023,Pelayanane cepet nemen ora nganggo suwe ning kasir.,positif,manual
+SEN_TST0024,Sega karo perkedel rasane gurih cocok kanggo mangan awan.,positif,manual
+SEN_TST0025,Ayam gorengnya terlalu berminyak dan kulitnya terasa lembek.,negatif,manual
+SEN_TST0026,Daging ayam bagian dalam masih mentah dan belum matang sempurna.,negatif,manual
+SEN_TST0027,Rasa bumbu ayam hari ini terlalu asin sehingga tidak enak dimakan.,negatif,manual
+SEN_TST0028,Pesanan takeaway kurang satu potong dada atas saat dibuka di rumah.,negatif,manual
+SEN_TST0029,Kasir salah memasukkan menu pesanan dan tidak mengecek ulang.,negatif,manual
+SEN_TST0030,Waktu tunggu di kasir sangat lama padahal antrean tidak banyak.,negatif,manual
+SEN_TST0031,Pelayanan staf kurang ramah saat pelanggan menanyakan ketersediaan paket.,negatif,manual
+SEN_TST0032,Ayam yang disajikan dari etalase sudah dingin dan keras.,negatif,manual
+SEN_TST0033,Potongan paha bawah ukurannya sangat kecil tidak sebanding dengan harga.,negatif,manual
+SEN_TST0034,Nasi pada menu paket terasa agak basi dan berbau kurang sedap.,negatif,manual
+SEN_TST0035,ayamnya gosong pait bgt ga enak dimakan,negatif,manual
+SEN_TST0036,kulit krispinya melempem alot bgt ga sesuai ekspektasi,negatif,manual
+SEN_TST0037,pesen lewat wa lama bgt siapnya bikin telat makan,negatif,manual
+SEN_TST0038,saus tumpah d dalem plastik gara2 nutupnya ga rapet,negatif,manual
+SEN_TST0039,es tehnya tawar bgt kyk ga dikasih gula sm sekali,negatif,manual
+SEN_TST0040,perkedelnya ancur pas nyampe rumah berminyak bgt,negatif,manual
+SEN_TST0041,sering kehabisan stok paha atas pas jam makan siang,negatif,manual
+SEN_TST0042,"Hayamna tiis sareng keras, bumbuna oge henteu nyerep.",negatif,manual
+SEN_TST0043,Pesenan kirang hiji potongan kumargi kasir kirang taliti.,negatif,manual
+SEN_TST0044,Ngantri di kasir lami pisan matak kesel ngantosanana.,negatif,manual
+SEN_TST0045,Ayam gorenge keasinan nemen daginge esih rada mentah.,negatif,manual
+SEN_TST0046,Pelayanane suwe pisan tur kasire kurang ramah ning pembeli.,negatif,manual
+SEN_TST0047,Bungkusane bocor dadi sause wutah ning jero kresek.,negatif,manual
+SEN_TST0048,Segane atos tur adem ora enak dipangan karo ayam.,negatif,manual

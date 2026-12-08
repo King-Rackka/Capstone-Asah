@@ -113,3 +113,22 @@ Sebanyak 50 sampel acak dari dataset intent disiapkan untuk pemeriksaan silang d
 ### 4. Keterbatasan
 - Data teks disusun secara semi-sintetis dan kurasi manual berbasis skenario operasional Madani Fried Chicken karena chatbot belum dirilis ke produksi (belum tersedia data riil `chat_log`).
 - Pertanyaan out-of-scope tidak dilatihkan sebagai kelas kelima pada classifier, melainkan ditangani melalui guardrail threshold terpisah.
+
+---
+
+## Dataset Sentimen Ulasan (DS-06 / H-07)
+
+Dataset sentimen ulasan disusun untuk melatih dan mengevaluasi model analisis sentimen (`AI-10`) sesuai ketentuan `docs/intent-definition.md` §7.
+
+### 1. File Dataset & Distribusi
+- Script generator: `scripts/generate_sentiment_dataset.py`.
+- `datasets/sentiment_train.csv` (**224 baris**, 70%): `positif`: 112, `negatif`: 112 (`manual`: 148, `llm`: 76).
+- `datasets/sentiment_val.csv` (**48 baris**, 15%): `positif`: 24, `negatif`: 24 (`manual`: 38, `llm`: 10).
+- `datasets/sentiment_test.csv` (**48 baris**, 15%, **100% manual**): `positif`: 24, `negatif`: 24.
+- Total: **320 baris** (160 per label `>= 150`, rasio seimbang **1.00x** `<= 1.5x`), kolom `id,text,label,source` (UTF-8, LF).
+
+### 2. Validasi & Keterbatasan (§7.5)
+- **Bebas duplikat & identitas pribadi:** 0 duplikat teks lintas `train`/`val`/`test` setelah normalisasi; seluruh kalimat bebas nama orang, nomor telepon, maupun alamat pribadi.
+- **Variasi bahasa:** Mencakup ulasan formal, informal/singkatan, serta variasi bahasa Sunda dan Jawa Serang terkait kualitas makanan, paket, pelayanan kasir/ojol, dan kebersihan toko.
+- **Kalimat ambigu yang dibuang:** Sebanyak **12 kalimat** ulasan ambigu/campuran/netral (`AMBIGUOUS_EXCLUDED` di script) disisihkan dan tidak dimasukkan ke dataset karena enum database saat ini hanya mendukung `positif` dan `negatif`.
+- **Keterbatasan:** Disusun secara kurasi manual & semi-sintetis berbasis operasional toko karena belum ada data ulasan pelanggan produksi.

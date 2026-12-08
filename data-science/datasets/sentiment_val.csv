@@ -1,0 +1,49 @@
+id,text,label,source
+SEN_VAL0001,"Ayam gorengnya garing, gurih, dan masih panas saat diterima.",positif,manual
+SEN_VAL0002,Pelayanan kasir sangat cepat dan ramah kepada setiap pembeli.,positif,manual
+SEN_VAL0003,Paket Besar Dada Atas porsinya pas dan mengenyangkan.,positif,manual
+SEN_VAL0004,"Saus kejunya gurih lembut, cocok banget dicocol ke ayam krispi.",positif,manual
+SEN_VAL0005,"Perkedelnya enak dan empuk, bumbunya terasa pas.",positif,manual
+SEN_VAL0006,Es teh manisnya dingin segar dan harganya sangat terjangkau.,positif,manual
+SEN_VAL0007,"Kemasan takeaway rapi dan bersih, makanan tetap hangat di jalan.",positif,manual
+SEN_VAL0008,Bayar pakai QRIS cepat tanpa kendala sama sekali.,positif,manual
+SEN_VAL0009,Pesanan WhatsApp sudah siap saat saya datang ke toko.,positif,manual
+SEN_VAL0010,Etalase toko bersih dan potongan ayam tertata sangat rapi.,positif,manual
+SEN_VAL0011,paha bawahnya gurih bgt kulitnya kriuk tahan lama,positif,manual
+SEN_VAL0012,kasirnya sat set ramah bgt ga bikin nunggu lama,positif,manual
+SEN_VAL0013,nasi pulen ayamnya anget mantap pol buat makan siang,positif,manual
+SEN_VAL0014,mix platter enak bgt porsinya gede buat sharing,positif,manual
+SEN_VAL0015,thai tea-nya seger kental ga pelit rasa,positif,manual
+SEN_VAL0016,Hayam gorengna raos pisan garing sareng hipu.,positif,manual
+SEN_VAL0017,Pelayanan kasirna sae pisan gancang tur ramah.,positif,manual
+SEN_VAL0018,Paha ngisore gurih nemen kulitne kriuk pisan.,positif,manual
+SEN_VAL0019,Warunge resik pisan pelayanane cepet ora suwe.,positif,manual
+SEN_VAL0020,Bumbu meresap hingga ke daging terdalam dengan tekstur kulit renyah.,positif,llm
+SEN_VAL0021,Pesanan ojek online dikemas aman sehingga tiba dalam kondisi baik.,positif,llm
+SEN_VAL0022,Kualitas rasa selalu terjaga dan porsinya memuaskan pelanggan.,positif,llm
+SEN_VAL0023,Staf dapur cekatan menyiapkan pesanan tanpa membuat antrean menumpuk.,positif,llm
+SEN_VAL0024,Harga bersahabat dengan kualitas ayam goreng yang lezat dan segar.,positif,llm
+SEN_VAL0025,Ayam gorengnya terlalu asin dan kulitnya sudah tidak renyah lagi.,negatif,manual
+SEN_VAL0026,Bagian dalam paha atas masih kurang matang saat dibelah.,negatif,manual
+SEN_VAL0027,Pesanan takeaway kurang satu porsi nasi setelah dicek di rumah.,negatif,manual
+SEN_VAL0028,Antrean di kasir terlalu panjang dan pelayanan berjalan lambat.,negatif,manual
+SEN_VAL0029,"Kasir salah memberikan potongan ayam, tidak sesuai pesanan awal.",negatif,manual
+SEN_VAL0030,Ayam di etalase sudah dingin karena lampu penghangat tidak menyala.,negatif,manual
+SEN_VAL0031,Minyak pada ayam goreng terlalu banyak sehingga terasa enek.,negatif,manual
+SEN_VAL0032,Es teh manisnya terasa hambar dan kurang dingin.,negatif,manual
+SEN_VAL0033,Perkedelnya hancur di dalam bungkus dan terlalu berminyak.,negatif,manual
+SEN_VAL0034,Meja kasir kotor oleh tumpahan saus dan remahan makanan.,negatif,manual
+SEN_VAL0035,paha bawahnya kecil bgt dagingnya dikit tepung doang,negatif,manual
+SEN_VAL0036,antri lama bgt stafnya kurang sigap melayani,negatif,manual
+SEN_VAL0037,pesenan ojol kurang perkedel ga dicek sblm dikirim,negatif,manual
+SEN_VAL0038,kulit ayamnya alot bgt susah dikunyah,negatif,manual
+SEN_VAL0039,saus kejunya bau asem agak aneh ga layak makan,negatif,manual
+SEN_VAL0040,Hayam gorengna tiis pisan sareng rasana keasinan.,negatif,manual
+SEN_VAL0041,Kasir lepat nyatet pesenan dugi ka barangna kirang.,negatif,manual
+SEN_VAL0042,Ayame akeh lengane nemen kulitne wis melempem.,negatif,manual
+SEN_VAL0043,Pelayanan kasire suwe pisan marai kesuwen ngenteni.,negatif,manual
+SEN_VAL0044,Bumbu marinasi kurang terasa sehingga daging ayam cenderung hambar.,negatif,llm
+SEN_VAL0045,Kemasan takeaway bocor dan membuat saus tumpah di dalam kantong.,negatif,llm
+SEN_VAL0046,Stok dada atas sering kosong saat jam makan siang sehingga pembeli kecewa.,negatif,llm
+SEN_VAL0047,Nasi putih terasa agak keras dan kurang hangat saat disajikan.,negatif,llm
+SEN_VAL0048,Koordinasi antara kasir dan dapur lambat saat toko mulai ramai.,negatif,llm

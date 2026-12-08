@@ -1,0 +1,225 @@
+id,text,label,source
+SEN_TRN0001,Ayam gorengnya renyah di luar dan dagingnya tetap empuk di dalam.,positif,manual
+SEN_TRN0002,"Bumbu marinasi dada atas meresap sampai ke tulang, mantap banget.",positif,manual
+SEN_TRN0003,"Paha bawahnya gurih, masih hangat pas baru diangkat dari penggorengan.",positif,manual
+SEN_TRN0004,Kulit ayam krispinya tahan lama dan tidak alot meskipun dibawa pulang.,positif,manual
+SEN_TRN0005,"Sayap gorengnya garing sempurna, anak-anak di rumah suka sekali.",positif,manual
+SEN_TRN0006,"Dada bawah ukurannya besar dan dagingnya juicy, puas makannya.",positif,manual
+SEN_TRN0007,Ayamnya tidak bau amis sama sekali dan bumbunya pas di lidah.,positif,manual
+SEN_TRN0008,"Teksturnya crispy banget, minyaknya juga tiris tidak bikin enek.",positif,manual
+SEN_TRN0009,Paha atasnya tebal dan matang merata sampai ke bagian dalam.,positif,manual
+SEN_TRN0010,"Bumbu tepungnya gurih nagih, cocok dimakan pakai nasi hangat.",positif,manual
+SEN_TRN0011,ayamnya enak bgt msh anget pas nyampe rumah,positif,manual
+SEN_TRN0012,kulit krispinya juara garing pol ga berminyak,positif,manual
+SEN_TRN0013,dada atasnya gede bgt puas makan pake nasi,positif,manual
+SEN_TRN0014,bumbu meresap bgt sampe dalem dagingnya empuk,positif,manual
+SEN_TRN0015,paha bawah favorit keluarga selalu gurih dan renyah,positif,manual
+SEN_TRN0016,Hayam gorengna raos pisan garing di luar empuk di lebet.,positif,manual
+SEN_TRN0017,Ayam gorenge enak nemen kriuk tur ora amis.,positif,manual
+SEN_TRN0018,Rasa bumbu hayamna pas pisan teu keasinan.,positif,manual
+SEN_TRN0019,Paha luhurna ageung sareng dagingna hipu pisan.,positif,manual
+SEN_TRN0020,Kulit hayamna renyuk pisan murangkalih resep.,positif,manual
+SEN_TRN0021,Ayam goreng Madani selalu konsisten enak setiap kali beli di sini.,positif,llm
+SEN_TRN0022,"Kualitas daging ayamnya terasa segar, tidak kering dan penuh rasa.",positif,llm
+SEN_TRN0023,Gorengannya matang sempurna dengan warna keemasan yang menggugah selera.,positif,llm
+SEN_TRN0024,Potongan paha atas sangat lembut dan bumbunya terasa gurih alami.,positif,llm
+SEN_TRN0025,"Tepung krispinya ringan dan renyah, tidak keras saat digigit.",positif,llm
+SEN_TRN0026,Makan paha bawah hangat dengan saus keju rasanya luar biasa enak.,positif,llm
+SEN_TRN0027,Ayamnya harum rempah dan sama sekali tidak terasa minyak berlebih.,positif,llm
+SEN_TRN0028,Daging dada ayamnya lembut dan tidak seret di tenggorokan.,positif,llm
+SEN_TRN0029,Sudah langganan tiap minggu dan kualitas ayamnya tidak pernah mengecewakan.,positif,llm
+SEN_TRN0030,Porsi potongan ayamnya besar-besar sebanding dengan harganya.,positif,llm
+SEN_TRN0031,"Paket Besar Dada Atas mengenyangkan sekali, nasinya pulen dan hangat.",positif,manual
+SEN_TRN0032,Paket Hemat Paha Bawah ramah di kantong tapi porsinya tetap ngenyangin.,positif,manual
+SEN_TRN0033,"Perkedelnya lembut di dalam, gurih, dan tidak hancur pas digigit.",positif,manual
+SEN_TRN0034,Saus hot lava pedasnya nampol bikin nafsu makan nambah.,positif,manual
+SEN_TRN0035,"Saus cheese kejunya creamy dan gurih, cocok buat cocolan ayam.",positif,manual
+SEN_TRN0036,"Mix Platter isinya lengkap, kentang sosis nuggetnya matang pas.",positif,manual
+SEN_TRN0037,Es teh manisnya segar banget dan manisnya pas tidak kemanisan.,positif,manual
+SEN_TRN0038,Thai tea-nya kental dan wangi tehnya kerasa banget.,positif,manual
+SEN_TRN0039,Lemon tea dinginnya bikin seger abis makan ayam goreng panas.,positif,manual
+SEN_TRN0040,"Nasi putihnya pulen, porsinya pas buat makan siang.",positif,manual
+SEN_TRN0041,paket besar paha atas mantep bgt kenyang poll,positif,manual
+SEN_TRN0042,perkedelnya enak bgt lembut gurih cocok buat lauk tambahan,positif,manual
+SEN_TRN0043,saus kejunya creamy bgt favorit bocil d rumah,positif,manual
+SEN_TRN0044,es teh manisnya seger manisnya pas ga bikin serik,positif,manual
+SEN_TRN0045,mix platter worth it bgt buat rame2,positif,manual
+SEN_TRN0046,Paket hematna mirah tapi wareg pisan nasina pulen.,positif,manual
+SEN_TRN0047,Perkedelna hipu sareng gurih raos pisan.,positif,manual
+SEN_TRN0048,Es tehna tiis seger pisan pas pisan siang kieu.,positif,manual
+SEN_TRN0049,Sega ning paket besar akeh tur pulen enak.,positif,manual
+SEN_TRN0050,Saus hot lavane pedes mantep cocok karo ayam krispi.,positif,manual
+SEN_TRN0051,Menu paket lengkap sangat praktis untuk makan siang di kantor.,positif,llm
+SEN_TRN0052,Kentang goreng pada Mix Platter renyah dan porsinya cukup banyak.,positif,llm
+SEN_TRN0053,"Kopi 2002 rasanya nikmat, pas diminum sambil bersantai.",positif,llm
+SEN_TRN0054,Es krim cup-nya manis lembut dan disukai anak-anak.,positif,llm
+SEN_TRN0055,Saus keju memberikan cita rasa gurih yang pas untuk cocolan nugget.,positif,llm
+SEN_TRN0056,Perkedel kentangnya terasa berbumbu dan tidak terlalu berminyak.,positif,llm
+SEN_TRN0057,Varian minuman dinginnya lengkap dan semuanya menyegarkan.,positif,llm
+SEN_TRN0058,Paket Sayap sangat pas untuk camilan sore yang mengenyangkan.,positif,llm
+SEN_TRN0059,Nasi hangat ditambah ayam dada bawah crispy benar-benar nikmat.,positif,llm
+SEN_TRN0060,Lychee yakult-nya segar manis asam pas di tenggorokan.,positif,llm
+SEN_TRN0061,"Pelayanan kasirnya ramah, senyum terus, dan cepat proses bayarnya.",positif,manual
+SEN_TRN0062,Antrean cepat terurai karena staf dapur sigap menggoreng.,positif,manual
+SEN_TRN0063,Pesanan lewat WhatsApp langsung disiapkan tepat waktu tanpa nunggu lama.,positif,manual
+SEN_TRN0064,"Pesanan ojol dikemas rapi dengan kardus bersih, tidak ada yang tumpah.",positif,manual
+SEN_TRN0065,Pembayaran QRIS di kasir gampang dan langsung terkonfirmasi cepat.,positif,manual
+SEN_TRN0066,"Tokonya bersih, etalase ayam tertata rapi dan kelihatan higienis.",positif,manual
+SEN_TRN0067,Kasir teliti mengecek ulang isi pesanan sebelum diserahkan ke pembeli.,positif,manual
+SEN_TRN0068,Staf dapur cekatan melayani pesanan dalam jumlah banyak untuk acara.,positif,manual
+SEN_TRN0069,Harga sangat bersahabat untuk ukuran ayam goreng krispi seenak ini.,positif,manual
+SEN_TRN0070,Bakal balik lagi beli di sini karena rasa dan pelayanannya memuaskan.,positif,manual
+SEN_TRN0071,kasirnya ramah bgt gercep ga pake lama,positif,manual
+SEN_TRN0072,pesen via wa cepet bgt siapnya tinggal ambil,positif,manual
+SEN_TRN0073,packing ojolnya rapi aman ga bocor samsek,positif,manual
+SEN_TRN0074,bayar qris sat set langsung kelar,positif,manual
+SEN_TRN0075,tempatnya bersih etalasenya rapi jd yakin belinya,positif,manual
+SEN_TRN0076,Pelayanan kasirna ramah pisan sareng gancang ngalayananana.,positif,manual
+SEN_TRN0077,Tokona bersih rapih katingal higienis pisan.,positif,manual
+SEN_TRN0078,Kasire bageur tur cepet pisan nglayani pembeli.,positif,manual
+SEN_TRN0079,Bungkusane rapi aman ora tumpah ning dalan.,positif,manual
+SEN_TRN0080,Warunge resik pisan ayam ning etalase keton seger.,positif,manual
+SEN_TRN0081,Proses pemesanan sangat lancar dari kasir hingga penyerahan makanan.,positif,llm
+SEN_TRN0082,Kemasan takeaway kuat dan menjaga suhu ayam tetap hangat sampai rumah.,positif,llm
+SEN_TRN0083,Karyawan bekerja dengan cekatan dan sangat sopan kepada pelanggan.,positif,llm
+SEN_TRN0084,Pemesanan partai kecil untuk rapat berjalan mulus tanpa kesalahan item.,positif,llm
+SEN_TRN0085,Kondisi meja dan area kasir selalu terjaga kebersihannya.,positif,llm
+SEN_TRN0086,Respon admin WhatsApp cepat dan informatif menanyakan stok tersedia.,positif,llm
+SEN_TRN0087,Tidak perlu menunggu lama karena stok etalase selalu siap hangat.,positif,llm
+SEN_TRN0088,Kombinasi harga terjangkau dan kualitas rasa membuat pelanggan betah.,positif,llm
+SEN_TRN0089,Struk pembayaran jelas dan seluruh item pesanan sesuai permintaan.,positif,llm
+SEN_TRN0090,"Pelayanan sangat memuaskan, layak direkomendasikan ke teman-teman.",positif,llm
+SEN_TRN0091,Anak saya doyan banget sama nugget dan sosis gorengnya.,positif,manual
+SEN_TRN0092,Ayam gorengnya empuk cocok buat orang tua yang susah ngunyah keras.,positif,manual
+SEN_TRN0093,Beli sore-sore tetap dapat ayam yang masih renyah dan hangat.,positif,manual
+SEN_TRN0094,Pelanggan memuji ukuran dada atas yang besar hari ini.,positif,manual
+SEN_TRN0095,"Orderan 10 paket besar beres tepat waktu, semua senang.",positif,manual
+SEN_TRN0096,paha atasnya juicy bgt ga kering sm sekali,positif,manual
+SEN_TRN0097,mantap bgt pelayanannya meski rame tetep sabar,positif,manual
+SEN_TRN0098,sambel sama saus lavanya pedesnya bikin nagih,positif,manual
+SEN_TRN0099,gorengan kloter pagi fresh bgt harum semerbak,positif,manual
+SEN_TRN0100,best lah ayam goreng langganan di serang,positif,manual
+SEN_TRN0101,"Ayam gorengna garing pisan, raos dianggo tuang siang.",positif,manual
+SEN_TRN0102,Pelanggan ngaraos puas pisan ku rasa sareng porsina.,positif,manual
+SEN_TRN0103,Sega anget karo paha ngisor rasane mantep nemen.,positif,manual
+SEN_TRN0104,"Kasirna cekatan, pesanan tepat kabeh teu aya nu lepat.",positif,manual
+SEN_TRN0105,"Rasa dan kerenyahan tepungnya seimbang, sangat nikmat disantap hangat.",positif,llm
+SEN_TRN0106,Setiap kunjungan selalu mendapatkan ayam segar dari kloter terbaru.,positif,llm
+SEN_TRN0107,Kebersihan area penyajian sangat terjaga sehingga nyaman berbelanja.,positif,llm
+SEN_TRN0108,Paket hemat benar-benar membantu menghemat biaya makan harian.,positif,llm
+SEN_TRN0109,Minuman racikan disajikan dingin sempurna untuk menemani ayam pedas.,positif,llm
+SEN_TRN0110,Pelayanan ramah dan cepat membuat pengalaman belanja sangat menyenangkan.,positif,llm
+SEN_TRN0111,Pembeli langsung memberikan pujian karena pesanan sesuai dan masih panas.,positif,llm
+SEN_TRN0112,Sangat puas dengan kualitas makanan dan keramahan seluruh staf toko.,positif,llm
+SEN_TRN0113,"Ayam gorengnya terlalu asin, pembeli komplain tidak sanggup menghabiskan.",negatif,manual
+SEN_TRN0114,Daging ayam bagian dalam masih mentah dan ada bekas darah di tulang.,negatif,manual
+SEN_TRN0115,Kulit ayam sudah lembek dan alot padahal baru saja dibeli.,negatif,manual
+SEN_TRN0116,Ayamnya terlalu berminyak seperti belum ditiriskan sebelum disajikan.,negatif,manual
+SEN_TRN0117,"Bumbu marinasi tidak meresap, bagian dalam dagingnya terasa hambar.",negatif,manual
+SEN_TRN0118,Potongan paha bawah hari ini sangat kecil tidak sesuai harga.,negatif,manual
+SEN_TRN0119,Ayam gorengnya gosong di bagian luar dan terasa pahit saat dimakan.,negatif,manual
+SEN_TRN0120,Nasi putihnya agak lembek dan berbau kurang sedap seperti hampir basi.,negatif,manual
+SEN_TRN0121,Perkedelnya hancur berantakan dan terlalu banyak menyerap minyak.,negatif,manual
+SEN_TRN0122,Es teh manis rasanya tawar sekali hampir seperti air putih dingin.,negatif,manual
+SEN_TRN0123,ayamnya keasinan bgt ga ketelan samsek,negatif,manual
+SEN_TRN0124,daging dalemnya msh mentah merah bgt ngeri makannya,negatif,manual
+SEN_TRN0125,kulitnya melempem alot keras ga renyah,negatif,manual
+SEN_TRN0126,ayamnya berminyak bgt bikin enek pas dimakan,negatif,manual
+SEN_TRN0127,paha bawahnya kecil bgt kyk ayam kampung kurus,negatif,manual
+SEN_TRN0128,Hayamna asin teuing dugi ka teu tiasa diseepkeun.,negatif,manual
+SEN_TRN0129,Daging hayam jerona masih atah acan asak sampurna.,negatif,manual
+SEN_TRN0130,Kulit hayamna leuleus sareng teuas henteu renyuk.,negatif,manual
+SEN_TRN0131,Ayam gorenge gosong pait pisan ning kulitne.,negatif,manual
+SEN_TRN0132,Segane lembek nemen mambune rada apek.,negatif,manual
+SEN_TRN0133,Kualitas ayam goreng mengecewakan karena teksturnya kering dan keras.,negatif,llm
+SEN_TRN0134,Minyak goreng terasa tengik sehingga merusak cita rasa ayam krispi.,negatif,llm
+SEN_TRN0135,Saus keju menggumpal aneh dan rasanya terasa asam tidak wajar.,negatif,llm
+SEN_TRN0136,French fries pada Mix Platter sudah dingin dan layu saat diterima.,negatif,llm
+SEN_TRN0137,Thai tea rasanya terlalu encer dan kurang terasa susunya.,negatif,llm
+SEN_TRN0138,Nugget gorengnya terlalu gosong sehingga permukaannya keras.,negatif,llm
+SEN_TRN0139,Sosis yang disajikan terasa kurang segar dan kulitnya mengerut.,negatif,llm
+SEN_TRN0140,Es rasa yang diterima rasanya terlalu manis pekat dan kurang dingin.,negatif,llm
+SEN_TRN0141,Bumbu tepung terasa hambar sehingga ayam tidak punya rasa khas.,negatif,llm
+SEN_TRN0142,Potongan dada atas terlihat menyusut dan terlalu kering di etalase.,negatif,llm
+SEN_TRN0143,Pesanan takeaway kurang satu potong ayam setelah dicek di rumah.,negatif,manual
+SEN_TRN0144,"Kasir salah memasukkan potongan, minta dada atas malah dikasih sayap.",negatif,manual
+SEN_TRN0145,"Antrean kasir sangat lama, pembeli menunggu lebih dari dua puluh menit.",negatif,manual
+SEN_TRN0146,Pelayanan kurang ramah dan kasir terlihat kesal saat ditanya stok.,negatif,manual
+SEN_TRN0147,Pesanan ojol tertukar dengan orderan pelanggan lain sehingga pembeli komplain.,negatif,manual
+SEN_TRN0148,Nasi pada paket besar lupa dimasukkan ke dalam kardus takeaway.,negatif,manual
+SEN_TRN0149,Pembayaran QRIS sempat terpotong tapi kasir bilang belum masuk sistem.,negatif,manual
+SEN_TRN0150,Staf dapur lambat menggoreng sehingga etalase kosong saat jam makan siang.,negatif,manual
+SEN_TRN0151,Pesanan WhatsApp terlambat disiapkan padahal sudah konfirmasi sejak pagi.,negatif,manual
+SEN_TRN0152,Minuman es teh tidak diberi sedotan dan tutup cup kurang rapat.,negatif,manual
+SEN_TRN0153,pesenan kurang nasi pas dibuka d rumah bikin kecewa,negatif,manual
+SEN_TRN0154,salah kasih potongan pesen dada dikasih sayap mana ga dikonfirmasi,negatif,manual
+SEN_TRN0155,antri lama bgt kasirnya lemot bgt ga gerak,negatif,manual
+SEN_TRN0156,kasir jutek bgt ditanya stok jawabnya ketus,negatif,manual
+SEN_TRN0157,orderan ojol ketuker sm org lain jd ribet komplainnya,negatif,manual
+SEN_TRN0158,Pesenan bungkus kirang sangu matak kecewa pisan.,negatif,manual
+SEN_TRN0159,Kasir lepat masihkeun potongan hayam teu cocog sareng pesenan.,negatif,manual
+SEN_TRN0160,Ngantri lami pisan di kasir teu aya nu ngalayanan gancang.,negatif,manual
+SEN_TRN0161,Pesenane kurang siji pas dicek ning omah.,negatif,manual
+SEN_TRN0162,Kasire ora ramah ketus nemen pas ditakoni menu.,negatif,manual
+SEN_TRN0163,Kesalahan pengemasan menyebabkan saus tumpah mengotori seluruh kotak makanan.,negatif,llm
+SEN_TRN0164,Pelanggan membatalkan pesanan karena waktu tunggu terlalu lama.,negatif,llm
+SEN_TRN0165,Tidak ada konfirmasi dari pihak toko saat stok paha atas ternyata habis.,negatif,llm
+SEN_TRN0166,Struk transaksi tidak diberikan padahal pembeli memintanya untuk laporan.,negatif,llm
+SEN_TRN0167,Proses transaksi terhambat karena kasir kebingungan menggunakan mesin POS.,negatif,llm
+SEN_TRN0168,Pesanan dibiarkan dingin di meja kasir cukup lama sebelum diserahkan.,negatif,llm
+SEN_TRN0169,Karyawan kurang sigap menangani lonjakan pelanggan di akhir pekan.,negatif,llm
+SEN_TRN0170,Pelanggan mengeluhkan porsi nasi yang jauh lebih sedikit dari biasanya.,negatif,llm
+SEN_TRN0171,Komplain pelanggan tidak langsung ditanggapi dengan permintaan maaf.,negatif,llm
+SEN_TRN0172,Kardus kemasan sobek karena terlalu tipis dan basah oleh minyak.,negatif,llm
+SEN_TRN0173,Area meja kasir kotor oleh remahan tepung dan tumpahan minuman.,negatif,manual
+SEN_TRN0174,Ayam di etalase sudah dingin semua karena lampu penghangat mati.,negatif,manual
+SEN_TRN0175,Stok minuman kemasan di kulkas tidak dingin saat dijual ke pembeli.,negatif,manual
+SEN_TRN0176,Kardus kemasan habis sehingga pesanan dibungkus plastik seadanya.,negatif,manual
+SEN_TRN0177,Bau minyak gosong dari dapur menyengat sampai ke area tunggu pembeli.,negatif,manual
+SEN_TRN0178,Sering kehabisan dada atas pas jam makan siang bikin kecewa pembeli.,negatif,manual
+SEN_TRN0179,Tempat cuci tangan mampet dan airnya menggenang di lantai.,negatif,manual
+SEN_TRN0180,Pelanggan protes karena paket besar tidak bisa dipesan berulang kali.,negatif,manual
+SEN_TRN0181,Lantai depan kasir licin dan belum dipel padahal banyak pengunjung.,negatif,manual
+SEN_TRN0182,Tutup gelas bocor sehingga es teh tumpah di tas belanja pembeli.,negatif,manual
+SEN_TRN0183,ayam di etalase udh dingin bgt kyk stok lama,negatif,manual
+SEN_TRN0184,sering bgt abis dada atas tiap jam 12 siang,negatif,manual
+SEN_TRN0185,meja kasir kotor bnyk remah sm lengket bgt,negatif,manual
+SEN_TRN0186,minuman kemasan ga dingin sm sekali di kulkas,negatif,manual
+SEN_TRN0187,plastik bungkus bocor sausnya beleber kemana2,negatif,manual
+SEN_TRN0188,Hayam dina etalase tos tiis sadayana henteu haneut deui.,negatif,manual
+SEN_TRN0189,Meja kasir kotor seueur runtah sareng bau minyak.,negatif,manual
+SEN_TRN0190,Ayam ning etalase wis adem kabeh ora anget maning.,negatif,manual
+SEN_TRN0191,Lantaine lunyu kotor durung dipel padahal akeh tamu.,negatif,manual
+SEN_TRN0192,Kulkas inuman mati dadi es teh botole ora adem.,negatif,manual
+SEN_TRN0193,Kondisi etalase tampak berantakan dan kurang menjaga kehangatan ayam.,negatif,llm
+SEN_TRN0194,Kehabisan stok nasi membuat pelanggan harus menunggu lama untuk paket.,negatif,llm
+SEN_TRN0195,Kebersihan area tunggu perlu diperbaiki karena banyak lalat berkeliaran.,negatif,llm
+SEN_TRN0196,Aroma asap penggorengan terlalu pekat dan mengganggu kenyamanan pembeli.,negatif,llm
+SEN_TRN0197,Saus tambahan lupa disertakan dalam pesanan ojek online.,negatif,llm
+SEN_TRN0198,Pembeli kecewa karena ukuran potongan ayam tidak seragam.,negatif,llm
+SEN_TRN0199,Kemasan minuman bocor di perjalanan akibat penutup tidak terpasang rapat.,negatif,llm
+SEN_TRN0200,Waktu tunggu penyajian di luar perkiraan sehingga kurir ojol mengeluh.,negatif,llm
+SEN_TRN0201,Ayam goreng berbau minyak lama sehingga terasa kurang enak di tenggorokan.,negatif,llm
+SEN_TRN0202,Staf terlihat kewalahan dan koordinasi antara kasir dan dapur berantakan.,negatif,llm
+SEN_TRN0203,Pembeli komplain harga tidak sesuai dengan tampilan menu di kasir.,negatif,manual
+SEN_TRN0204,Ayam goreng terlalu kering karena digoreng terlalu lama.,negatif,manual
+SEN_TRN0205,Perkedelnya terasa agak asam seperti adonan yang kurang segar.,negatif,manual
+SEN_TRN0206,Pelanggan kecewa pesanan sosis dan nuggetnya gosong sebelah.,negatif,manual
+SEN_TRN0207,Es krim yang dijual sudah agak cair tidak beku sempurna.,negatif,manual
+SEN_TRN0208,sambel sama saus lava habis terus ga diinfoin d awal,negatif,manual
+SEN_TRN0209,nasi keras bgt kyk kurang air masaknya,negatif,manual
+SEN_TRN0210,kecewa berat pesenan dibatalin sepihak gara2 stok kosong,negatif,manual
+SEN_TRN0211,perkedelnya keras luar dalemnya dingin,negatif,manual
+SEN_TRN0212,pelayanan lambat bgt padahal toko lg sepi,negatif,manual
+SEN_TRN0213,Sangu dina paket hemat rada teuas kirang pulen.,negatif,manual
+SEN_TRN0214,Palanggan bendu kumargi pesenan teu sumping tepat waktu.,negatif,manual
+SEN_TRN0215,Perkedele mambu rada kecut ora enak dipangan.,negatif,manual
+SEN_TRN0216,Dada atase entok terus pas lagi pengen tuku.,negatif,manual
+SEN_TRN0217,Pengalaman belanja kali ini buruk karena kualitas ayam tidak seperti biasa.,negatif,llm
+SEN_TRN0218,Tepung ayam terlalu tebal dan keras sementara daging di dalamnya sedikit.,negatif,llm
+SEN_TRN0219,Pelanggan mengeluh karena tidak mendapat informasi jelas soal antrean.,negatif,llm
+SEN_TRN0220,Rasa minuman cokelat terlalu pahit dan bubuknya tidak larut sempurna.,negatif,llm
+SEN_TRN0221,Keterlambatan penggorengan membuat pembeli memilih pindah ke toko lain.,negatif,llm
+SEN_TRN0222,Suhu makanan yang disajikan sudah dingin sehingga mengurangi selera makan.,negatif,llm
+SEN_TRN0223,Kesalahan pencatatan membuat pesanan pelanggan tertinggal di dapur.,negatif,llm
+SEN_TRN0224,Secara keseluruhan pelayanan dan kualitas hidangan hari ini sangat mengecewakan.,negatif,llm

@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+- 2026-12-08 · [DS-06] Generator & dataset sentimen ulasan 2 label (`sentiment_train.csv` 224, `sentiment_val.csv` 48, `sentiment_test.csv` 48 100% manual; total 320 baris: 160 `positif`, 160 `negatif`, split 70/15/15, rasio 1,00x, bebas duplikat/PII, 12 kalimat ambigu dibuang) sesuai `intent-definition.md` §7 · README, data-science/README, CHANGELOG
+
 - 2026-12-08 · [docs] CHANGELOG ditulis ketua setelah merge dari bagian "Baris CHANGELOG" di deskripsi PR; PR anggota tidak lagi mengubah `docs/CHANGELOG.md`. Status migrasi di rancangan database tidak lagi menyebut nomor terakhir · git-workflow, PRD, template PR, AGENTS, copilot-instructions, open-questions, database-schema, CHANGELOG
 
 - 2026-12-08 · [AI-03] Perbaikan default .env.example dan penanganan konfigurasi timeout serta CHROMA_PATH kosong berdasarkan audit PR #27; penambahan 6 regression test konfigurasi dengan hasil keseluruhan 12 test lulus · ai-service/README.md
