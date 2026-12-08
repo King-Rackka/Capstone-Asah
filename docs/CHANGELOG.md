@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+- 2026-12-08 · [AI-03] Perbaikan default .env.example dan penanganan konfigurasi timeout serta CHROMA_PATH kosong berdasarkan audit PR #27; penambahan 6 regression test konfigurasi dengan hasil keseluruhan 12 test lulus · ai-service/README.md
+
 - 2026-12-08 · [FS-06] Akses baca Data Science ke ledger bahan perkedel (tindak lanjut review #23): view `v_perkedel_material_movements` (kolom ledger + `tanggal` WIB, tanpa `created_by`) dan grant `select` pada view tersebut serta `perkedel_material_balance` untuk `ds_reader`/`ds_writer`; pola §9.1.1 dipertahankan (tabel dasar tetap RLS tanpa policy) dan default grant anon/authenticated pada view baru dicabut · migrasi 0023, database-schema, CHANGELOG
 
 - 2026-12-08 · [docs] Sinkronisasi dokumen setelah #23 dan #25: alur tutup toko tanpa produksi perkedel (0018) di system design dan rancangan database (§7.5, §7.6, §9.2, status migrasi 0001–0022), keputusan rapat 5 Des soal saldo bahan perkedel lintas hari dicatat di open-questions §5c dan M3, tiga endpoint FS-05 yang belum tercantum ditambahkan ke api-contract, bagian Stock Opname di user guide, versi Python AI service jadi 3.11, dan CODEOWNERS jalur AI/DS diaktifkan · README, system-design, database-schema, api-contract, user-guide, open-questions, .github/CODEOWNERS

@@ -59,6 +59,7 @@ ai-service/
 ├── sop_docs/
 ├── tests/
 │   ├── check_chroma.py
+│   ├── test_config.py
 │   └── test_setup.py
 ├── .env.example
 ├── requirements.txt
@@ -127,9 +128,32 @@ CHROMA_PATH=./chroma_db
 
 Isi `GEMINI_API_KEY` dengan API key pribadi yang valid.
 
+**Penanganan konfigurasi kosong (revisi 8 Desember 2026):**
+
+File `.env.example` menyediakan nilai default nonrahasia sesuai
+konfigurasi AI-03 dan keputusan C1.
+
+Pada `app/config.py`, environment variable berikut menggunakan
+nilai default apabila tidak tersedia, kosong, atau hanya berisi spasi:
+
+| Environment variable | Nilai default |
+| --- | --- |
+| `GEMINI_TIMEOUT_SECONDS` | `8` detik |
+| `SLM_TIMEOUT_SECONDS` | `8` detik |
+| `CHROMA_PATH` | `./chroma_db` |
+
+Nilai konfigurasi khusus yang valid tetap digunakan.
+Nilai timeout nonnumerik tetap menghasilkan `ValueError`
+agar kesalahan konfigurasi tidak disembunyikan.
+
+Perbaikan ini mencegah crash akibat `int("")` dan mencegah
+penggunaan direktori utama AI Service sebagai lokasi ChromaDB
+ketika `CHROMA_PATH` kosong.
+
 Konfigurasi backend dan service token dilengkapi saat
 integrasi dengan backend dilakukan.
 
+API key dan token harus dikonfigurasi melalui `.env` lokal.
 Jangan menyimpan API key atau token ke source code
 maupun repository Git.
 
@@ -613,6 +637,38 @@ Ringkasan:
 6 passed, 1 warning in 2.90s
 ```
 
+### Pengujian regresi konfigurasi
+
+Berdasarkan hasil audit AI Service pada PR #27,
+pengujian tambahan dibuat dalam `tests/test_config.py`
+untuk memastikan konfigurasi kosong tidak menyebabkan crash.
+
+Jalankan dari direktori `ai-service/`:
+
+```powershell
+python -m pytest tests/test_config.py -v
+```
+
+Hasil pengujian pada 8 Desember 2026:
+
+| Skenario pengujian | Status |
+| --- | --- |
+| Environment variable tidak tersedia | PASSED |
+| Environment variable kosong | PASSED |
+| Environment variable hanya berisi spasi | PASSED |
+| Nilai konfigurasi khusus dipertahankan | PASSED |
+| Timeout Gemini nonnumerik menghasilkan ValueError | PASSED |
+| Timeout Ollama nonnumerik menghasilkan ValueError | PASSED |
+
+Ringkasan:
+
+```text
+6 passed in 0.06s
+```
+
+Pengujian menggunakan `monkeypatch` dan `runpy` untuk
+mengisolasi konfigurasi tanpa membaca atau mengubah `.env` asli.
+
 ### Pengujian Gemini dan Ollama
 
 Pengujian Gemini dan Ollama menggunakan mock sehingga
@@ -655,12 +711,37 @@ model `all-MiniLM-L6-v2`.
 
 ### Evaluasi Hasil Pengujian
 
+Setelah perbaikan konfigurasi pada 8 Desember 2026,
+seluruh automated testing dijalankan kembali dari
+direktori `ai-service/` menggunakan perintah:
+
+```powershell
+python -m pytest tests -v
+```
+
+Hasil pengujian:
+
+```text
+12 passed, 1 warning in 7.87s
+```
+
+| Kelompok pengujian | Jumlah | Lulus | Gagal |
+| --- | --- | --- | --- |
+| Pengujian setup AI-03 | 6 | 6 | 0 |
+| Regression test konfigurasi | 6 | 6 | 0 |
+| **Total** | **12** | **12** | **0** |
+
 Warning yang muncul merupakan DeprecationWarning
 OpenTelemetry dari dependency FastAPI dan tidak
 menyebabkan kegagalan pengujian.
 
-Seluruh automated testing berhasil dijalankan dengan
-hasil 6 dari 6 pengujian lulus tanpa kegagalan.
+Seluruh 12 automated test berhasil dijalankan tanpa
+kegagalan. Hasil ini menunjukkan bahwa penanganan
+konfigurasi kosong tidak mengganggu pengujian AI Service
+yang sebelumnya telah tersedia.
+
+Pengujian ini tidak melakukan validasi ulang koneksi
+langsung ke Gemini API maupun layanan Ollama.
 
 ## Keterbatasan
 

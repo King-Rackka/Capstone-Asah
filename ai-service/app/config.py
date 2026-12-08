@@ -10,17 +10,17 @@ load_dotenv(BASE_DIR / ".env")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL")
 GEMINI_TIMEOUT_SECONDS = int(
-    os.getenv("GEMINI_TIMEOUT_SECONDS", "8")
+    (os.getenv("GEMINI_TIMEOUT_SECONDS") or "").strip() or "8"
 )
 
 # Ollama configuration
 OLLAMA_URL = os.getenv("OLLAMA_URL")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL")
 SLM_TIMEOUT_SECONDS = int(
-    os.getenv("SLM_TIMEOUT_SECONDS", "8")
+    (os.getenv("SLM_TIMEOUT_SECONDS") or "").strip() or "8"
 )
 
 # ChromaDB configuration
-CHROMA_PATH = BASE_DIR / os.getenv(
-    "CHROMA_PATH", "./chroma_db"
+CHROMA_PATH = BASE_DIR / (
+    (os.getenv("CHROMA_PATH") or "").strip() or "./chroma_db"
 )
