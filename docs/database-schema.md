@@ -2,7 +2,7 @@
 
 19 Nov 2026 · Draf H-02 · pemilik: FS (Fawwaz, Raditya) · pemeriksa: DS (Abdur, Anggun)
 
-Status: **tersepakati dan menjadi migrasi** (`backend/supabase/migrations/0001–0022`, sumber kebenaran database — lihat tabel di §6). Draft ini memperinci bagian "Skema database" di `docs/system-design.md` menjadi bentuk SQL; persetujuan FS + DS terjadi lewat review migrasi 0001–0012 (rilis v0.1.0, 26 Nov). Setiap perubahan skema selanjutnya wajib file migrasi baru — file yang sudah ter-merge immutable.
+Status: **tersepakati dan menjadi migrasi** (`backend/supabase/migrations/0001–0023`, sumber kebenaran database — lihat tabel di §6). Draft ini memperinci bagian "Skema database" di `docs/system-design.md` menjadi bentuk SQL; persetujuan FS + DS terjadi lewat review migrasi 0001–0012 (rilis v0.1.0, 26 Nov). Setiap perubahan skema selanjutnya wajib file migrasi baru — file yang sudah ter-merge immutable.
 
 Database: **Supabase (PostgreSQL 15)**, satu schema `public`, semua waktu `timestamptz` dan ditampilkan dalam WIB (`Asia/Jakarta`).
 
@@ -599,6 +599,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0020_void_transaction_role_guard.sql` | void: kasir miliknya + hanya `salah_input` (tegaskan ulang) |
 | `0021_post_close_guard_and_batch_idempotency.sql` | `STORE_CLOSED` untuk void/cancel-ojol milik sesi tanggal tertutup; tabel `stock_batch_refs` (idempotensi batch, §5.15); duplikat produk ditolak di fry/produksi |
 | `0022_inventory_enhancement.sql` | Ledger dan saldo bahan perkedel, koreksi stok batch, serta saldo awal dan penyesuaian bahan melalui RPC owner |
+| `0023_ds_reader_perkedel.sql` | Akses baca DS ke ledger bahan perkedel: view `v_perkedel_material_movements` + grant `ds_reader`/`ds_writer` (§9.1.1, §FS-06) |
 
 Contoh bentuk tabel inti:
 
@@ -1174,7 +1175,7 @@ group by b.paket_product_id, p.nama;
 
 | Peran | Cara akses | Hak |
 | --- | --- | --- |
-| `ds_reader` | connection string Postgres (`DS_DATABASE_URL`) | `select` pada semua view analitik (`v_*`) |
+| `ds_reader` | connection string Postgres (`DS_DATABASE_URL`) | `select` pada semua view analitik (`v_*`) dan `perkedel_material_balance` (0023) |
 | `ds_writer` | connection string Postgres | `ds_reader` + `insert, update` **hanya** pada `stock_forecasts` |
 
 Streamlit dan job batch DS konek lewat connection string, bukan REST key — karena Streamlit berjalan di server DS sendiri, bukan di browser, sehingga tidak ada alasan memakai jalur anon.
@@ -1408,12 +1409,13 @@ Semua baris di bawah adalah **keputusan Radit & Fawwaz** sebagai pemilik H-02, d
 
 ## FS-06 — Ledger bahan perkedel dan koreksi persediaan
 
-Migrasi `0022_inventory_enhancement.sql` menambahkan dua tabel dan satu view.
+Migrasi `0022_inventory_enhancement.sql` menambahkan dua tabel dan satu view. Migrasi `0023_ds_reader_perkedel.sql` menambahkan satu view baca untuk DS dan membuka akses `ds_reader`/`ds_writer` (pola §9.1.1 — tabel dasar tetap terkunci RLS tanpa policy).
 
 | Objek | Isi dan akses |
 | --- | --- |
 | `perkedel_material_movements` | Ledger dengan `id`, `source`, `kind`, `qty` bertanda, `stock_movement_id` (FK jika berasal dari stok produk), `reason`, `is_dummy`, `created_by` (FK profil), dan `created_at`. Kombinasi `stock_movement_id, source, kind` unik untuk mutasi terkait. |
-| `perkedel_material_balance` | View satu baris dengan `singleton = true`, `alokasi_perkedel` dan `sisa_ke_perkedel` berupa `bigint` dari jumlah ledger non-dummy per sumber, serta `since` berupa waktu mulai ledger. `service_role` mendapat akses baca. |
+| `perkedel_material_balance` | View satu baris dengan `singleton = true`, `alokasi_perkedel` dan `sisa_ke_perkedel` berupa `bigint` dari jumlah ledger non-dummy per sumber, serta `since` berupa waktu mulai ledger. `service_role` mendapat akses baca sejak 0022; `ds_reader` dan `ds_writer` sejak 0023. |
+| `v_perkedel_material_movements` (0023) | View baca DS dari ledger: kolom ledger tanpa `created_by`, plus `tanggal` WIB. Melengkapi `v_perkedel_ratio` (§8) untuk analisis rasio per bahan; `ds_reader`/`ds_writer` diberi `select`. |
 | `inventory_enhancement_refs` | `client_ref` (PK), `actor` (FK profil), `operation` (`correction`, `production`, atau `material_correction`), `payload`, `result`, dan `created_at`. Ruang ref ini terpisah dari `stock_batch_refs` (0021). |
 
 Kedua tabel memakai RLS dan diakses oleh fungsi `SECURITY DEFINER`. Klien dan `service_role` tidak memiliki akses langsung ke tabel atau sequence ID ledger. Trigger `credit_perkedel_material` menyalin penanda dummy serta jejak petugas dan waktu dari `stock_movements`. Mutasi dummy tetap tercatat untuk audit dan selalu dikecualikan dari view saldo, termasuk saat `INCLUDE_DUMMY_DATA=true`.
