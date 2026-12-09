@@ -6,6 +6,18 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+- 2026-12-09 · [AI-04] Classifier intent E13 (char_wb TF-IDF 3–5 + Logistic Regression, bobot kelas keluhan ×4) dikunci (`intent_e13_lock.json`) dan diexport (`intent_e13.joblib`, SHA-256 tercatat di README); final test satu kali di `intent_test`: Macro-F1 90,64%, recall keluhan 88,57%, FRR 1,47%; recall keluhan dan confidence skenario keluhan (57,21%) belum mencapai target dan diterima ketua sebagai keterbatasan tanpa tuning ulang; guardrail Hybrid V4 masih sementara (final dan `oos_test` di AI-09); `backend_client` dan `product_context_service` untuk konteks produk dinamis dari `/internal/stock-summary` · README, ai-service/README, ai-service/models, ai-service/notebooks
+
+- 2026-12-09 · [DS-11] Notebook spike evaluasi guardrail out-of-scope (E13 + Hybrid V4 vs V4 tanpa frasa hafalan, gerbang embedding, dan syarat bukti per intent; C2 menolak 21/25 `oos_val` dengan FRR val 4,44%, test set tidak dipakai) sebagai usulan arah AI-09 · data-science/notebooks, data-science/README
+
+- 2026-12-08 · [ci] CI GitHub Actions per folder (`.github/workflows/ci.yml`): backend typecheck + vitest, frontend `tsc -b` + ESLint + build, ai-service pytest, data-science pytest (DS-12 + dasbor); job hanya jalan untuk folder yang berubah, check `CI lulus` jadi acuan merge, tanpa secret · git-workflow, README
+
+- 2026-12-08 · [DS-05] `oos_dev.csv` (50 OOS untuk menyusun aturan domain, terpisah dari val/test, dicek tanpa duplikat dan kemiripan < 0,5) dan +30 keluhan train (selisih stok/opname, kemasan rusak, tutup kasir, void) sesuai intent-definition v1.2; val/test tidak berubah · data-science/datasets, generate_intent_dataset.py, data-science/README, README
+
+- 2026-12-08 · [DS-12] Suite pengujian pipeline data (`test_ds12_pipeline_validation.py`): 10/10 lolos: output loader + filter dasbor untuk omzet, sisa stok per potongan, dan jam sibuk 100% sama dengan hitungan manual (DS-03 & DS-07), anti-leakage DS-05/DS-06/DS-08, dan penolakan data bermasalah (stok negatif/null, subtotal salah, kolom salah, prediksi negatif); `data_loader` kini menolak subtotal ≠ qty × harga · README, data-science/README
+
+- 2026-12-08 · [AI-01] Definisi intent v1.2: classifier melabeli dari teks saja (ketersediaan SOP dicek di RAG); prosedur opname/void → `tanya_sop`, masalah yang dilaporkan → `keluhan`, hasil/data/kerugian, kebijakan tanggung jawab kerugian, dan permintaan menjalankan aksi → out-of-scope; `oos_dev` untuk menyusun aturan domain, val untuk memilih, test dijalankan sekali · intent-definition, system-design
+
 - 2026-12-08 · [DS-06] Generator & dataset sentimen ulasan 2 label (`sentiment_train.csv` 224, `sentiment_val.csv` 48, `sentiment_test.csv` 48 100% manual; total 320 baris: 160 `positif`, 160 `negatif`, split 70/15/15, rasio 1,00x, bebas duplikat/PII, 12 kalimat ambigu dibuang) sesuai `intent-definition.md` §7 · README, data-science/README, CHANGELOG
 
 - 2026-12-08 · [docs] CHANGELOG ditulis ketua setelah merge dari bagian "Baris CHANGELOG" di deskripsi PR; PR anggota tidak lagi mengubah `docs/CHANGELOG.md`. Status migrasi di rancangan database tidak lagi menyebut nomor terakhir · git-workflow, PRD, template PR, AGENTS, copilot-instructions, open-questions, database-schema, CHANGELOG
