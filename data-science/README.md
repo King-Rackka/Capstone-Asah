@@ -5,7 +5,7 @@ Dokumentasi dan artefak Data Science untuk web app Madani Fried Chicken.
 ## Struktur Direktori
 - `datasets/`: Data bersih tanpa identitas (`transactions_20261122.csv`, `stock_movements_20261122.csv`, intent, dan sentimen). Data mentah dari UMKM tidak masuk ke repositori.
 - `scripts/`: Generator data seed (`generate_seed_20261122.py`), script pipeline, dan job prediksi stok.
-- `notebooks/`: Data wrangling, EDA (`DS-07`), dan model prediksi (`DS-08`).
+- `notebooks/`: Data wrangling, EDA (`DS-07`), model prediksi (`DS-08`), dan evaluasi guardrail out-of-scope chatbot (`DS-11`).
 - `dashboard/`: Dasbor analitik Streamlit (`DS-09`).
 
 ---
@@ -133,6 +133,38 @@ Dataset sentimen ulasan disusun untuk melatih dan mengevaluasi model analisis se
 - **Variasi bahasa:** Mencakup ulasan formal, informal/singkatan, serta variasi bahasa Sunda dan Jawa Serang terkait kualitas makanan, paket, pelayanan kasir/ojol, dan kebersihan toko.
 - **Kalimat ambigu yang dibuang:** Sebanyak **12 kalimat** ulasan ambigu/campuran/netral (`AMBIGUOUS_EXCLUDED` di script) disisihkan dan tidak dimasukkan ke dataset karena enum database saat ini hanya mendukung `positif` dan `negatif`.
 - **Keterbatasan:** Disusun secara kurasi manual & semi-sintetis berbasis operasional toko karena belum ada data ulasan pelanggan produksi.
+
+---
+
+## Spike Evaluasi Guardrail Out-of-Scope untuk AI-09 (DS-11)
+
+Eksperimen evaluasi bersama tim AI (DS-11) untuk memeriksa mengapa guardrail kandidat AI-04 (E13 + Hybrid V4, PR #21) menolak 84% `oos_dev`, tetapi hanya 52% `oos_val`. Notebook: `notebooks/DS-11_spike_guardrail_ai09.ipynb`, dijalankan di Google Colab pada 9 Des 2026.
+
+### 1. Data dan protokol
+- Data: `intent_train` (560), `oos_dev` (50), `intent_val` (135), dan `oos_val` (25) dari `main` commit `55850aa`. `intent_test` dan `oos_test` **tidak dipakai**.
+- Ambang dan aturan disetel di prediksi OOF train (StratifiedGroupKFold 5 fold, sama dengan AI-04) + `oos_dev`. Kriteria pemilihan dikunci sebelum validation dicek.
+- Validation dipakai dua kali (varian A/B, lalu varian C), jadi angka val bersifat eksploratif.
+
+### 2. Hasil
+
+| Konfigurasi | FRR OOF | OOS dev | FRR val | Recall keluhan val | OOS val |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| B0: E13 + Hybrid V4 (AI-04) | 1,25% | 42/50 | 0% | 100% | 13/25 |
+| A: V4 tanpa frasa yang disalin dari `oos_dev` | 1,25% | 31/50 | 0% | 100% | 12/25 |
+| B: A + gerbang similarity embedding | 3,93% | 34/50 | 4,44% | 94,3% | 16/25 |
+| C1: A + bukti untuk intent yang ditebak | 4,29% | 46/50 | 7,41% | 88,6% | 22/25 |
+| **C2: A + bukti untuk intent mana pun, confidence 0,39** | 1,25% | 43/50 | **4,44%** | **94,3%** | **21/25** |
+
+- Frasa yang disalin persis dari `oos_dev` menyumbang 11 penolakan di dev, tetapi hanya 1 di val. Angka dev B0 tidak bisa dipakai sebagai pembanding.
+- Gerbang embedding (B) tidak memisahkan pesan valid dan OOS. Kenaikannya berasal dari confidence 0,45.
+- C1 gagal syarat FRR ≤ 5% dan recall keluhan ≥ 90% di val.
+- C2 lolos dan menolak 8 kalimat OOS val yang lolos di B0, tanpa kebalikannya (McNemar exact p ≈ 0,008). Jarak dev → val hanya 2 poin.
+
+### 3. Keterbatasan
+- Kosakata bukti disusun dari `intent_train`. FRR naik dari 1,25% (OOF train) ke 4,44% (val), sudah mendekati batas 5%.
+- `oos_dev` ditulis dengan bantuan LLM, dan penyusun spike sempat melihat isi `oos_val`/`oos_test`.
+- Katalog produk disimulasikan dengan 44 produk seed (`docs/data-dictionary.md` §2); di produksi diambil dari `/internal/stock-summary`.
+- Hasil ini usulan arah untuk AI-09, bukan hasil akhir. Penilaian akhir guardrail tetap di `oos_test` dan skenario PRD 10/10 setelah konfigurasi AI-09 dikunci.
 
 ---
 
