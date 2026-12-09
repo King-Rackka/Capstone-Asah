@@ -259,18 +259,243 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 | `tanya_sop` | "Bagaimana prosedur mencatat transaksi penjualan?" | RAG dokumen SOP |
 | `keluhan` | "Stok etalase beda sama catatan" | Dicatat di riwayat chat, ditinjau owner |
 
+
 ### Dataset dan keseimbangan kelas
 
-[TODO: jumlah data per intent (train/test), penanganan jika tidak seimbang.]
+Dataset intent disediakan oleh tim Data Science melalui DS-05 dengan mengacu pada [Intent Definition v1.2](docs/intent-definition.md).
+
+Dataset terdiri dari 831 pesan intent dan 110 pesan out-of-scope, dengan variasi bahasa formal, informal, singkatan, typo, bahasa Sunda, dan Jawa Serang.
+
+| Dataset | Jumlah | Penggunaan |
+| --- | ---: | --- |
+| Intent Training | 560 | Pelatihan classifier |
+| Intent Validation | 135 | Evaluasi dan pemilihan model |
+| Intent Testing | 136 | Evaluasi akhir classifier |
+| OOS Development | 50 | Pengembangan guardrail |
+| OOS Validation | 25 | Evaluasi guardrail |
+| OOS Testing | 35 | Evaluasi akhir guardrail |
+| **Total** | **941** | |
+
+Distribusi kelas training:
+
+| Intent | Jumlah |
+| --- | ---: |
+| `cek_stok_potongan` | 160 |
+| `cek_omzet` | 144 |
+| `tanya_sop` | 112 |
+| `keluhan` | 144 |
+| **Total** | **560** |
+
+Training set mencakup 115 group dengan rasio kelas terbesar terhadap kelas terkecil sebesar 1,43.
+
+Pembagian dataset menggunakan `group_id` untuk mengurangi risiko data leakage. Preprocessing menggunakan case folding dan whitespace normalization tanpa stemming maupun stopword removal agar variasi bahasa tetap dipertahankan.
 
 ### Perbandingan model intent
 
-| Model / konfigurasi | Accuracy | F1 (macro) | Waktu inferensi | Catatan |
-| --- | --- | --- | --- | --- |
-| [TODO model 1] | | | | |
-| [TODO model 2] | | | | |
+Eksperimen terbaru menggunakan 560 data training dan 135 data validation setelah pembaruan dataset melalui [PR #36](https://github.com/rachmankirin/Capstone-Asah/pull/36).
 
-**Model terpilih dan alasannya:** [TODO]. **Peningkatan kinerja** (augmentasi / tuning) dan pengaruhnya: [TODO].
+| Eksperimen | Model | Accuracy | Macro-F1 | Recall Keluhan |
+| --- | --- | ---: | ---: | ---: |
+| E11 | Word TF-IDF + Logistic Regression | 93,33% | 93,16% | 80,00% |
+| E12 | Word TF-IDF + Multinomial Naive Bayes | 82,96% | 82,45% | 57,14% |
+| **E13** | **Character TF-IDF + Logistic Regression + Custom Class Weight** | **97,04%** | **97,02%** | **100,00%** |
+| E14 | Character TF-IDF + Logistic Regression + Balanced Class Weight | 96,30% | 96,21% | 88,57% |
+
+Seluruh angka pada tabel merupakan hasil validation untuk pemilihan model, bukan hasil evaluasi akhir yang independen.
+
+#### Model terpilih dan alasannya
+
+E13 dipilih sebagai classifier untuk tahap finalisasi AI-04.
+
+Character-level TF-IDF digunakan untuk menangani variasi penulisan, singkatan, typo, dan bahasa daerah. Logistic Regression memungkinkan klasifikasi intent dilakukan tanpa menggunakan LLM, sedangkan custom class weighting memberikan perhatian lebih besar terhadap laporan keluhan operasional.
+
+| Parameter | Konfigurasi E13 |
+| --- | --- |
+| Preprocessing | Case folding dan whitespace normalization |
+| Feature Extraction | Character-level TF-IDF |
+| Analyzer | `char_wb` |
+| N-gram Range | `(3, 5)` |
+| Algorithm | Logistic Regression |
+| C | 5 |
+| Maximum Iterations | 1000 |
+| Random State | 42 |
+| Class Weight | Balanced dengan pengali keluhan 4.0 |
+| Training Samples | 560 |
+| TF-IDF Features | 7556 |
+
+Eksperimen E14 memilih pengali bobot keluhan 1.0 berdasarkan Macro-F1 out-of-fold tertinggi melalui Stratified Group K-Fold Cross-Validation.
+
+Meskipun E14 memperoleh Macro-F1 out-of-fold lebih tinggi daripada E13 (95,25% dibandingkan 93,80%), recall keluhan E14 pada validation hanya mencapai 88,57%, di bawah target minimal 90%.
+
+E13 dipilih berdasarkan hasil validation karena memenuhi target Macro-F1 dan recall keluhan. Namun, recall keluhan sebesar 100% (35/35 sampel validation) berpotensi optimistis karena validation digunakan dalam pemilihan kandidat dan topik tambahan 30 data keluhan berasal dari error analysis validation sebelumnya.
+
+Konfigurasi classifier E13 telah dikunci pada 9 Desember 2026 sebelum final intent testing dilakukan.
+
+Hasil final testing menunjukkan performa yang lebih rendah dibandingkan validation, sehingga hasil validation sebelumnya tidak digunakan sebagai klaim performa akhir model.
+
+
+
+### Hasil final testing AI-04
+
+Final intent testing dilakukan pada 9 Desember 2026 menggunakan 136 sampel pada `intent_test.csv` setelah konfigurasi classifier E13 dikunci.
+
+Evaluasi dilakukan satu kali tanpa perubahan hyperparameter, penggabungan validation set, atau tuning berdasarkan hasil testing.
+
+| Metrik | Target | Hasil Final | Status |
+| --- | --- | ---: | --- |
+| Accuracy | Dilaporkan | 90,44% | — |
+| Macro-F1 | >= 85% | 90,64% | Tercapai |
+| Precision Keluhan | Dilaporkan | 77,50% | — |
+| Recall Keluhan | >= 90% | 88,57% | Belum tercapai |
+| False Rejection Rate | <= 5% | 1,47% | Tercapai |
+| Effective Macro-F1 | Dilaporkan | 91,20% | — |
+| Effective Recall Keluhan | Dilaporkan | 88,57% | — |
+
+Classifier berhasil memprediksi 123 dari 136 pesan dengan benar. Sebanyak 31 dari 35 pesan keluhan berhasil dikenali.
+
+Target Macro-F1 dan false rejection rate terpenuhi, tetapi recall keluhan masih berada 1,43 poin persentase di bawah target minimal 90%.
+
+#### Evaluasi per intent
+
+| Intent | Precision | Recall | F1-Score | Support |
+| --- | ---: | ---: | ---: | ---: |
+| `cek_omzet` | 100,00% | 100,00% | 100,00% | 34 |
+| `cek_stok_potongan` | 88,24% | 90,91% | 89,55% | 33 |
+| `keluhan` | 77,50% | 88,57% | 82,67% | 35 |
+| `tanya_sop` | 100,00% | 82,35% | 90,32% | 34 |
+
+Berdasarkan confusion matrix, empat pesan keluhan salah diklasifikasikan sebagai pengecekan stok, sedangkan tiga pesan pengecekan stok dan enam pesan SOP salah diklasifikasikan sebagai keluhan.
+
+Hybrid Guardrail V4 sementara menerima 134 dari 136 pesan valid dan menolak dua pesan yang sebelumnya salah diklasifikasikan. Tidak terdapat prediksi benar yang ditolak.
+
+#### Confidence per intent
+
+| Intent | Prediksi Benar dengan Confidence > 80% | Persentase |
+| --- | ---: | ---: |
+| `cek_omzet` | 30/34 | 88,24% |
+| `cek_stok_potongan` | 25/33 | 75,76% |
+| `keluhan` | 17/35 | 48,57% |
+| `tanya_sop` | 20/34 | 58,82% |
+| **Total** | **92/136** | **67,65%** |
+
+Confidence di atas 80% merupakan kriteria pelaporan AI-04 dan bukan threshold wajib penolakan guardrail.
+
+#### Pengujian skenario intent berdasarkan PRD dan README
+
+| Kalimat Pengujian | Prediksi | Confidence | Status |
+| --- | --- | ---: | --- |
+| Paha atas di freezer sisa berapa? | `cek_stok_potongan` | 98,01% | Tercapai |
+| Total penjualan hari ini | `cek_omzet` | 93,90% | Tercapai |
+| Stok etalase beda sama catatan | `keluhan` | 57,21% | Belum tercapai |
+| Bagaimana prosedur mencatat transaksi penjualan di toko? | `tanya_sop` | 86,67% | Tercapai |
+
+Seluruh empat skenario menghasilkan label intent yang benar, tetapi hanya tiga skenario memenuhi confidence di atas 80%.
+
+Contoh pertanyaan stok berasal dari skenario klasifikasi PRD. Skenario lainnya menggunakan contoh README dan skenario prosedur pada PRD.
+
+Pengujian tersebut dilakukan secara offline menggunakan checkpoint classifier yang sama dengan model final testing. Pengujian endpoint aktual `/predict-intent` dilanjutkan pada AI-05.
+
+Confusion matrix, classification report, dan detail evaluasi tersedia pada [notebook model training](ai-service/notebooks/03_intent_model_training.ipynb).
+
+Berdasarkan keputusan ketua pada review PR #21 terhadap commit `a46f934`, classifier E13 diterima dengan keterbatasan recall keluhan sebesar 88,57% dan confidence skenario keluhan sebesar 57,21%.
+
+Kedua target tetap dilaporkan sebagai belum terpenuhi. Model diterima untuk integrasi AI-05 tanpa tuning ulang berdasarkan hasil final testing.
+
+
+### Guardrail out-of-scope
+
+Hybrid Guardrail V4 digunakan sebagai guardrail sementara untuk mendukung integrasi chatbot.
+
+Guardrail menggabungkan pemeriksaan domain berdasarkan teks, confidence classifier, dan cosine similarity terhadap representasi TF-IDF training set.
+
+| Parameter | Konfigurasi Sementara |
+| --- | --- |
+| Domain Checking | V4 |
+| Confidence Threshold | 0.35 |
+| Confidence Margin Threshold | 0.00 |
+| Similarity Threshold | 0.20 |
+
+Hasil evaluasi pengembangan:
+
+| Metrik | Development | Validation |
+| --- | ---: | ---: |
+| False Rejection Rate | 1,25% | 0,00% |
+| Effective Recall Keluhan | 95,14% | 100,00% |
+| OOS Rejection Rate | 84,00% | 52,00% |
+
+Kemampuan generalisasi guardrail masih terbatas karena 12 dari 25 pesan OOS validation belum berhasil ditolak.
+
+Penyempurnaan guardrail dilanjutkan pada AI-09. Dataset `oos_test.csv` belum digunakan untuk evaluasi prediksi dan tetap disimpan untuk final testing setelah konfigurasi guardrail AI-09 dikunci.
+
+
+### Keterbatasan model intent
+
+- Dataset manual dan sintetis belum sepenuhnya merepresentasikan penggunaan chatbot secara langsung oleh owner.
+- Pemilihan E13 dan penentuan topik tambahan data keluhan dipengaruhi hasil validation sebelumnya sehingga evaluasi validation berpotensi optimistis.
+- Macro-F1 turun dari 97,02% pada validation menjadi 90,64% pada final testing.
+- Recall keluhan turun dari 100% pada validation menjadi 88,57% pada final testing dan belum memenuhi target minimal 90%.
+- Empat pesan keluhan pada final testing salah diklasifikasikan sebagai pengecekan stok.
+- Confidence skenario keluhan sebesar 57,21% belum memenuhi target di atas 80%, meskipun label prediksi benar.
+- Confidence classifier belum terkalibrasi.
+- Hybrid Guardrail V4 memiliki kemampuan generalisasi terbatas dengan OOS rejection sebesar 84% pada development dan 52% pada validation.
+- OOS development memiliki keterbatasan independensi karena penyusun dataset pernah melihat split OOS lainnya.
+- Penyempurnaan guardrail dan final OOS testing dilanjutkan pada AI-09.
+- Dynamic Product Context telah diuji menggunakan mock HTTP, tetapi integrasi backend aktual belum diverifikasi.
+- Waktu inferensi dan pengujian endpoint `/predict-intent` masih menunggu integrasi AI-05.
+- Hasil final testing tidak digunakan untuk melakukan tuning ulang terhadap konfigurasi E13 yang telah dikunci.
+- Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
+
+
+### Artefak model intent
+
+Classifier E13 telah diexport pada 9 Desember 2026 untuk kebutuhan integrasi AI-05.
+
+| Artefak | Keterangan |
+| --- | --- |
+| [intent_e13.joblib](ai-service/models/intent_e13.joblib) | Fitted TF-IDF dan Logistic Regression pipeline |
+| [intent_e13_lock.json](ai-service/models/intent_e13_lock.json) | Configuration manifest dan fingerprint pengembangan |
+| Ukuran model | 169.548 bytes |
+| Python | 3.11.9 |
+| scikit-learn | 1.9.1 |
+
+SHA-256 artefak model:
+
+`7d172d7acd1a9554b717cb5d9b381bd1e54b3c0d4e3ed554b095b8eb2e27b5df`
+
+Artefak model identik dengan checkpoint yang digunakan pada final intent testing dan offline scenario evaluation.
+
+Export dilakukan tanpa fitting ulang, perubahan konfigurasi, atau pengulangan final testing.
+
+Integrasi AI-05 harus menggunakan preprocessing lowercase dan whitespace normalization yang identik dengan proses training dan evaluasi.
+
+
+### Dokumentasi pengembangan model
+
+Detail eksperimen, optimasi class weight, pengembangan guardrail, konfigurasi teknis, dan quality control tersedia pada:
+
+| Dokumentasi | Keterangan |
+| --- | --- |
+| [Notebook EDA](ai-service/notebooks/01_intent_eda.ipynb) | Pemeriksaan kualitas dan distribusi dataset |
+| [Notebook Preprocessing](ai-service/notebooks/02_intent_preprocessing.ipynb) | Normalisasi teks dan pemeriksaan data leakage |
+| [Notebook Model Training](ai-service/notebooks/03_intent_model_training.ipynb) | Eksperimen E01–E14, guardrail, dan evaluasi model |
+| [README AI Service](ai-service/README.md) | Dokumentasi teknis, konfigurasi, integrasi, dan pengujian |
+
+
+Pemeriksaan reproduksibilitas notebook pengembangan berhasil menjalankan seluruh 253 code cell pada tiga notebook tanpa error.
+
+| Notebook | Executed Cells | Outputs | Errors |
+| --- | ---: | ---: | ---: |
+| EDA | 21/21 | 28 | 0 |
+| Preprocessing | 8/8 | 17 | 0 |
+| Model Training (Bagian 1–14) | 224/224 | 378 | 0 |
+| **Total** | **253/253** | **423** | **0** |
+
+Notebook model training berhasil direproduksi menggunakan kernel baru dengan pengamanan akses dataset final testing. Hasil validation E13 tetap konsisten dengan evaluasi sebelumnya.
+
+Output notebook dipertahankan untuk mendukung pemeriksaan reviewer. Pemeriksaan awal output notebook model training tidak menemukan local path.
+
+**Status AI-04:** Classifier E13 telah dikunci, dievaluasi melalui final intent testing, dan diterima oleh ketua dengan keterbatasan yang dilaporkan. Artefak model `intent_e13.joblib` telah diexport dan diverifikasi identik dengan checkpoint yang telah dievaluasi. Model siap digunakan untuk integrasi AI-05. Penyempurnaan guardrail dan final OOS testing dilanjutkan pada AI-09. Penyelesaian PR #21 menunggu CI, review AI, final approval ketua, dan merge.
+
 
 ### Chatbot RAG
 

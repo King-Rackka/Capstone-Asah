@@ -1,0 +1,101 @@
+{
+  "C": 5,
+  "analyzer": "char_wb",
+  "class_weights": {
+    "cek_omzet": 0.9722222222222222,
+    "cek_stok_potongan": 0.875,
+    "keluhan": 3.888888888888889,
+    "tanya_sop": 1.25
+  },
+  "classes": [
+    "cek_omzet",
+    "cek_stok_potongan",
+    "keluhan",
+    "tanya_sop"
+  ],
+  "classifier": "LogisticRegression",
+  "classifier_parameters": {
+    "C": 5,
+    "class_weight": {
+      "cek_omzet": 0.9722222222222222,
+      "cek_stok_potongan": 0.875,
+      "keluhan": 3.888888888888889,
+      "tanya_sop": 1.25
+    },
+    "dual": false,
+    "fit_intercept": true,
+    "intercept_scaling": 1,
+    "l1_ratio": 0.0,
+    "max_iter": 1000,
+    "n_jobs": null,
+    "penalty": "deprecated",
+    "random_state": 42,
+    "solver": "lbfgs",
+    "tol": 0.0001,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "configuration_locked": true,
+  "development_notebook_cells": 389,
+  "development_source_sha256": "da99e625866903d2cddb60aab7b063b9868fd4b24915106c614009ebf682ab7a",
+  "experiment": "E13",
+  "keluhan_multiplier": 4.0,
+  "max_iter": 1000,
+  "ngram_range": [
+    3,
+    5
+  ],
+  "preprocessing": "lowercase_and_whitespace_normalization",
+  "probability_calibration": false,
+  "random_state": 42,
+  "review_basis": "PR #21 review of commit 2fb0c50",
+  "sample_weighting": false,
+  "temporary_guardrail": {
+    "confidence_threshold": 0.35,
+    "domain_version": "V4",
+    "final_ai09_configuration": false,
+    "margin_threshold": 0.0,
+    "similarity_threshold": 0.2,
+    "version": "Hybrid V4"
+  },
+  "tfidf_features": 7556,
+  "training_dataset": "intent_train.csv",
+  "training_groups": 115,
+  "training_samples": 560,
+  "training_sha256": "7ff7aa574560e49a683c871374accbf172f81936e8d6d36beb5761b672746374",
+  "vectorizer": "TfidfVectorizer",
+  "vectorizer_parameters": {
+    "analyzer": "char_wb",
+    "binary": false,
+    "decode_error": "strict",
+    "dtype": "<class 'numpy.float64'>",
+    "encoding": "utf-8",
+    "input": "content",
+    "lowercase": true,
+    "max_df": 1.0,
+    "max_features": null,
+    "min_df": 1,
+    "ngram_range": [
+      3,
+      5
+    ],
+    "norm": "l2",
+    "preprocessor": null,
+    "smooth_idf": true,
+    "stop_words": null,
+    "strip_accents": null,
+    "sublinear_tf": false,
+    "token_pattern": "(?u)\\b\\w\\w+\\b",
+    "tokenizer": null,
+    "use_idf": true,
+    "vocabulary": null
+  },
+  "versions": {
+    "joblib": "1.6.0",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "python": "3.11.9",
+    "scikit_learn": "1.9.1",
+    "scipy": "1.17.1"
+  }
+}

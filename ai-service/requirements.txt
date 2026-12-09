@@ -6,3 +6,12 @@ httpx==0.29.0
 python-dotenv==1.2.4
 google-genai==3.7.0
 pytest==9.2.0
+pandas==3.1.2
+numpy==2.4.6
+scikit-learn==1.9.1
+scipy==1.17.1
+matplotlib==3.11.2
+seaborn==0.13.2
+joblib==1.6.0
+ipykernel==7.4.0
+threadpoolctl==3.8.0
