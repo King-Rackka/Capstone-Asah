@@ -381,11 +381,50 @@ Request: `{ "text": "stok paha atas di freezer berapa?" }`
 
 Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92 }`
 
-- `text` wajib, di-trim, 1–2000 karakter setelah trim; kosong atau hanya spasi → `422`.
+- `text` wajib berupa string, di-trim, 1–2000 karakter setelah trim; input kosong, hanya spasi, tipe data tidak valid, atau melebihi batas panjang menghasilkan `422`.
 - `intent`: salah satu dari empat kelas final AI-01 (`cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`). `out_of_scope` **bukan** kelas kelima; guardrail berjalan di `/chat`.
-- `confidence`: skala 0–1, maksimal empat angka desimal (kolom `chat_logs.confidence` bertipe `numeric(5,4)`).
+- `confidence`: probabilitas kelas hasil prediksi pada skala 0–1, dibulatkan maksimal empat angka desimal pada respons API (kolom `chat_logs.confidence` bertipe `numeric(5,4)`).
 - Endpoint ini untuk pengujian klasifikasi dan demo AI-05; alur FS-10 hanya memanggil `/chat`.
-- Apakah hasil guardrail juga ditampilkan di sini masih terbuka (C2).
+
+**Implementasi AI-05 (9 Desember 2026):**
+
+- Menggunakan classifier E13 dari artefak resmi `ai-service/models/intent_e13.joblib`.
+- Model diverifikasi menggunakan SHA-256 sebelum dimuat.
+- Model dimuat sekali per proses aplikasi melalui FastAPI lifespan dan digunakan kembali selama inference.
+- Preprocessing menggunakan lowercase dan normalisasi whitespace sesuai konfigurasi AI-04.
+- Label diperoleh melalui `predict()` dan confidence melalui `predict_proba()`.
+- Tidak melakukan fitting ulang saat startup maupun inference.
+- Classifier tidak mengakses backend, katalog produk, ChromaDB, dokumen SOP, Gemini, atau Ollama.
+- Confidence rendah tetap dikembalikan sebagai hasil klasifikasi. Tidak ada threshold penolakan pada implementasi endpoint saat ini.
+- Autentikasi menggunakan `Authorization: Bearer <AI_SERVICE_TOKEN>`.
+
+**Respons HTTP pada implementasi AI-05:**
+
+| HTTP | Kondisi |
+| --- | --- |
+| 200 | Klasifikasi berhasil |
+| 401 | Token tidak tersedia atau tidak valid |
+| 422 | Request gagal validasi Pydantic |
+| 503 | Konfigurasi `AI_SERVICE_TOKEN` pada server tidak tersedia |
+
+Perilaku respons autentikasi `401` dan `503` perlu dikonfirmasi dalam review kontrak bersama FS.
+
+Spesifikasi OpenAPI aktual tersedia di
+[openapi-ai-service.json](openapi-ai-service.json)
+dan Swagger UI tersedia melalui `/docs` pada AI Service.
+
+**Hasil pengujian lokal AI-05:**
+
+- Swagger UI: 5/5 skenario berhasil, mencakup empat intent dan validasi input kosong.
+- HTTP latency: 40/40 request terukur memenuhi target kurang dari 2 detik.
+- Mean latency: 10,50 ms.
+- P95 latency: 17,56 ms.
+- Maximum latency: 29,47 ms.
+- Full regression testing AI Service: 111 passed, 1 warning.
+
+Pengujian latency dilakukan pada localhost menggunakan Uvicorn dan HTTPX, secara berurutan setelah warm-up. Hasil tersebut bukan jaminan performa production, concurrent requests, atau cold start.
+
+**Status C2:** implementasi AI-05 saat ini hanya menjalankan classifier dan mengembalikan empat label intent beserta confidence. Usulan Ulya pada 9 Desember 2026 adalah mempertahankan guardrail `out_of_scope` pada `/chat` dan melanjutkan pengembangannya pada AI-09. Usulan masih menunggu konfirmasi FS (Fawwaz dan Raditya), sehingga C2 belum dinyatakan selesai.
 
 `POST /chat`
 
@@ -510,7 +549,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | # | Butir | Kondisi sekarang | Pemilik | Target |
 | --- | --- | --- | --- | --- |
 | C1 | Timeout dan budget generation | **Disepakati FS dan AI, 28 Nov:** jalur database < 5 detik (internal 2 detik, tanpa retry timeout, jawaban pakai template); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 detik; backend 25 detik | Ulya + Fawwaz | selesai |
-| C2 | Guardrail di `/predict-intent` | Belum diputuskan apakah endpoint ini juga menampilkan hasil `out_of_scope` | Ulya | sebelum AI-05 |
+| C2 | Guardrail di `/predict-intent` | **Usulan AI, 9 Des 2026:** implementasi AI-05 saat ini bersifat classifier-only dengan empat label intent dan confidence. Guardrail `out_of_scope` diusulkan tetap pada `/chat` dan dikembangkan pada AI-09. Keputusan belum final, menunggu konfirmasi FS (Fawwaz dan Raditya). | Ulya | sebelum AI-05 (pending review) |
 | C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
 | C5 | Sinkron/asinkron sentimen | Usulan backend simpan review lalu panggil `/analyze-sentiment`; mekanisme update `sentiment` belum final | Ulya + Fawwaz | sebelum AI-10 |

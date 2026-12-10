@@ -25,10 +25,16 @@ def isolated_config(monkeypatch):
         "GEMINI_TIMEOUT_SECONDS",
         "SLM_TIMEOUT_SECONDS",
         "CHROMA_PATH",
+        "AI_SERVICE_TOKEN",
     ):
         monkeypatch.delenv(variable, raising=False)
 
     return lambda: runpy.run_path(str(CONFIG_PATH))
+
+
+# ==================================================
+# Existing configuration tests (AI-03)
+# ==================================================
 
 
 def test_missing_config_uses_defaults(isolated_config):
@@ -79,3 +85,67 @@ def test_invalid_timeout_raises_error(
 
     with pytest.raises(ValueError):
         isolated_config()
+
+
+# ==================================================
+# Service token configuration tests (AI-05)
+# ==================================================
+
+
+def test_missing_ai_service_token(isolated_config):
+    config = isolated_config()
+
+    assert config["AI_SERVICE_TOKEN"] == ""
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["", "   ", "\t\n"],
+)
+def test_blank_ai_service_token(
+    monkeypatch,
+    isolated_config,
+    value,
+):
+    monkeypatch.setenv(
+        "AI_SERVICE_TOKEN",
+        value,
+    )
+
+    config = isolated_config()
+
+    assert config["AI_SERVICE_TOKEN"] == ""
+
+
+def test_custom_ai_service_token(
+    monkeypatch,
+    isolated_config,
+):
+    monkeypatch.setenv(
+        "AI_SERVICE_TOKEN",
+        "local-test-token",
+    )
+
+    config = isolated_config()
+
+    assert (
+        config["AI_SERVICE_TOKEN"]
+        == "local-test-token"
+    )
+
+
+def test_ai_service_token_whitespace(
+    monkeypatch,
+    isolated_config,
+):
+    monkeypatch.setenv(
+        "AI_SERVICE_TOKEN",
+        "   local-test-token   ",
+    )
+
+    config = isolated_config()
+
+    assert (
+        config["AI_SERVICE_TOKEN"]
+        == "local-test-token"
+    )

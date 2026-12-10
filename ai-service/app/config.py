@@ -6,6 +6,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
+# Backend-to-AI service authentication
+AI_SERVICE_TOKEN = (
+    os.getenv("AI_SERVICE_TOKEN") or ""
+).strip()
+
 # Gemini configuration
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL")

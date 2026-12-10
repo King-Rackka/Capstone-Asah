@@ -1738,6 +1738,284 @@ Ketika dynamic product context digunakan pada AI-05 atau AI-06, kegagalan akses 
 
 Integrasi backend aktual dan pemetaan error routing masih perlu diverifikasi.
 
+## AI-05: Intent Classification API
+
+Tanggal implementasi dan pengujian: 9 Desember 2026.
+
+AI-05 mengintegrasikan classifier E13 hasil finalisasi AI-04
+ke dalam endpoint FastAPI `POST /predict-intent`.
+
+Endpoint digunakan untuk pengujian klasifikasi intent
+dan demo AI-05 sesuai PRD.
+
+### Struktur Implementasi
+
+| File | Fungsi |
+| --- | --- |
+| `app/services/intent_service.py` | Loading model, verifikasi SHA-256, preprocessing, dan inference |
+| `app/schemas/intent.py` | Validasi request dan response menggunakan Pydantic |
+| `app/routers/intent.py` | Implementasi endpoint POST /predict-intent |
+| `app/security.py` | Autentikasi Bearer AI_SERVICE_TOKEN |
+| `app/config.py` | Konfigurasi environment service token |
+| `app/main.py` | Registrasi router dan lifecycle model |
+| `tests/test_intent_service.py` | Pengujian classifier service |
+| `tests/test_predict_intent.py` | Pengujian endpoint FastAPI |
+| `tests/test_config.py` | Pengujian konfigurasi service token |
+
+### Model Integration
+
+Implementasi menggunakan artefak resmi
+`models/intent_e13.joblib` tanpa fitting ulang
+atau perubahan konfigurasi classifier.
+
+SHA-256 artefak:
+
+`7d172d7acd1a9554b717cb5d9b381bd1e54b3c0d4e3ed554b095b8eb2e27b5df`
+
+Integritas artefak diverifikasi sebelum model dimuat.
+
+Model dimuat sekali per proses aplikasi melalui FastAPI
+lifespan dan digunakan kembali untuk setiap request.
+
+Preprocessing eksternal mempertahankan lowercase
+dan normalisasi whitespace sesuai AI-04.
+
+Label intent diperoleh menggunakan `predict()`,
+sedangkan confidence diperoleh dari probabilitas
+kelas prediksi menggunakan `predict_proba()`.
+
+Confidence divalidasi pada rentang 0–1 dan dibulatkan
+maksimal empat angka desimal pada respons API.
+
+### Endpoint Specification
+
+| Parameter | Nilai |
+| --- | --- |
+| Method | POST |
+| Path | `/predict-intent` |
+| Content-Type | application/json |
+| Authentication | HTTP Bearer |
+| Token | AI_SERVICE_TOKEN |
+| Minimum Text Length | 1 karakter setelah trim |
+| Maximum Text Length | 2000 karakter setelah trim |
+
+Request:
+
+```json
+{
+  "text": "Berapa omzet toko hari ini?"
+}
+```
+
+Contoh respons aktual:
+
+```json
+{
+  "intent": "cek_omzet",
+  "confidence": 0.9669
+}
+```
+
+Label yang didukung:
+
+- `cek_stok_potongan`
+- `cek_omzet`
+- `tanya_sop`
+- `keluhan`
+
+Endpoint mengembalikan hasil classifier tanpa
+mengakses backend, ChromaDB, dokumen SOP,
+Gemini API, atau Ollama.
+
+Endpoint tidak menerapkan threshold penolakan
+berdasarkan confidence.
+
+### Authentication and Error Handling
+
+Endpoint menggunakan header:
+
+`Authorization: Bearer <AI_SERVICE_TOKEN>`
+
+Token dibaca dari environment dan tidak boleh
+ditulis secara permanen pada source code
+atau dikirimkan ke frontend.
+
+| HTTP Status | Kondisi |
+| --- | --- |
+| 200 | Prediksi berhasil |
+| 401 | Token tidak tersedia atau tidak valid |
+| 422 | Request gagal validasi Pydantic |
+| 503 | Konfigurasi token pada server tidak tersedia |
+
+Perilaku autentikasi 401 dan 503 merupakan implementasi
+saat ini dan masih memerlukan konfirmasi review FS.
+
+### Cara Menjalankan AI Service
+
+Jalankan dari direktori `ai-service/` menggunakan
+virtual environment aktif.
+
+```powershell
+$env:AI_SERVICE_TOKEN = "local-test-token"
+
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Token tersebut hanya contoh untuk pengujian lokal,
+bukan token production.
+
+Buka Swagger UI melalui:
+
+http://127.0.0.1:8000/docs
+
+Klik Authorize dan masukkan token pengujian tanpa
+awalan Bearer.
+
+Pilih POST /predict-intent, klik Try it out,
+masukkan request JSON, lalu klik Execute.
+
+Alternatif pengujian menggunakan PowerShell:
+
+```powershell
+$headers = @{
+    Authorization = "Bearer local-test-token"
+}
+
+$body = @{
+    text = "Berapa omzet toko hari ini?"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/predict-intent" `
+    -Method POST `
+    -Headers $headers `
+    -ContentType "application/json" `
+    -Body $body
+```
+
+Setelah pengujian selesai, hentikan Uvicorn dengan
+Ctrl+C dan hapus token sementara dari sesi terminal
+pengujian:
+
+```powershell
+Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
+```
+
+### OpenAPI Specification
+
+Spesifikasi OpenAPI 3.1.0 dihasilkan langsung
+dari `app.openapi()` dan disimpan pada:
+
+[docs/openapi-ai-service.json](../docs/openapi-ai-service.json)
+
+Kontrak API lengkap mengikuti:
+
+[docs/system-design.md](../docs/system-design.md)
+
+OpenAPI harus diperbarui apabila schema atau endpoint
+AI Service mengalami perubahan.
+
+### Automated Testing AI-05
+
+Jalankan:
+
+```powershell
+python -m pytest tests/test_intent_service.py tests/test_predict_intent.py tests/test_config.py -v
+```
+
+Hasil pengujian pada 9 Desember 2026:
+
+| Test Suite | Passed |
+| --- | ---: |
+| Intent Service | 19 |
+| Predict Intent Endpoint | 27 |
+| Configuration Regression | 12 |
+| Total | 58 |
+
+Sebanyak 52 pengujian merupakan pengujian baru AI-05.
+Enam pengujian konfigurasi lainnya berasal dari
+implementasi sebelumnya.
+
+Full regression testing:
+
+```powershell
+python -m pytest tests -v
+```
+
+Hasil:
+
+```text
+111 passed, 1 warning in 13.33s
+```
+
+Warning merupakan DeprecationWarning OpenTelemetry
+dari dependency FastAPI yang juga muncul pada baseline.
+
+Tidak terdapat pengujian yang gagal.
+
+### Swagger dan HTTP Latency Testing
+
+Pengujian Swagger menghasilkan 5/5 skenario lulus,
+mencakup empat intent dan penolakan input kosong.
+
+HTTP latency diuji pada localhost menggunakan
+Uvicorn dan HTTPX.
+
+Pengujian mencakup empat warm-up request dan
+40 request terukur secara berurutan.
+
+| Metrik | Hasil |
+| --- | ---: |
+| Request memenuhi target | 40/40 |
+| Minimum latency | 6,15 ms |
+| Mean latency | 10,50 ms |
+| Median latency | 8,98 ms |
+| P95 latency | 17,56 ms |
+| Maximum latency | 29,47 ms |
+| Target PRD | < 2000 ms |
+| Status | PASS |
+
+Seluruh request terukur menghasilkan HTTP 200,
+label intent yang sesuai, dan confidence yang
+konsisten dengan expected output.
+
+Pengujian menggunakan empat contoh yang diulang
+sebanyak sepuluh kali untuk setiap intent.
+
+Hasil tersebut bukan estimasi akurasi classifier
+pada data baru dan bukan jaminan performa production,
+cold start, atau concurrent requests.
+
+### Scope dan Status Integrasi
+
+Dokumentasi pengujian lengkap AI-05 tersedia pada
+[QA Report AI-05](../docs/testing/AI-05/README.md).
+
+Implementasi AI-05 saat ini hanya menjalankan
+classifier dan mengembalikan intent serta confidence.
+
+Alur integrasi FS-10 menggunakan endpoint `/chat`,
+bukan memanggil `/predict-intent` terlebih dahulu.
+
+Usulan C2 adalah mempertahankan guardrail
+`out_of_scope` pada `/chat` dan melanjutkan
+pengembangannya pada AI-09.
+
+Status C2 masih menunggu konfirmasi Fawwaz
+dan Raditya.
+
+Integrasi routing, pengambilan data backend,
+retrieval SOP, generation, dan final OOS testing
+dilanjutkan pada tugas terkait.
+
+Keterbatasan classifier E13 dari evaluasi resmi
+AI-04 tetap berlaku. Recall keluhan 88,57%
+dan confidence skenario keluhan 57,21%
+tidak digantikan oleh hasil smoke test AI-05.
+
+Tidak dilakukan fitting ulang, tuning terhadap
+final testing set, atau final OOS testing pada AI-05.
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
@@ -1767,11 +2045,11 @@ Integrasi backend aktual dan pemetaan error routing masih perlu diverifikasi.
   tanpa akselerasi GPU belum dilakukan.
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
 - Model embedding belum dievaluasi menggunakan SOP asli.
-- Model klasifikasi intent belum diintegrasikan.
+- Model klasifikasi intent E13 telah diintegrasikan pada endpoint `/predict-intent` melalui AI-05. Integrasi classifier ke alur chatbot `/chat` belum dilakukan.
 - Endpoint chatbot sesuai kontrak API belum tersedia.
 - Konektivitas Ollama dari AI service online belum diuji.
 
-- Classifier E13 dipilih untuk finalisasi AI-04, tetapi configuration lock dan final intent testing belum dilakukan.
+- Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
 - Recall keluhan sebesar 100% diperoleh dari 35 sampel validation.
 - Pemilihan E13 berdasarkan validation dan penambahan topik keluhan dari error analysis validation menyebabkan hasil evaluasi berpotensi optimistis.
 - Dataset manual dan sintetis belum sepenuhnya merepresentasikan penggunaan chatbot secara langsung oleh owner.
@@ -1798,7 +2076,9 @@ Integrasi backend aktual dan pemetaan error routing masih perlu diverifikasi.
 - Configuration lock dan final intent testing telah selesai tanpa tuning ulang berdasarkan hasil testing.
 - Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
 - Export resmi classifier E13 telah selesai dan artefak telah diverifikasi identik dengan checkpoint yang dievaluasi.
-- Integrasi endpoint `/predict-intent` dan pengujian latency dilanjutkan pada AI-05.
+- Integrasi endpoint `/predict-intent` dan pengujian latency lokal telah dilakukan pada AI-05. Performa pada environment deployment, cold start, dan concurrent requests belum diverifikasi.
+- Finalisasi keputusan C2 masih menunggu konfirmasi FS.
+- Batas maksimum body request 1 MB masih berupa usulan kontrak dan belum diterapkan pada endpoint AI-05.
 - Perbaikan performa keluhan akan dievaluasi menggunakan data baru pada tahapan pengembangan berikutnya, bukan dengan tuning terhadap intent testing set yang telah digunakan.
 
 ## Referensi

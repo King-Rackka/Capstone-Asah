@@ -1,0 +1,197 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Madani Fried Chicken AI Service",
+    "description": "AI Service untuk chatbot Madani Fried Chicken",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/predict-intent": {
+      "post": {
+        "tags": [
+          "Intent Classification"
+        ],
+        "summary": "Predict user intent",
+        "description": "Mengklasifikasikan teks ke salah satu dari empat intent menggunakan model E13.",
+        "operationId": "predict_intent_predict_intent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictIntentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictIntentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token"
+          },
+          "503": {
+            "description": "Service authentication unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AIServiceBearer": []
+          }
+        ]
+      }
+    },
+    "/": {
+      "get": {
+        "summary": "Root",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "PredictIntentRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Pesan pengguna untuk klasifikasi intent.",
+            "examples": [
+              "Paha atas di freezer sisa berapa?"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PredictIntentRequest",
+        "description": "Request schema for POST /predict-intent."
+      },
+      "PredictIntentResponse": {
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "cek_stok_potongan",
+              "cek_omzet",
+              "tanya_sop",
+              "keluhan"
+            ],
+            "title": "Intent",
+            "description": "Label intent hasil klasifikasi model E13.",
+            "examples": [
+              "cek_stok_potongan"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "Confidence klasifikasi pada skala 0 sampai 1, maksimal empat angka desimal pada respons API.",
+            "examples": [
+              0.9801
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent",
+          "confidence"
+        ],
+        "title": "PredictIntentResponse",
+        "description": "Response schema for POST /predict-intent."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "AIServiceBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

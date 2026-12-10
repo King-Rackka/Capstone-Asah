@@ -177,7 +177,7 @@ Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kont
 | # | Keputusan | Pilihan | Pemilik | Tenggat |
 | --- | --- | --- | --- | --- |
 | C1 | Timeout dan budget generation | **Disepakati FS dan AI, 28 Nov:** jalur database < 5 dtk (internal 2 dtk, tanpa retry timeout, jawaban pakai template); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 dtk; backend 25 dtk | Ulya + Fawwaz | selesai |
-| C2 | Guardrail di `/predict-intent` | Tampilkan hasil OOS di endpoint ini vs hanya di `/chat` | Ulya | sebelum AI-05 |
+| C2 | Guardrail di `/predict-intent` | **Usulan AI, 9 Des 2026:** `/predict-intent` hanya menjalankan classifier E13 dan mengembalikan empat label intent beserta confidence. Guardrail `out_of_scope` diusulkan tetap berjalan di `/chat` dan dikembangkan pada AI-09. Menunggu hasil pengecekan dan konfirmasi FS (Fawwaz dan Raditya). | Ulya | sebelum AI-05 (pending review) |
 | C3 | `confidence` jawaban non-model | Simpan confidence intent untuk semua respons vs `null` untuk OOS/keluhan | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat data backend gagal | Error terstruktur; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
 | C5 | Sinkron/asinkron sentimen | Simpan review dulu lalu panggil AI; cara update `sentiment` | Ulya + Fawwaz | sebelum AI-10 |
