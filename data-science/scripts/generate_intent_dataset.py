@@ -8,7 +8,7 @@ Menghasilkan 6 file dataset di data-science/datasets/:
 3. intent_test.csv  (minimal 30 per intent, target ~31, 100% source = manual)
 4. oos_val.csv      (25 baris out-of-scope untuk tuning threshold guardrail)
 5. oos_test.csv     (35 baris out-of-scope untuk pengujian akhir guardrail)
-6. oos_dev.csv      (50 baris out-of-scope untuk menyusun aturan pemeriksaan domain;
+6. oos_dev.csv      (60 baris out-of-scope untuk menyusun aturan pemeriksaan domain;
                     bukan validation/test, intent-definition v1.2 §6.2)
 
 Karakteristik & Jaminan:
@@ -2203,6 +2203,20 @@ RAW_OOS = {
         {'text': 'Bagaimana cara menghitung HPP ayam goreng?', 'cat': 'topik_umum'},
         {'text': 'Bikinin desain logo baru buat toko dong.', 'cat': 'topik_umum'},
         {'text': 'Gimana cara daftar toko ke GoFood?', 'cat': 'topik_umum'},
+        # Tambahan 10 Des 2026 (ditulis manual oleh ketua/DS atas permintaan AI-09 di PR #42):
+        # OOS yang mengandung kata negasi/masalah (tidak, nggak, ga, kurang, belum, teu, ora)
+        # supaya aturan bukti `keluhan` tidak lolos hanya karena kata "masalah" umum.
+        # Ditulis baru, bukan dari probe review #42, dan tanpa melihat oos_val/oos_test.
+        {'text': 'Anakku belum mau makan sayur, gimana cara bujuknya?', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'Motor saya tidak mau nyala kalau pagi, kenapa ya?', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'hp saya lemot bgt, aplikasinya ga bisa dibuka', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'Nilai rapor adik saya kurang bagus, perlu les apa?', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'Kok tim bola favoritku nggak pernah menang musim ini?', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'Kulit wajah saya kering dan nggak sembuh-sembuh, pakai salep apa?', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'Tabungan saya tidak cukup buat beli rumah, sebaiknya gimana?', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'Kunaon laptop abdi teu tiasa hurung?', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'Kucingku ora gelem mangan wis rong dina, kudu piye?', 'cat': 'negasi_topik_umum', 'source': 'manual'},
+        {'text': 'Usaha laundry teman saya sepi dan omzetnya nggak naik, saran promosinya apa?', 'cat': 'negasi_bisnis_lain', 'source': 'manual'},
     ],
     'val': [
         # 25 baris untuk oos_val.csv
