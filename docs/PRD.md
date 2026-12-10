@@ -292,7 +292,7 @@ Pertanyaan tambahan yang muncul saat rancangan database H-02 disusun — delapan
 - [ ] Saat pesanan dibatalkan, apakah makanan sudah disiapkan (stok memang tidak kembali), atau ada kasus batal sebelum masak? → FS-07
 - [ ] Apakah ada diskon, promo, atau pajak dalam transaksi? → FS-07
 - [ ] Dari mana ulasan pelanggan diambil (diketik kasir, form pelanggan, atau ekspor marketplace)? → AI-10
-- [ ] Isi SOP toko yang boleh dijadikan dokumen RAG (cara mencatat transaksi, buka/tutup toko, dll.) dan contoh ulasan/keluhan pelanggan tanpa identitas → AI-07, DS-06
+- [ ] Isi SOP toko yang boleh dijadikan dokumen RAG (cara mencatat transaksi, buka/tutup toko, dll.) dan contoh ulasan/keluhan pelanggan tanpa identitas → AI-07, DS-06 — **draf v0 SOP 9 Des** di `ai-service/sop_docs/sop-operasional-madani.md` (disusun ketua dari user guide, wawancara 18 Okt, dan keputusan FS 19 Nov); masih menunggu Mas Fawad membaca dan mengonfirmasi 7 bagian bertanda *(perlu konfirmasi mitra)*
 
 **Sudah diputuskan Radit & Fawwaz, jadi tidak lagi ditanyakan ke mitra:** pencatatan pesanan WhatsApp/ojol lewat kasir yang sama, jam tutup mengikuti kebijakan toko, dan toko boleh buka lagi di hari yang sama.
 
