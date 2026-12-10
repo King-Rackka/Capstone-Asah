@@ -57,6 +57,8 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 ## 2. Solusi dan fitur
 
+Frontend FS-10 menyediakan halaman Asisten Madani AI khusus owner melalui tombol di navbar: kirim pertanyaan ke backend, lihat jawaban/fallback dan riwayat per tanggal WIB. Integrasi end-to-end masih menunggu layanan `/chat` AI-06 dan pengujian bersama tim AI.
+
 <!-- Diisi: Ketua · Status diperbarui tiap akhir minggu -->
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
