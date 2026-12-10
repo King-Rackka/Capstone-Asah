@@ -1,0 +1,307 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import axios from 'axios';
+import {
+  Bot,
+  CalendarDays,
+  Clock3,
+  History,
+  LoaderCircle,
+  RefreshCw,
+  Send,
+  X,
+} from 'lucide-react';
+import api from '../../services/api';
+
+type Entry = {
+  id: string;
+  question: string;
+  answer: string | null;
+  source: string;
+  created_at: string;
+};
+type Answer = {
+  answer: string;
+  source: string;
+  fallback: boolean;
+  chat_log_id: string;
+};
+
+const today = () => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+}).format(new Date());
+
+function errorMessage(error: unknown) {
+  if (!axios.isAxiosError(error)) return 'Terjadi kesalahan saat memuat asisten.';
+  if (!error.response) {
+    return 'Koneksi ke server terputus atau waktu tunggu habis. Perbarui riwayat sebelum mengirim ulang.';
+  }
+  const code = error.response.data?.error?.code;
+  if (code === 'AI_UNAVAILABLE' || error.response.status === 503) {
+    return 'Layanan Asisten AI sedang tidak dapat dihubungi. Coba lagi beberapa saat.';
+  }
+  if (code === 'AI_ERROR' || error.response.status === 502) {
+    return 'Layanan Asisten AI gagal memproses pertanyaan. Coba lagi nanti.';
+  }
+  if (error.response.status === 500) {
+    return 'Server mengalami kesalahan saat memproses pertanyaan. Periksa riwayat sebelum mencoba lagi.';
+  }
+  return error.response.data?.error?.message ?? 'Asisten belum dapat memproses permintaan. Coba lagi nanti.';
+}
+
+function timeLabel(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
+export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState('');
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [date, setDate] = useState(today);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [historyError, setHistoryError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  const sending = useRef(false);
+  const historyVersion = useRef(0);
+  const conversationRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const version = ++historyVersion.current;
+    setLoading(true);
+    setHistoryError('');
+
+    api.get<{ data: { riwayat: Entry[] } }>('/chat-logs', {
+      params: { from: date, to: date },
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (version === historyVersion.current) {
+          setEntries([...response.data.data.riwayat].reverse());
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setHistoryError(errorMessage(reason));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [date, refresh]);
+
+  useEffect(() => {
+    const conversation = conversationRef.current;
+    if (conversation) conversation.scrollTop = conversation.scrollHeight;
+  }, [entries, loading, busy, error, historyError]);
+
+  function reload(nextDate = date) {
+    setEntries([]);
+    setDate(nextDate);
+    setLoading(true);
+    setHistoryError('');
+    setRefresh((value) => value + 1);
+  }
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const question = text.trim();
+    if (sending.current || loading || !question || question.length > 2000) return;
+
+    sending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await api.post<{ data: Answer }>(
+        '/chat',
+        { text: question },
+        { timeout: 35_000 },
+      );
+      const answer = response.data.data;
+      setText('');
+
+      if (date === today()) {
+        setEntries((previous) => [...previous, {
+          id: answer.chat_log_id,
+          question,
+          answer: answer.answer,
+          source: answer.fallback ? 'fallback' : answer.source,
+          created_at: new Date().toISOString(),
+        }]);
+      } else {
+        reload(today());
+      }
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Tutup asisten"
+        className="fixed inset-x-0 bottom-0 top-16 z-40 cursor-default bg-gray-950/20 backdrop-blur-[1px]"
+        onClick={onClose}
+      />
+      <aside
+        id="madani-assistant-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="madani-assistant-title"
+        className="fixed inset-x-2 bottom-2 top-[68px] z-50 flex min-h-0 flex-col overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-2xl shadow-gray-900/20 sm:inset-x-auto sm:right-4 sm:top-[76px] sm:bottom-auto sm:h-[min(720px,calc(100dvh-92px))] sm:w-[min(420px,calc(100vw-2rem))]"
+      >
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F9DB48] text-[#7B271C]">
+              <Bot size={21} strokeWidth={2} />
+            </span>
+            <div className="min-w-0">
+              <h2 id="madani-assistant-title" className="truncate text-sm font-bold text-gray-900">Asisten Madani AI</h2>
+              <p className="mt-0.5 truncate text-xs text-gray-500">Asisten operasional bisnis</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup Asisten Madani AI"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-[#A0251B]"
+          >
+            <X size={19} />
+          </button>
+        </header>
+
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 sm:px-5">
+          <label className="flex min-w-0 items-center gap-2 text-xs font-medium text-gray-600">
+            <History size={15} className="shrink-0 text-[#A0251B]" />
+            <span className="shrink-0">Riwayat</span>
+            <span className="relative min-w-0">
+              <CalendarDays size={14} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                aria-label="Tanggal riwayat chat"
+                type="date"
+                value={date}
+                max={today()}
+                disabled={busy || loading}
+                onChange={(event) => { if (event.target.value) reload(event.target.value); }}
+                className="min-w-0 rounded-lg border border-gray-200 bg-white py-1.5 pl-7 pr-1.5 text-xs text-gray-700 outline-none focus:border-[#A0251B] focus:ring-2 focus:ring-[#A0251B]/10 disabled:opacity-60"
+              />
+            </span>
+          </label>
+          <button
+            type="button"
+            disabled={busy || loading}
+            onClick={() => reload()}
+            aria-label="Perbarui riwayat"
+            title="Perbarui riwayat"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-[#A0251B] disabled:opacity-50"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
+
+        <div
+          ref={conversationRef}
+          aria-label="Percakapan dan riwayat asisten"
+          aria-busy={loading || busy}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#FCFCFB] px-4 py-4 [scrollbar-width:thin] sm:px-5"
+        >
+          <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-gray-100 bg-white p-3.5 shadow-sm">
+            <p className="text-xs font-semibold text-[#A0251B]">Hai, Owner!</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-gray-700">
+              Saya Asisten Madani AI. Tanyakan stok, penjualan, atau prosedur operasional Madani.
+            </p>
+          </div>
+
+          {loading && (
+            <p role="status" className="flex items-center gap-2 py-2 text-xs text-gray-500">
+              <LoaderCircle size={14} className="animate-spin" /> Memuat riwayat chat…
+            </p>
+          )}
+
+          {!loading && entries.length === 0 && !historyError && (
+            <div className="mx-auto max-w-[260px] py-5 text-center">
+              <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-[#F9DB48]/35 text-[#8A4A14]">
+                <Clock3 size={18} />
+              </span>
+              <p className="mt-2 text-xs leading-relaxed text-gray-500">Belum ada riwayat pada tanggal ini. Coba tanyakan, “Berapa omzet hari ini?”</p>
+            </div>
+          )}
+
+          {historyError && (
+            <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs leading-relaxed text-red-800">
+              <p>{historyError}</p>
+              <button type="button" onClick={() => reload()} className="mt-2 font-semibold underline underline-offset-2">Coba muat ulang</button>
+            </div>
+          )}
+
+          {entries.map((entry) => (
+            <article key={entry.id} className="space-y-2.5">
+              <div className="ml-7 max-w-[88%] break-words rounded-2xl rounded-tr-md bg-[#A0251B] px-3.5 py-2.5 text-sm leading-relaxed text-white shadow-sm">
+                <p className="whitespace-pre-wrap">{entry.question}</p>
+                <time className="mt-1.5 block text-right text-[10px] text-white/70">{timeLabel(entry.created_at)} WIB</time>
+              </div>
+              <div className="mr-7 max-w-[92%] break-words rounded-2xl rounded-tl-md border border-gray-100 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-gray-800 shadow-sm">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#A0251B]">
+                  Asisten · {entry.source === 'fallback' ? 'Jawaban cadangan' : entry.source}
+                </p>
+                <p className="whitespace-pre-wrap">{entry.answer || 'Jawaban tidak tersedia.'}</p>
+                <time className="mt-1.5 block text-right text-[10px] text-gray-400">{timeLabel(entry.created_at)} WIB</time>
+              </div>
+            </article>
+          ))}
+
+          {busy && (
+            <div role="status" className="mr-7 max-w-[92%] rounded-2xl rounded-tl-md border border-gray-100 bg-white px-3.5 py-3 text-xs text-gray-500 shadow-sm">
+              <span className="inline-flex items-center gap-2"><LoaderCircle size={14} className="animate-spin text-[#A0251B]" /> Asisten sedang menyusun jawaban…</span>
+            </div>
+          )}
+
+          {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs leading-relaxed text-red-800">{error}</p>}
+        </div>
+
+        <div className="shrink-0 border-t border-gray-100 bg-white px-3 py-3 sm:px-4">
+          <p className="mb-2 px-1 text-[10px] leading-relaxed text-gray-500">Riwayat percakapan tersimpan dan hanya dapat diakses Owner.</p>
+          <form onSubmit={(event) => void send(event)} className="flex items-end gap-2">
+            <label className="sr-only" htmlFor="madani-chat-question">Tulis pertanyaan</label>
+            <textarea
+              id="madani-chat-question"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              maxLength={2000}
+              disabled={busy || loading}
+              rows={1}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              className="max-h-24 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-3 text-sm leading-5 text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-[#A0251B] focus:bg-white focus:ring-2 focus:ring-[#A0251B]/10 disabled:opacity-60"
+              placeholder="Tulis pertanyaan…"
+            />
+            <button
+              type="submit"
+              disabled={busy || loading || !text.trim()}
+              aria-label="Kirim pertanyaan"
+              title={busy ? 'Sedang diproses' : 'Kirim pertanyaan'}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#A0251B] text-white shadow-sm transition hover:bg-[#841E17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A0251B] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={17} />}
+            </button>
+          </form>
+          <p className="mt-1.5 text-right text-[10px] text-gray-400">{text.length}/2.000</p>
+        </div>
+      </aside>
+    </>
+  );
+}
