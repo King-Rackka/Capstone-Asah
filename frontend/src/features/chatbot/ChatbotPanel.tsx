@@ -74,8 +74,6 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const controller = new AbortController();
     const version = ++historyVersion.current;
-    setLoading(true);
-    setHistoryError('');
 
     api.get<{ data: { riwayat: Entry[] } }>('/chat-logs', {
       params: { from: date, to: date },
