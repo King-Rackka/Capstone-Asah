@@ -452,8 +452,68 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 
 - `text` wajib, di-trim, 1–2000 karakter setelah trim; kosong → `422`.
 - `label`: `positif` | `negatif`; label `netral` belum ada karena enum database baru dua nilai.
-- Alur: backend menyimpan `reviews` lebih dulu, lalu memanggil endpoint ini. Bila AI gagal, review tetap tersimpan dengan `sentiment = null` dan dapat dicoba ulang.
-- Sinkron/asinkron dan cara update `sentiment` masih terbuka (C5).
+
+- **Keputusan C5 (disepakati Ulya dan Fawwaz, 10 Desember 2026):** analisis sentimen menggunakan alur sinkron.
+- Backend menyimpan review ke tabel `reviews` terlebih dahulu, kemudian memanggil `POST /analyze-sentiment` dan menunggu hasil analisis.
+- Jika analisis berhasil, backend memperbarui `sentiment` dan `confidence` pada review yang telah disimpan.
+- Jika analisis gagal, review tetap tersimpan dengan `sentiment = null` dan `confidence = null`. Respons backend menyertakan informasi `analisis_gagal`.
+- Frontend menampilkan pesan "Gagal memuat" apabila analisis sentimen gagal.
+- Implementasi saat ini belum menyediakan retry otomatis maupun mekanisme analisis ulang terhadap review yang sama. Pengiriman ulang melalui `POST /reviews` merupakan pembuatan review baru, bukan retry terhadap review sebelumnya.
+- Mekanisme retry khusus tidak menjadi bagian dari lingkup integrasi saat ini dan dapat dibahas terpisah apabila diperlukan.
+
+**Keterbatasan dan kebijakan penggunaan model sentimen T09**
+
+Berdasarkan keputusan ketua/DS pada 10 Desember 2026 (PR #41), model T09 dipertahankan sebagai baseline integrasi sentiment analysis.
+
+**1. Hasil Evaluasi Model**
+
+| Metrik | Final Test Resmi | Diagnostic Testing |
+| --- | ---: | ---: |
+| Total sampel | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Tidak dilaporkan |
+| Negative recall | 83.33% | 0.00% |
+| Positive recall | 91.67% | 100.00% |
+
+Diagnostic testing menggunakan sampel manual tambahan dan bukan pengganti final test resmi.
+
+**2. Keterbatasan Model**
+
+- Belum konsisten dalam memahami negasi.
+- Kesulitan mengklasifikasikan ulasan pendek dan informal.
+- Belum optimal dalam menangani sentimen campuran.
+- Beberapa keluhan eksplisit terkait kualitas produk dan pelayanan masih diprediksi positif.
+- Model terindikasi mempelajari korelasi karakter yang kurang representatif terhadap makna sentimen.
+- Confidence model belum dikalibrasi.
+
+Contoh kesalahan prediksi: "Pelayanannya buruk dan sangat lama" diklasifikasikan sebagai positif dengan confidence 78.59%.
+
+**3. Kebijakan Penggunaan Operasional**
+
+- T09 digunakan sebagai baseline untuk integrasi `POST /analyze-sentiment`.
+- T09 digunakan untuk pengujian alur ulasan end-to-end.
+- Hasil analisis sentimen dapat ditampilkan untuk kebutuhan integrasi dan demonstrasi sistem.
+- **Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar pengambilan keputusan operasional** sampai tersedia kandidat model baru yang telah dievaluasi secara memadai.
+- Confidence tidak boleh dianggap sebagai jaminan kebenaran prediksi model.
+
+**4. Tindak Lanjut Pengembangan**
+
+Perbaikan kualitas model dilanjutkan melalui kandidat T10 sebagai tugas terpisah bersama tim AI dan DS, meliputi:
+
+- Penambahan data ulasan pendek, informal, negasi, dan keluhan eksplisit.
+- Eksplorasi kombinasi fitur word n-gram dan character n-gram.
+- Pemilihan kandidat menggunakan train dan development data.
+- Evaluasi akhir menggunakan test set independen baru.
+
+**5. Konsistensi Kontrak dan Artefak**
+
+- Artefak resmi model T09 tetap dipertahankan.
+- Configuration lock dan model manifest tidak diubah.
+- Tidak dilakukan retraining maupun pengulangan final test T09.
+- Kontrak request dan response `POST /analyze-sentiment` tetap dipertahankan.
+- Keputusan C5 mengenai analisis sentimen sinkron dan penanganan kegagalan tetap berlaku.
+
+Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-service/README.md).
 
 **Format respons backend**
 
@@ -552,7 +612,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | C2 | Guardrail di `/predict-intent` | **Usulan AI, 9 Des 2026:** implementasi AI-05 saat ini bersifat classifier-only dengan empat label intent dan confidence. Guardrail `out_of_scope` diusulkan tetap pada `/chat` dan dikembangkan pada AI-09. Keputusan belum final, menunggu konfirmasi FS (Fawwaz dan Raditya). | Ulya | sebelum AI-05 (pending review) |
 | C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
-| C5 | Sinkron/asinkron sentimen | Usulan backend simpan review lalu panggil `/analyze-sentiment`; mekanisme update `sentiment` belum final | Ulya + Fawwaz | sebelum AI-10 |
+| C5 | Sinkron/asinkron sentimen | **Disepakati Ulya (AI) dan Fawwaz (FS), 10 Des 2026:** alur sinkron; backend menyimpan review terlebih dahulu, lalu memanggil `/analyze-sentiment` dan memperbarui `sentiment` serta `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`. Frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
 | C6 | Bentuk `/health` dan status HTTP | Usulan `{status, gemini, slm, model, version}` dengan `200` | Ulya | sebelum AI-08 |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
 

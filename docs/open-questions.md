@@ -180,9 +180,27 @@ Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kont
 | C2 | Guardrail di `/predict-intent` | **Usulan AI, 9 Des 2026:** `/predict-intent` hanya menjalankan classifier E13 dan mengembalikan empat label intent beserta confidence. Guardrail `out_of_scope` diusulkan tetap berjalan di `/chat` dan dikembangkan pada AI-09. Menunggu hasil pengecekan dan konfirmasi FS (Fawwaz dan Raditya). | Ulya | sebelum AI-05 (pending review) |
 | C3 | `confidence` jawaban non-model | Simpan confidence intent untuk semua respons vs `null` untuk OOS/keluhan | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat data backend gagal | Error terstruktur; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
-| C5 | Sinkron/asinkron sentimen | Simpan review dulu lalu panggil AI; cara update `sentiment` | Ulya + Fawwaz | sebelum AI-10 |
+| C5 | Sinkron/asinkron sentimen | **Disepakati Ulya (AI) dan Fawwaz (FS), 10 Des 2026:** analisis sentimen sinkron; backend menyimpan review terlebih dahulu, memanggil `/analyze-sentiment`, lalu memperbarui `sentiment` dan `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`; frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
 | C6 | Bentuk `/health` | `{status, gemini, slm, model, version}` dengan HTTP 200 | Ulya | sebelum AI-08 |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Libatkan DS sejak H-01 vs cukup FS + AI | Ketua + DS | sebelum DS-04 |
+
+### Tindak lanjut FS — Retry analisis sentimen dan pencegahan duplikasi review
+
+Temuan dari backend integration review AI-10 (PR #44, 10 Desember 2026): implementasi `createReview()` menyimpan review baru sebelum memanggil AI Service. Pengiriman ulang ulasan setelah analisis gagal berpotensi membuat record review baru, bukan memperbarui review yang sebelumnya sudah tersimpan. Temuan ini masih berdasarkan static code review dan memerlukan runtime verification bersama Full Stack.
+
+| Aspek | Usulan tindak lanjut |
+| --- | --- |
+| Pemilik tindak lanjut | Full Stack (Fawwaz dan Raditya) |
+| Retry analisis | Jika diperlukan, gunakan ID review yang sudah tersimpan |
+| Retry berhasil | Perbarui sentiment dan confidence pada review yang sama |
+| Retry gagal | Pertahankan review sebelumnya tanpa insert tambahan |
+| Pencegahan duplikasi | Evaluasi mekanisme penyimpanan dan pengiriman ulang review |
+| Status | Pending keputusan Full Stack |
+| Scope | Tindak lanjut terpisah dari kontrak C5 |
+
+Mekanisme retry, pencegahan duplikasi, dan kebutuhan endpoint analisis ulang belum menjadi keputusan final. Kontrak `POST /analyze-sentiment` tidak perlu diubah untuk usulan mekanisme tersebut karena pengelolaan ID review merupakan tanggung jawab backend.
+
+Sesuai arahan ketua pada PR #41 tanggal 10 Desember 2026, tindak lanjut ini bukan blocker untuk merge model baseline T09 dan tidak mengubah keputusan C5 yang telah disepakati.
 
 ## 5c. Penerapan ledger bahan perkedel (FS-06, PR #23)
 
