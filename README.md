@@ -61,7 +61,7 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
 
-Status per 7 Des 2026:
+Status per 13 Des 2026:
 
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
@@ -69,16 +69,16 @@ Status per 7 Des 2026:
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
-| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai, halaman menyusul |
-| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Berjalan: setup AI service selesai, model intent sedang direview, endpoint belum |
-| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI belum |
+| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai, halaman sedang direview |
+| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model) |
+| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI sedang direview |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Belum; ChromaDB sudah disiapkan |
-| Sentiment analysis ulasan | Tambahan | AI | Belum |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG dan endpoint chatbot masih draf |
+| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 selesai, endpoint dan tampilan di dashboard menyusul |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; integrasi web menyusul) |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
-| Payment gateway (QR) | Tambahan | FS | Belum |
+| Payment gateway (QR) | Tambahan | FS | Berjalan: pembayaran QR dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal belum |
 
 **Alur utama:** input stok freezer → mutasi goreng ke etalase → transaksi kasir → stock opname terkunci → owner memantau lewat dashboard dan chatbot.
 

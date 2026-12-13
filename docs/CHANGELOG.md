@@ -4,7 +4,17 @@ Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Proje
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
+## Minggu 4 · 11–20 Des 2026
+
+- 2026-12-13 · [AI-10] Model sentimen T09 (Character TF-IDF + Logistic Regression) dengan final test Macro-F1 87,48%, export pipeline Joblib, configuration lock, dan verifikasi artefak; diterima ketua/DS sebagai baseline dengan keterbatasan terdokumentasi; C5 (analisis sentimen sinkron, review tetap tersimpan dengan `sentiment = null` saat gagal) dikonfirmasi tertulis oleh Fawwaz (FS) 13 Des · ai-service/README, system-design, open-questions
+
+- 2026-12-11 · [AI-07] Draf v0 SOP operasional (`ai-service/sop_docs/sop-operasional-madani.md`) sebagai sumber RAG `tanya_sop`: 17 bagian (peran + 16 prosedur) dari user guide, wawancara mitra 18 Okt, dan keputusan FS 19 Nov, satu bagian per prosedur, daftar topik yang sengaja tidak dimuat; belum dikonfirmasi Mas Fawad (7 bagian ditandai) · ai-service/README, PRD
+
 ## Minggu 3 · 4–10 Des 2026
+
+- 2026-12-10 · [DS-05] Tambah 10 OOS bernegasi buatan ketua/DS ke `oos_dev` (60 baris) untuk penyusunan aturan guardrail AI-09 · data-science/README, README
+
+- 2026-12-10 · [AI-05] Integrasi classifier E13 ke endpoint `/predict-intent` dengan validasi Pydantic, autentikasi antar-service, automated testing, Swagger, dan HTTP latency testing · ai-service/README, system-design, open-questions, openapi-ai-service.json, docs/testing/AI-05
 
 - 2026-12-09 · [AI-04] Classifier intent E13 (char_wb TF-IDF 3–5 + Logistic Regression, bobot kelas keluhan ×4) dikunci (`intent_e13_lock.json`) dan diexport (`intent_e13.joblib`, SHA-256 tercatat di README); final test satu kali di `intent_test`: Macro-F1 90,64%, recall keluhan 88,57%, FRR 1,47%; recall keluhan dan confidence skenario keluhan (57,21%) belum mencapai target dan diterima ketua sebagai keterbatasan tanpa tuning ulang; guardrail Hybrid V4 masih sementara (final dan `oos_test` di AI-09); `backend_client` dan `product_context_service` untuk konteks produk dinamis dari `/internal/stock-summary` · README, ai-service/README, ai-service/models, ai-service/notebooks
 
