@@ -368,12 +368,81 @@ Chatbot hanya dipakai owner, jadi keluhan dicatat, bukan diteruskan. Generation 
   "status": "ok",
   "gemini": "up",
   "slm": "down",
-  "model": "<nama model generasi>",
+  "model": "<nama model Gemini yang dikonfigurasi>",
   "version": "0.1.0"
 }
 ```
 
-`gemini` dan `slm` bernilai `up` | `down` | `unknown`; keduanya diperlukan karena Gemini adalah engine utama dan Ollama cadangan. Usul: HTTP `200` selama service hidup, status engine ada di body (C6).
+
+`GET /health` diimplementasikan pada AI-08 sebagai
+endpoint diagnostik AI Service dan generation engine.
+
+Ketentuan implementasi C6 yang telah diuji secara lokal:
+
+- Endpoint tidak membutuhkan request body atau parameter.
+- HTTP `200` selama AI Service berhasil menyelesaikan
+  health check, termasuk ketika kedua engine berstatus
+  `down`.
+- `status`: bernilai `ok` sebagai indikator bahwa AI
+  Service berhasil merespons.
+- `gemini` dan `slm`: bernilai `up` | `down` | `unknown`.
+- `up`: pemeriksaan akses dan ketersediaan model berhasil.
+- `down`: pemeriksaan gagal, timeout, respons tidak valid,
+  atau model tidak tersedia.
+- `unknown`: konfigurasi engine belum lengkap.
+- `model`: nama model Gemini yang dikonfigurasi atau
+  `unknown` jika belum tersedia.
+- `version`: versi aplikasi FastAPI.
+
+Pemeriksaan Gemini menggunakan model metadata.
+Pemeriksaan Ollama menggunakan endpoint `/api/tags`
+dan memeriksa ketersediaan model yang dikonfigurasi.
+
+Kedua pemeriksaan dijalankan secara asynchronous
+dan paralel dengan application timeout 3 detik
+per engine, tanpa menjalankan generation.
+
+Status `up` tidak menjamin keberhasilan generation
+atau pemenuhan budget latency chatbot.
+
+Health check tidak mencakup pemeriksaan ChromaDB,
+classifier intent, atau konektivitas backend.
+
+**Keputusan C6 — Disepakati Ulya (AI) dan Fawwaz (FS)**
+
+Kebijakan health check dan autentikasi C6 telah disepakati melalui koordinasi WhatsApp antara Ulya dan Fawwaz.
+Hasil kesepakatan didokumentasikan pada 14 Desember 2026.
+
+- `GET /health` menggunakan autentikasi Bearer
+  `AI_SERVICE_TOKEN` melalui dependency bersama
+  `require_service_token` dari AI-05.
+- `GET /` tetap terbuka untuk pemeriksaan dasar aplikasi
+  dan deployment health probe.
+- Request tanpa token atau dengan token tidak valid
+  menghasilkan HTTP `401`.
+- Konfigurasi service token yang tidak tersedia pada
+  server menghasilkan HTTP `503`.
+- Request yang gagal autentikasi tidak menjalankan
+  pemeriksaan Gemini maupun Ollama.
+- HTTP `200` dikembalikan untuk health check yang
+  berhasil diselesaikan dengan autentikasi valid,
+  termasuk ketika kedua engine berstatus `down`.
+- Service token hanya digunakan pada komunikasi
+  antar-service dan tidak diteruskan ke frontend.
+
+Kebijakan akses tersebut telah diimplementasikan
+dan diverifikasi secara lokal berdasarkan review
+PR #43 serta disepakati oleh Ulya (AI) dan Fawwaz (FS)
+melalui koordinasi WhatsApp.
+
+Konfirmasi pada thread PR #43 tetap diperlukan
+sebagai dokumentasi persetujuan tim.
+
+Hasil pengujian tersedia pada
+[QA Report AI-08](testing/AI-08/README.md).
+
+Spesifikasi OpenAPI tersedia pada
+[OpenAPI AI Service](openapi-ai-service.json).
 
 `POST /predict-intent`
 
@@ -634,7 +703,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 | C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
 | C5 | Sinkron/asinkron sentimen | **Disepakati Ulya (AI) dan Fawwaz (FS), 10 Des 2026:** alur sinkron; backend menyimpan review terlebih dahulu, lalu memanggil `/analyze-sentiment` dan memperbarui `sentiment` serta `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`. Frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
-| C6 | Bentuk `/health` dan status HTTP | Usulan `{status, gemini, slm, model, version}` dengan `200` | Ulya | sebelum AI-08 |
+| C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | **Disepakati Ulya (AI) dan Fawwaz (FS) melalui WhatsApp:** `GET /health` menggunakan Bearer `AI_SERVICE_TOKEN`; `GET /` tetap public untuk deployment health probe. Format `{status, gemini, slm, model, version}` dengan status engine `up`, `down`, atau `unknown`. HTTP `200` untuk health check yang berhasil diselesaikan, termasuk ketika kedua engine down; `401` untuk token request tidak tersedia atau tidak valid; `503` jika konfigurasi token server tidak tersedia. Service token tidak diteruskan ke frontend. Implementasi dan pengujian lokal telah selesai. | Ulya + Fawwaz | Disepakati; konfirmasi pada PR #43 pending |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
 
 ## Alur data Data Science

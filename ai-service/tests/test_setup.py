@@ -27,6 +27,7 @@ def test_swagger():
 
     assert response.status_code == 200
 
+
 def test_gemini_service(monkeypatch):
     monkeypatch.setattr(
         gemini_service, "GEMINI_API_KEY", "dummy-key"
@@ -53,6 +54,7 @@ def test_gemini_service(monkeypatch):
         assert result == "Jawaban Gemini berhasil"
 
         instance.models.generate_content.assert_awaited_once()
+
 
 def test_gemini_timeout(monkeypatch):
     monkeypatch.setattr(
@@ -97,21 +99,53 @@ def test_gemini_timeout(monkeypatch):
 
 def test_ollama_service(monkeypatch):
     monkeypatch.setattr(
-        ollama_service, "OLLAMA_URL", "http://localhost:11434"
+        ollama_service,
+        "OLLAMA_URL",
+        "http://localhost:11434",
     )
     monkeypatch.setattr(
-        ollama_service, "OLLAMA_MODEL", "qwen3:4b-instruct"
+        ollama_service,
+        "OLLAMA_MODEL",
+        "qwen3:4b-instruct",
+    )
+    monkeypatch.setattr(
+        ollama_service,
+        "SLM_TIMEOUT_SECONDS",
+        8,
     )
 
-    with patch.object(ollama_service.httpx, "Client") as mock_client:
-        instance = mock_client.return_value.__enter__.return_value
-        instance.post.return_value.json.return_value = {
+    mock_response = ollama_service.httpx.Response(
+        status_code=200,
+        json={
             "response": "Jawaban Ollama berhasil"
-        }
+        },
+        request=ollama_service.httpx.Request(
+            "POST",
+            "http://localhost:11434/api/generate",
+        ),
+    )
 
-        result = ollama_service.generate_response("Pertanyaan dummy")
+    with patch.object(
+        ollama_service.httpx,
+        "AsyncClient",
+    ) as mock_client:
+        instance = (
+            mock_client.return_value
+            .__aenter__.return_value
+        )
+
+        instance.post = AsyncMock(
+            return_value=mock_response
+        )
+
+        result = ollama_service.generate_response(
+            "Pertanyaan dummy"
+        )
 
         assert result == "Jawaban Ollama berhasil"
+
+        instance.post.assert_awaited_once()
+
 
 def test_chromadb(tmp_path):
     chroma_client = chromadb.PersistentClient(

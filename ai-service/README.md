@@ -13,7 +13,6 @@ Komponen dasar telah diuji secara lokal.
 
 Revisi AI-03 mencakup penerapan pembatas waktu aplikasi Gemini sesuai keputusan C1, pembaruan dokumentasi endpoint diagnostik, serta penambahan pengujian timeout Gemini.
 
-
 Tahap AI-04 mencakup pengembangan dan evaluasi model klasifikasi empat intent, preprocessing, perbandingan model, class weight optimization, probability calibration, serta pengembangan guardrail out-of-scope.
 
 Pengembangan AI-04 telah mencakup:
@@ -79,7 +78,43 @@ Model diterima untuk integrasi AI-05 tanpa perubahan konfigurasi atau tuning ula
 
 Dataset `oos_test.csv` tidak digunakan dalam final intent testing dan tetap disimpan untuk evaluasi akhir AI-09.
 
-Routing chatbot, integrasi backend aktual, RAG lengkap, guardrail produksi, failover otomatis, dan deployment dilanjutkan sesuai tahapan pengembangan dan kesepakatan tim.
+Routing chatbot, integrasi backend aktual, RAG lengkap,
+guardrail produksi, dan deployment dilanjutkan sesuai
+tahapan pengembangan dan kesepakatan tim.
+
+Tahap AI-08 mencakup implementasi asynchronous Ollama,
+penanganan error generation, failover otomatis dari
+Gemini ke Ollama, static fallback response, serta
+endpoint diagnostik GET /health.
+
+Komponen independen AI-08 telah diimplementasikan dan
+diuji secara lokal.
+
+| Pemeriksaan AI-08 | Hasil |
+| --- | --- |
+| Ollama Error Handling | 18/18 passed |
+| Failover Service | 28/28 passed |
+| Generation Validator | 9/9 passed |
+| AI-07 Cross-branch Compatibility | 6/6 passed |
+| AI-07 Adapter Regression | 25/25 passed |
+| Health Service | 18/18 passed |
+| Health Endpoint | 17/17 passed |
+| Combined Full Regression Testing | 296/296 passed |
+| Combined Endpoint Smoke Testing | 10/10 PASS |
+| Swagger Authentication and Regression Testing | 5/5 PASS |
+| Actual Gemini Generation | Passed |
+| Actual Ollama Failover | Passed pada uji ulang |
+| Dual Engine Failure | Passed |
+| Warm Model Testing | 5/5 passed |
+| OpenAPI Specification | Updated |
+| Finalisasi Kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Integrasi /chat | Pending |
+| End-to-End Acceptance Testing | Pending |
+
+Integrasi Failover Service ke routing chatbot dan
+pipeline RAG dilanjutkan bersama AI-06 dan AI-07.
+Validasi acceptance criteria AI-08 secara menyeluruh
+dilakukan bersama Full Stack pada integrasi FS-12.
 
 ## Tech Stack
 
@@ -324,8 +359,32 @@ generation pada server Gemini ikut berhenti. Proses
 pembersihan koneksi juga dapat menambah sedikit
 waktu eksekusi.
 
-Penerapan failover otomatis dan total budget generation
-20 detik dilanjutkan pada AI-08.
+Pada AI-08, Ollama menggunakan asynchronous HTTP client
+dan pembatas waktu aplikasi melalui asyncio.timeout().
+
+| Konfigurasi generation | Nilai |
+| --- | --- |
+| Gemini application timeout | 8 detik |
+| Ollama application timeout | 8 detik |
+| Ollama HTTP client timeout | 8 detik |
+| Automatic retry | Tidak diterapkan |
+| Retrieval dan overhead budget | 4 detik |
+| Total target generation budget | 20 detik |
+
+Failover Service mencoba Gemini terlebih dahulu.
+Jika Gemini gagal, service mencoba Ollama dengan
+budget timeout tersendiri.
+
+Jika kedua engine gagal, service mengembalikan
+static fallback response tanpa meneruskan exception
+provider kepada pengguna.
+
+Pembatalan pada sisi aplikasi tidak menjamin proses
+generation pada server provider langsung berhenti.
+
+Target total 20 detik belum divalidasi secara
+end-to-end karena integrasi retrieval SOP dan
+routing chatbot masih dalam pengembangan.
 
 ## Setup Ollama
 
@@ -366,13 +425,17 @@ Alamat service:
 - Swagger UI: http://127.0.0.1:8000/docs
 - OpenAPI: http://127.0.0.1:8000/openapi.json
 
+
 ### Endpoint Diagnostik
 
 | Method | Path | Fungsi |
 | --- | --- | --- |
 | GET | `/` | Pemeriksaan dasar ketersediaan FastAPI |
+| GET | `/health` | Pemeriksaan AI Service, Gemini, dan Ollama |
 
-Endpoint `GET /` tidak membutuhkan parameter.
+#### GET /
+
+Endpoint root tidak membutuhkan parameter.
 
 Expected response HTTP 200:
 
@@ -382,17 +445,153 @@ Expected response HTTP 200:
 }
 ```
 
-Root endpoint digunakan sebagai pemeriksaan dasar
-bahwa aplikasi berjalan.
+Endpoint ini hanya menunjukkan bahwa aplikasi FastAPI
+dapat diakses dan tidak memeriksa generation engine.
 
-Endpoint ini bukan pengganti endpoint `/health`
-yang akan diimplementasikan pada AI-08.
+#### GET /health
 
-Endpoint ini juga tidak memeriksa status Gemini API,
-Ollama, ChromaDB, atau model klasifikasi intent.
+Endpoint health check diimplementasikan pada AI-08
+menggunakan FastAPI, Pydantic, dan asynchronous
+provider health checks.
 
-Endpoint pengujian sementara Gemini dan Ollama telah
-dihapus setelah integrasi berhasil diverifikasi.
+Contoh response HTTP 200:
+
+```json
+{
+  "status": "ok",
+  "gemini": "up",
+  "slm": "up",
+  "model": "gemini-3.5-flash-lite",
+  "version": "0.1.0"
+}
+```
+
+| Field | Keterangan |
+| --- | --- |
+| status | Status AI Service |
+| gemini | Status pemeriksaan Gemini API |
+| slm | Status pemeriksaan Ollama SLM |
+| model | Nama model Gemini yang dikonfigurasi atau unknown jika belum tersedia |
+| version | Versi aplikasi FastAPI |
+
+Status masing-masing engine:
+
+- `up`: pemeriksaan akses dan ketersediaan model berhasil.
+- `down`: pemeriksaan gagal atau model tidak tersedia.
+- `unknown`: konfigurasi engine belum lengkap.
+
+Gemini diperiksa melalui model metadata, sedangkan
+Ollama diperiksa melalui endpoint `/api/tags`.
+
+Kedua pemeriksaan dijalankan secara paralel dengan
+timeout aplikasi 3 detik per engine.
+
+Health check tidak menjalankan model generation.
+Status `up` tidak menjamin generation akan berhasil
+dalam budget timeout yang ditentukan.
+
+HTTP 200 dikembalikan selama endpoint berhasil
+menyelesaikan health check, termasuk ketika kedua
+engine berstatus down.
+
+##### Authentication and Access Policy
+
+Endpoint `GET /health` menggunakan autentikasi
+antar-service melalui Bearer `AI_SERVICE_TOKEN`.
+
+Implementasi menggunakan kembali dependency
+`require_service_token` dari AI-05 tanpa membuat
+mekanisme autentikasi baru.
+
+Endpoint root `GET /` tetap dapat diakses tanpa token
+untuk kebutuhan pemeriksaan dasar aplikasi dan
+deployment health probe.
+
+| Endpoint | Authentication |
+| --- | --- |
+| `GET /` | Public |
+| `GET /health` | Bearer AI_SERVICE_TOKEN |
+| `POST /predict-intent` | Bearer AI_SERVICE_TOKEN |
+
+| HTTP Status | Kondisi |
+| --- | --- |
+| 200 | Health check berhasil diselesaikan dengan token valid |
+| 401 | Token request tidak tersedia atau tidak valid |
+| 503 | Konfigurasi service token pada server tidak tersedia |
+
+Request yang gagal autentikasi tidak menjalankan
+pemeriksaan Gemini maupun Ollama.
+
+##### Cara Menguji Health Endpoint
+
+Jalankan AI Service dari direktori `ai-service/`
+menggunakan virtual environment aktif.
+
+```powershell
+$env:AI_SERVICE_TOKEN = "local-test-token"
+
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Token tersebut hanya digunakan untuk pengujian lokal
+dan bukan kredensial production.
+
+Buka Swagger UI melalui:
+
+http://127.0.0.1:8000/docs
+
+Klik Authorize, masukkan token pengujian tanpa
+awalan Bearer, kemudian jalankan `GET /health`.
+
+Alternatif pengujian menggunakan PowerShell:
+
+Buka terminal PowerShell kedua tanpa menghentikan
+server Uvicorn.
+
+```powershell
+$headers = @{
+    Authorization = "Bearer local-test-token"
+}
+
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/health" `
+    -Headers $headers
+```
+
+Root endpoint dapat diuji tanpa autentikasi:
+
+```powershell
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/"
+```
+
+Setelah pengujian selesai, hentikan Uvicorn dengan
+Ctrl+C dan hapus token sementara:
+
+```powershell
+Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
+```
+
+##### Status Keputusan C6
+
+Implementasi awal AI-08 menggunakan endpoint health
+check tanpa autentikasi.
+
+Berdasarkan review PR #43 pada 10 Desember 2026,
+autentikasi Bearer service token telah diimplementasikan
+dan diverifikasi secara lokal menggunakan mekanisme
+autentikasi bersama dari AI-05.
+
+Kebijakan akses C6 telah disepakati oleh Ulya (AI)
+dan Fawwaz (FS) melalui koordinasi WhatsApp.
+
+Kesepakatan didokumentasikan pada 14 Desember 2026.
+Konfirmasi pada thread PR #43 tetap diperlukan
+sebagai dokumentasi persetujuan tim.
+
+Spesifikasi OpenAPI aktual tersedia pada:
+
+[OpenAPI AI Service](../docs/openapi-ai-service.json)
 
 ## Model AI
 
@@ -2969,6 +3168,525 @@ tidak digantikan oleh hasil smoke test AI-05.
 Tidak dilakukan fitting ulang, tuning terhadap
 final testing set, atau final OOS testing pada AI-05.
 
+## Error Handling dan Failover (AI-08)
+
+AI-08 mengimplementasikan penanganan kegagalan
+generation dengan Gemini sebagai engine utama,
+Ollama sebagai engine cadangan, dan static fallback
+response ketika kedua engine gagal.
+
+### Arsitektur Failover
+
+```text
+Prompt dengan konteks SOP
+          |
+          v
+      Gemini API
+       /      \
+  Berhasil    Gagal
+      |         |
+      |         v
+      |     Ollama SLM
+      |      /      \
+      |  Berhasil   Gagal
+      |      |        |
+      v      v        v
+    Jawaban RAG    Static fallback
+```
+
+Failover Service dirancang untuk digunakan pada
+routing intent `tanya_sop` setelah retrieval dokumen.
+
+Routing intent cek stok, cek omzet, dan keluhan
+tidak menggunakan generation failover ini.
+
+### Generation Result
+
+Failover Service mengembalikan GenerationResult
+dengan atribut berikut:
+
+| Field | Keterangan |
+| --- | --- |
+| answer | Jawaban generation atau fallback |
+| source | rag atau fallback |
+| fallback | Menandakan penggunaan static fallback |
+| engine | gemini, ollama, atau None |
+
+Field engine digunakan secara internal dan bukan
+tambahan field pada kontrak response POST /chat.
+
+| Kondisi | Engine | Source | Fallback |
+| --- | --- | --- | --- |
+| Gemini berhasil | gemini | rag | False |
+| Gemini gagal, Ollama berhasil | ollama | rag | False |
+| Kedua engine gagal | None | fallback | True |
+
+### Validator-aware Generation
+
+Revisi 14 Desember 2026 menambahkan parameter `validator`
+opsional pada `generate_with_failover()` untuk mendukung
+grounding pada pipeline RAG AI-07.
+
+```python
+result = await generate_with_failover(
+    prompt,
+    validator=validator,
+)
+```
+
+Validator dijalankan terhadap setiap kandidat jawaban provider
+yang valid dan tidak kosong sebelum hasil generation diterima.
+
+| Validation Result | Behavior |
+| --- | --- |
+| No validator | Preserve existing behavior |
+| Grounded answer | Accept candidate |
+| Valid unavailable (`None`) | Accept candidate |
+| `ValueError` | Reject candidate and try next provider |
+| Both candidates rejected | Return static fallback |
+| Unexpected validator exception | Propagate to caller |
+| Cancellation | Propagate to caller |
+
+Nilai return validator tidak digunakan sebagai boolean.
+Respons `None` merupakan hasil valid ketika informasi SOP
+tidak tersedia.
+
+Static fallback tidak diperiksa menggunakan grounding validator.
+
+Implementasi mempertahankan urutan Gemini → Ollama → static
+fallback, konfigurasi timeout, struktur `GenerationResult`,
+dan kompatibilitas pemanggilan sebelumnya.
+
+Tidak terdapat perubahan kontrak HTTP maupun dependency baru.
+
+#### Validator Verification
+
+| Verification | Result |
+| --- | --- |
+| Validator regression | 9/9 PASS |
+| Failover regression | 28/28 PASS |
+| Full regression | 192/192 PASS |
+| AI-07 cross-branch integration | 6/6 PASS |
+| AI-07 adapter regression | 25/25 PASS |
+| OpenAPI consistency | MATCH |
+
+Compatibility testing menggunakan implementasi grounding,
+generation adapter, RAG service, dan RAG provider AI-07
+pada commit `89ffc4b`.
+
+Retrieval dan external generation menggunakan mock.
+Pengujian provider aktual dan integrasi `/chat` end-to-end
+tetap menjadi tindak lanjut.
+
+Detail pengujian tersedia pada
+[QA Report AI-08](../docs/testing/AI-08/README.md).
+
+### Penanganan Error
+
+Failover Service menangani kegagalan provider,
+antara lain:
+
+- Timeout generation.
+- Kesalahan koneksi.
+- HTTP error dari provider.
+- Konfigurasi provider yang tidak lengkap.
+- Respons generation kosong atau tidak valid.
+
+Input prompt kosong atau tidak valid ditolak oleh
+Failover Service.
+
+Cancellation dari proses pemanggil tidak diubah
+menjadi static fallback.
+
+Log kegagalan mencatat nama provider dan jenis
+exception tanpa mencetak API key atau isi prompt.
+
+Jika kedua generation engine gagal, static fallback
+yang dikembalikan adalah:
+
+> Mohon maaf, layanan AI sedang mengalami gangguan.
+> Silakan coba kembali beberapa saat lagi.
+
+Validasi request HTTP 422 pada endpoint chatbot
+masih perlu diverifikasi setelah integrasi /chat.
+
+### Asynchronous Ollama Service
+
+Ollama Service menggunakan httpx.AsyncClient dan
+asyncio.timeout() untuk membatasi penantian
+generation pada sisi aplikasi.
+
+Konfigurasi generation:
+
+| Parameter | Nilai |
+| --- | --- |
+| Model | qwen3:4b-instruct |
+| Timeout | 8 detik |
+| num_ctx | 4096 |
+| num_predict | 128 |
+| temperature | 0.3 |
+| stream | False |
+| keep_alive | 5m |
+
+Respons Ollama divalidasi untuk memastikan jawaban
+berupa string yang tidak kosong.
+
+### Automated Testing AI-08
+
+Pengujian otomatis dijalankan pada 10 Desember 2026
+menggunakan Python 3.11.9 dan pytest 9.2.0
+di environment Windows lokal.
+
+Perintah pengujian:
+
+```powershell
+python -m pytest tests -v
+```
+
+Hasil:
+
+```text
+124 passed, 1 warning in 3.59s
+```
+
+| Kelompok pengujian | Jumlah | Lulus | Gagal |
+| --- | --- | --- | --- |
+| Setup Testing | 6 | 6 | 0 |
+| Configuration Testing | 6 | 6 | 0 |
+| Backend Client | 14 | 14 | 0 |
+| Dynamic Product Context | 33 | 33 | 0 |
+| Ollama Error Handling | 18 | 18 | 0 |
+| Failover Service | 19 | 19 | 0 |
+| Health Service | 18 | 18 | 0 |
+| Health Endpoint | 10 | 10 | 0 |
+| **Total** | **124** | **124** | **0** |
+
+Sebanyak 65 test merupakan pengujian baru AI-08,
+sedangkan 59 test berasal dari komponen sebelumnya.
+
+Pengujian menggunakan mock dan konfigurasi dummy
+sehingga tidak bergantung pada API key asli atau
+ketersediaan generation provider.
+
+Satu warning berasal dari deprecation OpenTelemetry
+pada dependency FastAPI dan tidak menyebabkan
+kegagalan pengujian.
+
+### Post-Rebase Regression Testing
+
+Pada 10 Desember 2026, branch AI-08 disinkronkan
+dengan upstream/main setelah merge AI-05 PR #40.
+
+| Komponen | Commit |
+| --- | --- |
+| AI-08 sebelum rebase | `1963990` |
+| Upstream AI-05 | `4d01c52` |
+| AI-08 setelah rebase | `9de7693` |
+
+Resolusi konflik mempertahankan lifecycle model E13,
+intent router, health router, serta dokumentasi
+AI-05 dan AI-08.
+
+Hasil regression testing setelah rebase:
+
+```text
+176 passed, 1 warning in 5.59s
+```
+
+Setelah implementasi autentikasi `/health`,
+ditambahkan tujuh automated test baru.
+
+| Test Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Setup Testing | 6 | 0 |
+| Configuration Testing | 12 | 0 |
+| Backend Client | 14 | 0 |
+| Dynamic Product Context | 33 | 0 |
+| Intent Service | 19 | 0 |
+| Predict Intent Endpoint | 27 | 0 |
+| Ollama Error Handling | 18 | 0 |
+| Failover Service | 19 | 0 |
+| Health Service | 18 | 0 |
+| Health Endpoint | 17 | 0 |
+| **Total** | **183** | **0** |
+
+Hasil targeted health endpoint testing:
+
+```text
+17 passed, 1 warning in 1.56s
+```
+
+Hasil full regression testing:
+
+```text
+183 passed, 1 warning in 5.88s
+```
+
+Warning berasal dari DeprecationWarning OpenTelemetry
+pada dependency FastAPI dan tidak menyebabkan
+kegagalan pengujian.
+
+Pengujian autentikasi mencakup token valid, token
+kosong, token salah, authentication scheme salah,
+konfigurasi token server yang tidak tersedia,
+root endpoint tanpa autentikasi, dan kontrak OpenAPI.
+
+Request yang gagal autentikasi telah diverifikasi
+tidak menjalankan provider health check.
+
+### Actual Health Check
+
+Endpoint GET /health diuji melalui Swagger UI
+dan PowerShell menggunakan provider aktual.
+
+Hasil:
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| HTTP status | 200 |
+| AI Service | ok |
+| Gemini | up |
+| Ollama SLM | up |
+| Model Gemini | gemini-3.5-flash-lite |
+| Service version | 0.1.0 |
+| Health check latency | 785.9113 ms |
+
+Latency tersebut merupakan satu pengukuran health
+check, bukan latency generation chatbot.
+
+Bukti pengujian:
+
+[Swagger Health Check AI-08](../docs/testing/AI-08/AI-08-health-swagger-success.jpeg)
+
+> **Historical evidence:** Screenshot ini merupakan hasil
+> pengujian sebelum implementasi autentikasi C6.
+> Bukti pengujian authenticated health check terbaru tersedia
+> pada [QA Report AI-08](../docs/testing/AI-08/README.md).
+
+### Actual Authentication and Regression Testing
+
+Pengujian aktual dilakukan pada 10 Desember 2026
+menggunakan Uvicorn, Swagger UI, dummy service token,
+Gemini API, dan Ollama lokal.
+
+| ID | Skenario | Expected HTTP | Actual HTTP | Status |
+| --- | --- | ---: | ---: | --- |
+| HC-01 | Root tanpa token | 200 | 200 | PASS |
+| HC-02 | Health tanpa token | 401 | 401 | PASS |
+| HC-03 | Health dengan token salah | 401 | 401 | PASS |
+| HC-04 | Health dengan token valid | 200 | 200 | PASS |
+| HC-05 | Predict intent dengan token valid | 200 | 200 | PASS |
+| **Total** | **5 skenario** | | | **5/5 PASS** |
+
+Hasil actual health check dengan token valid:
+
+```json
+{
+  "status": "ok",
+  "gemini": "up",
+  "slm": "up",
+  "model": "gemini-3.5-flash-lite",
+  "version": "0.1.0"
+}
+```
+
+Regression smoke test AI-05 menggunakan input:
+
+```json
+{
+  "text": "paha atas di freezer sisa berapa?"
+}
+```
+
+Hasil aktual:
+
+```json
+{
+  "intent": "cek_stok_potongan",
+  "confidence": 0.9801
+}
+```
+
+Hasil tersebut konsisten dengan smoke test AI-05
+sebelumnya dan tidak menunjukkan regresi pada
+skenario klasifikasi intent yang diuji.
+
+Bukti pengujian:
+
+| ID | Dokumentasi |
+| --- | --- |
+| HC-01 | [Root Public](../docs/testing/AI-08/HC-01-root-public.png) |
+| HC-02 | [Missing Token](../docs/testing/AI-08/HC-02-health-missing-token.png) |
+| HC-03 | [Invalid Token](../docs/testing/AI-08/HC-03-health-invalid-token.png) |
+| HC-04 | [Valid Token](../docs/testing/AI-08/HC-04-health-valid-token.png) |
+| HC-05 | [Predict Intent Regression](../docs/testing/AI-08/HC-05-predict-intent-regression.png) |
+
+Pengujian dilakukan pada environment lokal.
+Skenario HTTP 503 dan seluruh kombinasi status
+generation engine diverifikasi melalui automated
+testing.
+
+Pengujian ini belum mencakup deployment production,
+concurrent requests, maupun integrasi chatbot
+end-to-end.
+
+### Actual Failover Testing
+
+Pengujian dilakukan dengan konteks SOP simulasi:
+
+- Konteks: Cuci tangan sebelum bekerja.
+- Pertanyaan: Apa yang harus dilakukan sebelum bekerja?
+
+Kegagalan provider disimulasikan melalui perubahan
+konfigurasi sementara dalam proses Python tanpa
+mengubah file .env asli.
+
+| ID | Kondisi | Engine aktual | Fallback | Latency | Hasil |
+| --- | --- | --- | --- | --- | --- |
+| FO-01 | Gemini normal | gemini | False | 1.115 s | PASS |
+| FO-02 | API key Gemini tidak valid | None | True | 8.466 s | FAIL |
+| FO-02 Retest | API key Gemini tidak valid | ollama | False | 7.472 s | PASS |
+| FO-03 | API key Gemini dan model Ollama tidak valid | None | True | 0.945 s | PASS |
+
+Percobaan awal FO-02 mengalami timeout Ollama.
+Failover Service tetap mengembalikan static fallback
+tanpa crash.
+
+Pada pengujian ulang, Ollama berhasil menghasilkan
+jawaban yang sesuai dengan konteks.
+
+Kegagalan awal tetap dicatat dan tidak dihapus
+dari hasil evaluasi.
+
+### Warm Model Performance Testing
+
+Pengujian lanjutan dilakukan ketika model Ollama
+telah dimuat ke memori.
+
+Environment model berdasarkan output ollama ps:
+
+| Komponen | Konfigurasi |
+| --- | --- |
+| Model | qwen3:4b-instruct |
+| Parameter | 4B |
+| Quantization | Q4_K_M |
+| Runtime memory | 3.2 GB |
+| Processor | 100% GPU |
+| Runtime context | 4096 |
+| Runner | llamacpp |
+
+Hasil lima pengujian berurutan:
+
+| Percobaan | Engine | Fallback | Latency | Hasil |
+| --- | --- | --- | --- | --- |
+| 1 | ollama | False | 1.491 s | PASS |
+| 2 | ollama | False | 1.296 s | PASS |
+| 3 | ollama | False | 1.949 s | PASS |
+| 4 | ollama | False | 1.647 s | PASS |
+| 5 | ollama | False | 1.842 s | PASS |
+
+Ringkasan:
+
+| Metrik | Hasil |
+| --- | --- |
+| Successful tests | 5/5 |
+| Observed success rate | 100% |
+| Mean latency | 1.645 s |
+| Minimum latency | 1.296 s |
+| Maximum latency | 1.949 s |
+| Timeout | 0 |
+
+Latency mencakup kegagalan Gemini dan generation
+Ollama, tetapi belum mencakup retrieval SOP,
+intent classification, dan routing chatbot.
+
+### Evaluasi Cold Start Ollama
+
+Pada pengujian ulang FO-02, model belum dimuat
+sebelum generation dan menghasilkan jawaban
+dalam 7.472 detik.
+
+Ketika model sudah aktif, rata-rata latency
+lima pengujian adalah 1.645 detik.
+
+Hasil tersebut menunjukkan indikasi bahwa pemuatan
+model memengaruhi latency, tetapi belum membuktikan
+bahwa cold start merupakan satu-satunya penyebab
+timeout awal.
+
+Model dan timeout 8 detik dipertahankan sesuai
+konfigurasi yang telah digunakan.
+
+Preloading model direkomendasikan sebelum demo
+untuk mengurangi risiko cold start.
+
+Rekomendasi tersebut belum merupakan implementasi
+automatic warm-up pada startup AI Service.
+
+### Post-Rebase Combined Verification
+
+Sinkronisasi dengan `main` dilakukan setelah PR #44 merge.
+Revisi validator dan dokumentasi C6 diterapkan kembali di
+atas commit sinkronisasi `5623270`.
+
+Pengujian dilakukan pada 14 Desember 2026 terhadap
+technical checkpoint `9cccfb4`.
+
+| Verification | Result |
+| --- | --- |
+| Combined full regression | 296/296 PASS |
+| Failover regression | 28/28 PASS |
+| Combined endpoint smoke testing | 10/10 PASS |
+| Combined OpenAPI consistency | MATCH |
+| E13 and T09 artifact integrity | MATCH |
+| Sequential T09 caching | 1 miss, 1 hit |
+| Application lifespan cleanup | PASS |
+
+Pengujian mencakup endpoint `/`, `/health`,
+`/predict-intent`, dan `/analyze-sentiment` dalam
+satu aplikasi menggunakan artefak E13 dan T09 asli.
+
+Pemeriksaan eksternal Gemini dan Ollama menggunakan mock.
+Hasil ini belum menggantikan acceptance testing pipeline
+`/chat` dengan provider aktual.
+
+Detail pengujian tersedia pada
+[QA Report AI-08](../docs/testing/AI-08/README.md).
+
+### Status Integrasi AI-08
+
+| Acceptance criteria | Status |
+| --- | --- |
+| Input string kosong menghasilkan HTTP 422 | Pending integrasi endpoint /chat |
+| Gemini gagal, Ollama memberikan jawaban | PASS pada pengujian service dan uji ulang |
+| Kedua engine gagal, fallback tanpa crash | PASS pada pengujian service |
+| Health check HTTP 200 dengan token valid | PASS |
+| Health check menolak request tanpa token valid | PASS |
+| Root endpoint tanpa token | PASS |
+| Health endpoint automated testing | 17/17 PASS |
+| Combined full regression testing | 296/296 PASS |
+| Combined endpoint smoke testing | 10/10 PASS |
+| Combined OpenAPI consistency | MATCH |
+| E13 and T09 artifact integrity | MATCH |
+| Validator regression | 9/9 PASS |
+| Failover regression | 28/28 PASS |
+| AI-07 cross-branch compatibility | 6/6 PASS |
+| AI-07 adapter regression | 25/25 PASS |
+| Actual Swagger testing | 5/5 PASS |
+| OpenAPI specification | Updated |
+| Finalisasi kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Integrasi Failover Service ke /chat | Pending AI-06 dan AI-07 |
+| Budget generation 20 detik end-to-end | Pending |
+| Pengujian end-to-end bersama Full Stack | Pending |
+| CI dan reviewer approval | Pending |
+
+Implementasi komponen independen AI-08 telah diuji
+secara lokal, tetapi belum menjadi penyelesaian
+seluruh acceptance criteria AI-08.
+
+Pengujian deployment, validasi input endpoint chatbot,
+total latency end-to-end, dan penanganan error pada
+aplikasi web masih perlu dilakukan.
 
 ## AI-10: Sentiment API Integration
 
@@ -3358,10 +4076,6 @@ QA Report AI-10.
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
-- Failover otomatis Gemini ke Ollama belum diterapkan dan akan
-  dilanjutkan pada AI-08.
-- Total budget generation 20 detik belum diterapkan dan akan
-  dilanjutkan pada AI-08 sesuai keputusan C1.
 - Timeout Gemini pada sisi aplikasi dikonfigurasi 8 detik
   menggunakan `asyncio.timeout()` dan asynchronous client
   sesuai keputusan C1.
@@ -3375,11 +4089,6 @@ QA Report AI-10.
 - Pembatalan pada sisi aplikasi tidak menjamin proses generation
   pada server Gemini ikut berhenti. Proses pembersihan koneksi
   juga dapat menambah sedikit waktu eksekusi.
-- Cold start Ollama mendekati batas `SLM_TIMEOUT_SECONDS=8`,
-  sehingga strategi warm-up dan konfigurasi keep_alive perlu
-  dievaluasi pada AI-08.
-- Timeout HTTP client Ollama belum merupakan pembatas waktu
-  keseluruhan pemanggilan.
 - Pengujian SLM pada perangkat dengan RAM sekitar 12 GB
   tanpa akselerasi GPU belum dilakukan.
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
@@ -3418,6 +4127,40 @@ QA Report AI-10.
 - Finalisasi keputusan C2 masih menunggu konfirmasi FS.
 - Batas maksimum body request 1 MB masih berupa usulan kontrak dan belum diterapkan pada endpoint AI-05.
 - Perbaikan performa keluhan akan dievaluasi menggunakan data baru pada tahapan pengembangan berikutnya, bukan dengan tuning terhadap intent testing set yang telah digunakan.
+- Failover otomatis Gemini ke Ollama telah diimplementasikan
+  pada level service, tetapi belum terintegrasi ke endpoint /chat.
+- Budget generation 20 detik belum divalidasi secara end-to-end.
+- Ollama menggunakan asynchronous HTTP client dan pembatas
+  waktu aplikasi melalui asyncio.timeout().
+- Percobaan awal failover Ollama mengalami timeout, sedangkan
+  pengujian ulang berhasil dalam 7.472 detik.
+- Warm model testing menghasilkan 5/5 pengujian berhasil
+  dengan rata-rata latency 1.645 detik.
+- Pengujian warm model masih terbatas pada lima percobaan
+  menggunakan prompt simulasi yang sama.
+- Risiko cold start masih ada ketika model belum dimuat
+  atau telah dikeluarkan dari memori setelah keep_alive berakhir.
+- Automatic warm-up belum diimplementasikan.
+- Status up pada health check tidak menjamin keberhasilan
+  generation dalam budget timeout.
+- Autentikasi Bearer service token pada endpoint `/health`
+  telah diimplementasikan dan diuji secara lokal.
+- Kebijakan akses C6 telah disepakati melalui koordinasi
+  WhatsApp antara Ulya dan Fawwaz. Konfirmasi pada PR #43
+  masih diperlukan sebagai dokumentasi persetujuan tim.
+- Generation validator telah diverifikasi menggunakan kode
+  grounding dan adapter AI-07 dengan mock provider.
+  Integrasi menggunakan provider aktual belum diuji
+  secara end-to-end.
+- Kebijakan propagasi unexpected validator exception
+  masih memerlukan review bersama pengembang AI-07.
+- Pengujian autentikasi pada environment deployment
+  production dan concurrent requests belum dilakukan.
+- Root endpoint tetap terbuka sebagai pemeriksaan dasar
+  aplikasi, bukan pemeriksaan menyeluruh terhadap
+  seluruh komponen AI Service.
+- Acceptance testing AI-08 melalui endpoint chatbot dan
+  aplikasi web belum dilakukan.
 
 ## Referensi
 
