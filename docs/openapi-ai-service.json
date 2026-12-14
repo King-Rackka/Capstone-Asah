@@ -59,6 +59,62 @@
         ]
       }
     },
+    "/analyze-sentiment": {
+      "post": {
+        "tags": [
+          "Sentiment Analysis"
+        ],
+        "summary": "Analyze customer review sentiment",
+        "description": "Classify a customer review into positive or negative sentiment and return model confidence.",
+        "operationId": "analyze_sentiment_analyze_sentiment_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentimentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentimentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token"
+          },
+          "500": {
+            "description": "Sentiment analysis failed"
+          },
+          "503": {
+            "description": "Sentiment service unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AIServiceBearer": []
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -145,6 +201,45 @@
         ],
         "title": "PredictIntentResponse",
         "description": "Response schema for POST /predict-intent."
+      },
+      "SentimentRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SentimentRequest"
+      },
+      "SentimentResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "enum": [
+              "positif",
+              "negatif"
+            ],
+            "title": "Label"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "confidence"
+        ],
+        "title": "SentimentResponse"
       },
       "ValidationError": {
         "properties": {

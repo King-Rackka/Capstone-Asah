@@ -407,7 +407,7 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92 }`
 | 422 | Request gagal validasi Pydantic |
 | 503 | Konfigurasi `AI_SERVICE_TOKEN` pada server tidak tersedia |
 
-Perilaku respons autentikasi `401` dan `503` perlu dikonfirmasi dalam review kontrak bersama FS.
+Perilaku respons autentikasi `401` dan `503` mengikuti keputusan review kontrak AI-05 (PR #40) bersama Raditya (Full Stack). Respons tersebut berasal dari AI Service dan dipetakan oleh backend menjadi `502 AI_ERROR` sesuai kontrak komunikasi antar-service. `503 AI_UNAVAILABLE` pada backend digunakan apabila AI Service tidak dapat dihubungi atau mengalami timeout.
 
 Spesifikasi OpenAPI aktual tersedia di
 [openapi-ai-service.json](openapi-ai-service.json)
@@ -515,6 +515,27 @@ Perbaikan kualitas model dilanjutkan melalui kandidat T10 sebagai tugas terpisah
 
 Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-service/README.md).
 
+**Implementasi endpoint sentimen (AI-10):**
+
+- Autentikasi menggunakan header `Authorization: Bearer <AI_SERVICE_TOKEN>`.
+- Request divalidasi menggunakan Pydantic.
+- Confidence diperoleh dari probabilitas kelas hasil prediksi model.
+- Token tidak valid atau tidak tersedia pada request menghasilkan HTTP 401, mengikuti shared authentication AI-05.
+- Input tidak valid menghasilkan HTTP 422.
+- Kegagalan inference atau output model tidak valid menghasilkan HTTP 500.
+- Model tidak tersedia, gagal dimuat, atau gagal dalam pemeriksaan integritas menghasilkan HTTP 503.
+- Konfigurasi `AI_SERVICE_TOKEN` pada server yang tidak tersedia juga menghasilkan HTTP 503, mengikuti shared authentication AI-05.
+- Respons autentikasi HTTP 401 dan 503 mengikuti keputusan kontrak AI-05 bersama Raditya (Full Stack) pada PR #40, bukan keputusan autentikasi baru pada AI-10.
+- AI Service tidak mengakses database secara langsung.
+- Model tidak melakukan fitting ulang saat inference.
+- Mekanisme penyimpanan dan pembaruan review di backend mengikuti alur C5. AI Service hanya mengembalikan label dan confidence, tanpa mengelola ID review atau melakukan operasi database.
+- Kegagalan AI pada alur review tidak boleh menghapus review yang sudah tersimpan. Penanganan hasil analisis gagal mengikuti C5.
+- Implementasi endpoint dan error handling telah diuji menggunakan mock model dan artefak T09 asli.
+- Model T09 menggunakan lazy loading dengan verifikasi SHA-256 sebelum deserialisasi artefak model dan caching service.
+- Combined runtime verification E13 dan T09 telah dilakukan melalui temporary model path menuju worktree review PR #41. Hasil prediksi langsung model dan respons HTTP menunjukkan agreement 8/8 pada diagnostic samples.
+- Artefak resmi T09 sudah ada di `main` sejak PR #41 dan dimuat lewat default model path. Pengujian end-to-end bersama backend dan dashboard owner belum diselesaikan.
+- T09 dipertahankan sebagai baseline integrasi dan demonstrasi sesuai keputusan ketua/DS pada PR #41. Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar pengambilan keputusan operasional.
+
 **Format respons backend**
 
 ```json
@@ -585,7 +606,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
 | 429 | RATE_LIMITED | Terlalu banyak permintaan login/refresh/ubah password dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
-| 502 | AI_ERROR | AI Service membalas 5xx, JSON rusak, atau respons tidak sesuai kontrak |
+| 502 | AI_ERROR | AI Service membalas error autentikasi 401 atau 503, error 5xx lainnya, JSON rusak, atau respons tidak sesuai kontrak |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi atau timeout; frontend menampilkan pesan jelas |
 
 **Timeout dan retry (usulan awal, diuji ulang):**

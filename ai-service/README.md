@@ -1162,17 +1162,18 @@ data analysis (EDA), preprocessing, feature extraction,
 eksperimen model, hyperparameter tuning, final evaluation,
 model export, dan artifact verification.
 
-Status pengembangan per 10 Desember 2026:
+Status pengembangan per 14 Desember 2026:
 
 - Model development T09: selesai.
 - Final model evaluation: selesai.
 - Model export dan artifact verification: selesai.
-- Model Pull Request: #41, pending final review dan merge.
+- Model Pull Request: #41, sudah merge pada 13 Desember 2026.
 - Independent model verification: selesai.
 - Model T09: diterima sebagai baseline oleh ketua/DS.
 - Integrasi endpoint `/analyze-sentiment`: dikembangkan
   melalui PR #44.
-- Konfirmasi tertulis keputusan C5: pending Full Stack.
+- Konfirmasi tertulis keputusan C5: selesai (Fawwaz, review PR #41,
+  13 Desember 2026).
 - Integrasi dashboard owner: belum diverifikasi end-to-end.
 - Penggunaan label sentimen untuk pengambilan keputusan
   operasional: belum diperbolehkan.
@@ -1802,9 +1803,9 @@ analisis terhadap review sebelumnya.
 Mekanisme retry khusus berada di luar lingkup
 implementasi saat ini.
 
-Keputusan C5 telah disepakati, tetapi implementasi
-endpoint sentiment analysis, integrasi dengan backend,
-dan pengujian end-to-end masih perlu diselesaikan.
+Keputusan C5 telah disepakati dan endpoint sentiment analysis
+diimplementasikan melalui PR #44. Pengujian end-to-end dari
+penyimpanan review sampai dashboard owner masih perlu diselesaikan.
 
 Referensi kontrak:
 
@@ -2759,6 +2760,100 @@ pengujian:
 Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 ```
 
+### Combined Real Model Verification
+
+Pengujian dilakukan pada 10 Desember 2026
+menggunakan model E13 dan T09 asli dalam
+satu FastAPI application.
+
+| Verification | Result |
+| --- | --- |
+| E13 HTTP inference | 4/4 |
+| E13 manual correctness | 4/4 |
+| T09 HTTP inference | 8/8 |
+| T09 model/API agreement | 8/8 |
+| Sequential cache misses | 1 |
+| Sequential cache hits | 7 |
+| Missing T09 handling | HTTP 503 |
+| E13 inference after T09 failure | PASS |
+| Shared authentication | PASS |
+| Input validation | PASS |
+| Model fingerprints | Unchanged |
+| Application lifecycle cleanup | PASS |
+| Combined runtime verification | PASS |
+
+Model E13 menggunakan default model path.
+
+Model T09 menggunakan temporary model path menuju
+worktree review PR #41 pada commit `c84f1ba`.
+
+Kedua model berhasil digunakan dalam satu aplikasi
+tanpa mock inference dan tanpa retraining.
+
+#### Additional Model Findings
+
+| Metric | Result |
+| --- | ---: |
+| Manual samples | 8 |
+| Expected positive samples | 3 |
+| Expected negative samples | 5 |
+| Predicted positive samples | 8 |
+| Predicted negative samples | 0 |
+| Manual correctness | 3/8 |
+| Manual correctness rate | 37.50% |
+| Positive recall on manual samples | 100% |
+| Negative recall on manual samples | 0% |
+| Model/API agreement | 100% |
+
+Seluruh delapan contoh sentimen menghasilkan label
+positif, termasuk lima contoh yang dinilai negatif
+secara manual.
+
+Prediction agreement 8/8 membuktikan konsistensi
+output endpoint dengan classifier, bukan akurasi
+klasifikasi sebesar 100%.
+
+Temuan tersebut menunjukkan keterbatasan model
+terhadap contoh ulasan negatif yang diuji.
+
+Kesalahan klasifikasi ulasan negatif menjadi positif
+berpotensi memengaruhi interpretasi kepuasan
+pelanggan pada dashboard owner.
+
+Manual samples bersifat terbatas dan bukan
+pengganti final test resmi model T09.
+
+Temuan telah didokumentasikan pada PR #41. Sesuai keputusan
+ketua/DS, T09 dipertahankan sebagai baseline dan perbaikannya
+dilanjutkan melalui T10.
+
+Tidak dilakukan retraining, perubahan artefak,
+atau pengulangan final test.
+
+Pengujian di atas memakai temporary model path. Setelah PR #41
+merge, integrasi melalui default model path diverifikasi pada
+14 Desember 2026 (QA Report AI-10 bagian 22).
+
+### Continuous Integration
+
+Endpoint AI-10 tersedia pada Draft PR #44.
+
+GitHub Actions pada commit `b5d94f1`:
+
+| Job | Status |
+| --- | --- |
+| Deteksi folder yang berubah | Passed |
+| Backend | Skipped |
+| Frontend | Skipped |
+| AI Service | Passed |
+| Data Science | Skipped |
+| CI lulus | Passed |
+
+Tidak terdapat failed CI job pada commit tersebut.
+
+Hasil CI berlaku untuk checkpoint yang diuji.
+Perubahan berikutnya memerlukan CI verification ulang.
+
 ### OpenAPI Specification
 
 Spesifikasi OpenAPI 3.1.0 dihasilkan langsung
@@ -2873,6 +2968,392 @@ tidak digantikan oleh hasil smoke test AI-05.
 
 Tidak dilakukan fitting ulang, tuning terhadap
 final testing set, atau final OOS testing pada AI-05.
+
+
+## AI-10: Sentiment API Integration
+
+AI-10 menyediakan klasifikasi sentimen ulasan pelanggan
+Madani Fried Chicken dalam dua kelas, yaitu positif dan
+negatif, melalui endpoint FastAPI `/analyze-sentiment`.
+
+Hasil analisis digunakan untuk integrasi dan demonstrasi fitur sentimen pada dashboard owner.
+
+T09 merupakan baseline integrasi. Label sentimen belum boleh digunakan sebagai dasar pengambilan keputusan operasional sampai tersedia kandidat model baru yang telah dievaluasi secara memadai.
+
+### Pembagian Pekerjaan
+
+| Anggota | Tanggung Jawab |
+| --- | --- |
+| Ulya Sara | Pengembangan dan evaluasi model sentimen T09 |
+| Meiza Zafira Angraini | Schema, inference service, model loader, endpoint, autentikasi, testing, dan dokumentasi |
+
+### Sentiment Model
+
+| Parameter | Configuration |
+| --- | --- |
+| Model | T09 |
+| Feature extraction | Character TF-IDF |
+| Analyzer | `char_wb` |
+| N-gram range | (3, 5) |
+| Classifier | Logistic Regression |
+| Hyperparameter C | 5.0 |
+| Total features | 6787 |
+| Classes | `negatif`, `positif` |
+| Artifact | `models/sentiment_model.joblib` |
+| Confidence | `predict_proba()` |
+| Probability calibration | Not calibrated |
+
+Model dikembangkan oleh Ulya melalui PR #41.
+
+Berdasarkan keputusan ketua/DS pada 10 Desember 2026, T09 dipertahankan sebagai baseline integrasi tanpa retraining atau pengulangan final test.
+
+### Model Evaluation
+
+| Dataset Split | Samples |
+| --- | ---: |
+| Training | 224 |
+| Validation | 48 |
+| Testing | 48 |
+| Total | 320 |
+
+| Metric | Training | Validation | Testing |
+| --- | ---: | ---: | ---: |
+| Accuracy | 100.00% | 91.67% | 87.50% |
+| Macro-F1 | 100.00% | 91.65% | 87.48% |
+
+Final test negative recall mencapai 83.33%,
+sedangkan positive recall mencapai 91.67%.
+
+Hasil evaluasi berasal dari pengembangan model T09,
+bukan pengulangan final test selama integrasi endpoint.
+
+### Model Loading and Integrity
+
+Official model SHA-256:
+
+`41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d`
+
+Model loader menggunakan lazy loading dan `lru_cache(maxsize=1)`.
+
+Model dimuat saat endpoint sentimen pertama kali memerlukan inference. Default model path adalah `ai-service/models/sentiment_model.joblib`.
+
+Pengujian artefak T09 asli sebelumnya menggunakan temporary model path menuju worktree review PR #41. Setelah PR #41 merge, default model path diverifikasi pada 14 Desember 2026 (commit `1f9af6c`).
+
+Artefak diverifikasi menggunakan SHA-256 sebelum
+dideserialisasi melalui `BytesIO`.
+
+Model yang hilang, rusak, tidak kompatibel, atau
+memiliki checksum berbeda akan ditolak.
+
+Tidak dilakukan retraining atau fitting ulang.
+
+### API Contract
+
+| Parameter | Specification |
+| --- | --- |
+| Method | POST |
+| Endpoint | `/analyze-sentiment` |
+| Authentication | Bearer AI_SERVICE_TOKEN |
+| Security scheme | AIServiceBearer |
+| Request field | `text` |
+| Input length | 1–2000 karakter setelah trim |
+| Output label | `positif` atau `negatif` |
+| Confidence | Float 0–1 |
+
+Example request:
+
+```json
+{
+  "text": "Ayamnya enak dan pelayanan ramah"
+}
+```
+
+Example response:
+
+```json
+{
+  "label": "positif",
+  "confidence": 0.97
+}
+```
+
+Confidence pada contoh response hanya ilustrasi
+kontrak API, bukan hasil inference aktual.
+
+### Error Handling
+
+| HTTP Status | Condition |
+| --- | --- |
+| 200 | Successful classification |
+| 401 | Invalid or missing request token |
+| 422 | Invalid request |
+| 500 | Inference failure or invalid output |
+| 503 | Model unavailable or server authentication not configured |
+
+Endpoint tidak memberikan prediksi buatan
+apabila model gagal melakukan inference.
+
+HTTP 401 dan 503 terkait autentikasi mengikuti keputusan kontrak AI-05 bersama Raditya (Full Stack) pada PR #40.
+
+Pada komunikasi antar-service, error tersebut dipetakan oleh backend menjadi `502 AI_ERROR`. `503 AI_UNAVAILABLE` pada backend digunakan ketika AI Service tidak dapat dihubungi atau mengalami timeout.
+
+### Integration with AI-05
+
+AI-10 telah disinkronisasi dengan AI-05
+melalui merge commit `a193c58`.
+
+Kedua endpoint berada dalam satu FastAPI application.
+
+| Endpoint | Model | Loading Strategy |
+| --- | --- | --- |
+| `/predict-intent` | E13 | Startup lifespan |
+| `/analyze-sentiment` | T09 | Lazy loading |
+
+Kedua endpoint menggunakan shared authentication
+`AIServiceBearer` dan environment variable
+`AI_SERVICE_TOKEN`.
+
+AI Service tidak mengakses database secara langsung.
+
+### Automated Testing
+
+Pengujian setelah sinkronisasi AI-05
+pada 10 Desember 2026:
+
+| Test Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Authentication and Configuration | 19 | 0 |
+| AI-05 Intent Classification | 46 | 0 |
+| AI-10 Sentiment Analysis | 97 | 0 |
+| Full AI Service Regression | 215 | 0 |
+
+Full regression menghasilkan:
+
+```text
+215 passed, 1 warning in 9.67s
+```
+
+Warning merupakan DeprecationWarning OpenTelemetry
+dan tidak menyebabkan kegagalan pengujian.
+
+Jalankan dari direktori `ai-service/`:
+
+```powershell
+python -m pytest tests/ -q
+```
+
+Hasil automated testing tidak merepresentasikan
+accuracy atau F1-score model.
+
+Regression setelah revisi scope source code:
+
+| Test group | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| Focused regression | 79 | 0 | 6.08 s |
+| Full regression | 215 | 0 | 7.23 s |
+
+Komentar dan docstring AI-05 telah dipulihkan tanpa mengubah struktur fungsional kode. Sentiment router dan shared authentication tetap dipertahankan.
+
+Focused tests merupakan bagian dari full regression. Masing-masing pengujian menghasilkan satu dependency deprecation warning.
+
+### Independent Model Compatibility
+
+| Verification | Result |
+| --- | --- |
+| T09 model fingerprint | MATCH |
+| Direct model vs SentimentService | 10/10 agreement |
+| Direct model vs HTTP response | 10/10 agreement |
+| Manual sentiment classification | 7/10 correct |
+| Model cache reuse | PASS |
+| Artifact fingerprint after inference | Unchanged |
+
+Pengujian dilakukan pada worktree review terpisah.
+
+Prediction agreement tidak sama dengan akurasi model.
+
+Setelah artefak T09 masuk melalui PR #41, pengujian diulang
+pada branch ini dengan default model path pada 14 Desember 2026.
+Hasilnya ada di QA Report AI-10 bagian 22.
+
+### OpenAPI Specification
+
+Spesifikasi kedua endpoint tersedia pada:
+
+[docs/openapi-ai-service.json](../docs/openapi-ai-service.json)
+
+Committed OpenAPI verification: PASS.
+
+### Cara Menjalankan
+
+Jalankan dari direktori `ai-service/`:
+
+```powershell
+$env:AI_SERVICE_TOKEN = "local-test-token"
+
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Swagger UI:
+
+`http://127.0.0.1:8000/docs`
+
+Token tersebut hanya contoh untuk pengujian lokal.
+
+Endpoint sentimen membutuhkan artefak T09 resmi
+agar dapat menghasilkan response HTTP 200.
+
+Jika artefak belum tersedia, endpoint sentimen
+mengembalikan HTTP 503.
+
+Setelah pengujian selesai, hentikan server
+dan hapus token sementara:
+
+```powershell
+Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
+```
+
+### Integration Status
+
+| Component | Status |
+| --- | --- |
+| Sentiment model T09 | Merged (PR #41) |
+| Sentiment endpoint | Implemented |
+| Model loader and SHA-256 verification | PASS |
+| AI-05 synchronization | Completed |
+| Shared authentication | PASS |
+| Automated regression | 215 passed |
+| Committed OpenAPI | PASS |
+| Combined real model verification | PASS |
+| E13 manual correctness | 4/4 |
+| T09 HTTP inference | 8/8 |
+| T09 model/API agreement | 8/8 |
+| Additional manual sentiment correctness | 3/8 |
+| Additional model findings | Documented; T09 retained as integration baseline |
+| T09 operational decision support | Restricted |
+| T10 model improvement | Separate AI and DS task |
+| Sequential cache verification | PASS |
+| Model failure isolation | PASS |
+| GitHub Actions CI | PASS on 1f9af6c |
+| Endpoint Pull Request | Draft PR #44 |
+| Official T09 model integration | PASS on 1f9af6c |
+| Default model path verification | PASS on 1f9af6c |
+| Final endpoint testing (HTTP) | PASS; manual Swagger UI run not repeated |
+| Latency testing | Local only; deployment pending |
+| Decision C5 | Synchronous; confirmed by FS (13 Dec 2026) |
+| Retry and duplicate prevention | Separate FS follow-up |
+| Backend integration | `aiClient.ts` call verified locally; review storage E2E pending |
+| Owner dashboard integration | PENDING |
+| Final independent review | Technical review PASS (Ulya, 1f9af6c); formal approval pending |
+| Pull Request merge | PENDING |
+
+
+
+### Backend Integration and C5
+
+Alur integrasi menggunakan analisis sentimen sinkron:
+
+1. Backend menerima ulasan dari frontend.
+2. Backend menyimpan review ke database.
+3. Backend memanggil `POST /analyze-sentiment`.
+4. Jika berhasil, sentiment dan confidence diperbarui
+   pada review yang sama.
+5. Jika gagal, review tetap tersimpan dengan sentiment
+   dan confidence bernilai null, disertai `analisis_gagal`.
+6. Frontend menampilkan pesan "Gagal memuat" apabila
+   analisis sentimen gagal.
+
+AI Service tidak menyimpan review atau mengelola ID review.
+
+Keputusan C5 mengikuti koordinasi Ulya dan Fawwaz
+pada 10 Desember 2026. Fawwaz mengonfirmasi C5 secara tertulis pada
+review PR #41 tanggal 13 Desember 2026.
+
+Retry menggunakan ID review yang sudah tersimpan
+merupakan usulan tindak lanjut Full Stack.
+
+Pengiriman ulang `POST /reviews` dapat membuat
+record review baru pada implementasi backend saat ini.
+
+Retry dan pencegahan duplikasi bukan bagian dari
+perubahan kontrak endpoint sentimen.
+
+### T09 Usage Policy and T10 Follow-up
+
+| Metric | Official final test | Manual diagnostic |
+| --- | ---: | ---: |
+| Samples | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Not reported |
+| Negative recall | 83.33% | 0/5 |
+| Positive recall | 91.67% | 3/3 |
+
+Manual diagnostic merupakan pengujian terbatas,
+bukan pengganti final test resmi.
+
+T09 tetap digunakan untuk integrasi endpoint
+dan pengujian end-to-end.
+
+Label sentimen pada dashboard owner belum boleh
+digunakan sebagai dasar keputusan operasional.
+
+Confidence belum dikalibrasi dan tidak boleh
+dianggap sebagai jaminan kebenaran prediksi.
+
+Perbaikan kualitas model dilanjutkan melalui T10
+sebagai tugas terpisah bersama AI dan Data Science.
+
+Rencana pengembangan T10 meliputi:
+
+- Penambahan data ulasan pendek dan informal.
+- Penambahan contoh negasi dan keluhan eksplisit.
+- Eksplorasi Word TF-IDF dan Character TF-IDF.
+- Pemilihan kandidat menggunakan train dan development data.
+- Configuration lock sebelum final evaluation.
+- Fresh independent test set.
+
+Tidak dilakukan retraining atau perubahan artefak T09.
+
+### Limitations
+
+- Model T09 masih memiliki keterbatasan pada negasi,
+  bahasa informal, dan ulasan dengan sentimen campuran.
+- Confidence model belum dikalibrasi.
+- Combined runtime testing menghasilkan 8/8 model/API
+  agreement, tetapi seluruh contoh sentimen diprediksi
+  positif oleh T09.
+- Lima contoh ulasan yang dinilai negatif secara manual
+  tidak berhasil diklasifikasikan sebagai negatif.
+- Manual correctness pada delapan contoh adalah 37.50%.
+- Manual samples bukan pengganti final test resmi
+  dan tidak representatif terhadap populasi ulasan.
+- Prediction agreement bukan pengukuran akurasi model.
+- Combined runtime testing 10 Desember 2026 menggunakan temporary
+  model path. Default model path diuji terpisah pada 14 Desember 2026.
+- Sequential caching belum membuktikan perilaku
+  model loading pada concurrent cold-start requests.
+- Latency baru diukur secara lokal. Deployment dan pengujian
+  concurrent requests belum diverifikasi.
+- Backend dan dashboard owner belum diuji end-to-end.
+- C5 menggunakan mekanisme sinkron sesuai hasil koordinasi Ulya dan Fawwaz pada 10 Desember 2026. Fawwaz mengonfirmasi C5 secara tertulis pada review PR #41 tanggal 13 Desember 2026.
+- Mekanisme retry dan pencegahan duplikasi review belum menjadi keputusan final.
+
+Detail temuan dan hasil pengujian tersedia pada
+QA Report AI-10.
+
+Tidak dilakukan retraining atau perubahan artefak
+model selama integrasi endpoint.
+
+
+### Documentation
+
+- [QA Report AI-10](../docs/testing/AI-10/README.md)
+- [OpenAPI AI Service](../docs/openapi-ai-service.json)
+- [System Design](../docs/system-design.md)
+- [QA Report AI-05](../docs/testing/AI-05/README.md)
+
+Detail pengujian, evaluasi model, independent review,
+error analysis, dan keterbatasan tersedia pada
+QA Report AI-10.
 
 ## Keterbatasan
 
