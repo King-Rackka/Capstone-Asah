@@ -61,7 +61,7 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
 
-Status per 13 Des 2026:
+Status per 14 Des 2026:
 
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
@@ -69,14 +69,14 @@ Status per 13 Des 2026:
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
-| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai, halaman sedang direview |
-| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model) |
+| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai; halaman laporan sedang direview dan belum terpasang di aplikasi |
+| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
 | Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI sedang direview |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG dan endpoint chatbot masih draf |
-| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 selesai, endpoint dan tampilan di dashboard menyusul |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG, endpoint `/chat`, dan panel owner sedang direview dan belum tersambung |
+| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 selesai, endpoint `/analyze-sentiment` sedang direview, tampilan di halaman laporan menyusul |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
-| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; integrasi web menyusul) |
+| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–7 Des, integrasi web menyusul) |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Payment gateway (QR) | Tambahan | FS | Berjalan: pembayaran QR dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal belum |
 
@@ -264,17 +264,19 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 
 Dataset intent disediakan oleh tim Data Science melalui DS-05 dengan mengacu pada [Intent Definition v1.2](docs/intent-definition.md).
 
-Dataset terdiri dari 831 pesan intent dan 110 pesan out-of-scope, dengan variasi bahasa formal, informal, singkatan, typo, bahasa Sunda, dan Jawa Serang.
+Dataset terdiri dari 831 pesan intent dan 120 pesan out-of-scope, dengan variasi bahasa formal, informal, singkatan, typo, bahasa Sunda, dan Jawa Serang.
 
 | Dataset | Jumlah | Penggunaan |
 | --- | ---: | --- |
 | Intent Training | 560 | Pelatihan classifier |
 | Intent Validation | 135 | Evaluasi dan pemilihan model |
 | Intent Testing | 136 | Evaluasi akhir classifier |
-| OOS Development | 50 | Pengembangan guardrail |
+| OOS Development | 60 | Pengembangan guardrail |
 | OOS Validation | 25 | Evaluasi guardrail |
 | OOS Testing | 35 | Evaluasi akhir guardrail |
-| **Total** | **941** | |
+| **Total** | **951** | |
+
+OOS Development bertambah dari 50 menjadi 60 pesan pada 10 Desember 2026 melalui [PR #45](https://github.com/rachmankirin/Capstone-Asah/pull/45). Hasil Hybrid Guardrail V4 di bawah masih memakai versi 50 pesan.
 
 Distribusi kelas training:
 
