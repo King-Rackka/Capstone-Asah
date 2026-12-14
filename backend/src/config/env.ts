@@ -24,9 +24,9 @@ const schema = Joi.object({
   SUPABASE_SERVICE_KEY: Joi.string().required(),
   CORS_ORIGIN: Joi.string().default('http://localhost:5173'),
   AI_SERVICE_URL: Joi.string().uri({ scheme: ['https', 'http'] }).allow('').default(''),
-  AI_SERVICE_TOKEN: Joi.string().allow('').min(24),
+  AI_SERVICE_TOKEN: Joi.string().allow('').min(24).default(''),
   AI_REQUEST_TIMEOUT_MS: Joi.number().integer().min(1000).default(25000),
-  INTERNAL_SERVICE_TOKEN: Joi.string().allow('').min(24),
+  INTERNAL_SERVICE_TOKEN: Joi.string().allow('').min(24).default(''),
   INCLUDE_DUMMY_DATA: Joi.boolean().truthy('true').falsy('false').default(false),
   LOG_LEVEL: Joi.string().valid('fatal', 'error', 'warn', 'info', 'debug', 'trace').default('info'),
 });

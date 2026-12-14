@@ -243,7 +243,7 @@ Semua endpoint berikut memerlukan `Authorization: Bearer <access_token>` dan mem
 
 **Endpoint internal backend (dipanggil AI Service, bukan frontend)**
 
-Keduanya memakai token internal dan envelope `{success, data}`. Penanganan 401/403/404/5xx ada di bagian error.
+Keduanya memakai token internal dan envelope `{success, data}`. Tanpa token atau token salah → `401 UNAUTHORIZED`; bila `INTERNAL_SERVICE_TOKEN` belum diset di server → `503 AI_UNAVAILABLE` (bukan 500). Penanganan 403/404/5xx ada di bagian error. Token hanya dipegang backend dan AI service, tidak pernah dikirim ke frontend.
 
 `GET /internal/stock-summary`
 
