@@ -1,0 +1,596 @@
+{
+  "info": {
+    "name": "Madani FS-09 Stock Opname",
+    "description": "Koleksi uji API stock opname FS-09. Alur Runner menguji buka sesi, batch duplikat (harus ditolak tanpa partial write), simpan sementara, lanjutkan hitungan, dan lock. Pengujian tulis dibatasi ke backend localhost:3000 dan memerlukan allow_test_writes=YES serta isolated_db_confirmed=YES. Gunakan database test terisolasi. Migration 0024_opname_batch_fill.sql harus sudah diterapkan pada database tersebut sebelum menjalankan flow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base=pm.environment.get(\"base_url\");",
+          "const safe=/^http:\\/\\/(localhost|127\\.0\\.0\\.1):3000\\/api\\/v1$/.test(base||\"\");",
+          "if(!safe || pm.environment.get(\"allow_test_writes\")!==\"YES\" || pm.environment.get(\"isolated_db_confirmed\")!==\"YES\") {",
+          "  pm.execution.setNextRequest(null);",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "FS-09 Flow Utama",
+      "item": [
+        {
+          "name": "01 Health check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/health",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Pastikan backend lokal dan koneksi database aktif sebelum mulai."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Envelope sukses\",()=>pm.expect(r.success).to.eql(true));",
+                  "pm.test(\"Database tersedia\",()=>pm.expect(r.data.db).to.eql(\"up\"));",
+                  "if(pm.response.code!==200 || r.data?.db!==\"up\") pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Login Owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{owner_email}}\",\n  \"password\": \"{{owner_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Login berhasil\",()=>pm.expect(r.success).to.eql(true));",
+                  "pm.test(\"Role owner\",()=>pm.expect(r.data.user.role).to.eql(\"owner\"));",
+                  "pm.test(\"Access token tersedia\",()=>pm.expect(r.data.access_token).to.be.a(\"string\").and.not.empty);",
+                  "if(pm.response.code===200 && r.data?.user?.role===\"owner\") pm.collectionVariables.set(\"owner_token\",r.data.access_token);",
+                  "else pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Buka sesi opname",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Akan gagal jika toko masih buka atau masih ada sesi opname draft."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Sesi berhasil dibuat\",()=>pm.expect(r.success).to.eql(true));",
+                  "pm.test(\"ID sesi tersedia\",()=>pm.expect(r.data.session_id).to.be.a(\"string\").and.not.empty);",
+                  "if(pm.response.code===201 && r.data?.session_id) pm.collectionVariables.set(\"session_id\",r.data.session_id);",
+                  "else pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Ambil item sesi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/{{session_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "const r=pm.response.json();",
+                  "pm.test(\"Sesi draft\",()=>pm.expect(r.data.sesi.status).to.eql(\"draft\"));",
+                  "pm.test(\"Daftar item tersedia\",()=>pm.expect(r.data.items).to.be.an(\"array\").that.is.not.empty);",
+                  "pm.test(\"Item belum dihitung\",()=>pm.expect(r.data.items.every(x=>x.physical_qty===null)).to.eql(true));",
+                  "if(pm.response.code===200 && r.data?.items?.length && r.data.items.every(x=>x.physical_qty===null)) pm.collectionVariables.set(\"opname_snapshot\",JSON.stringify(r.data.items));",
+                  "else pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Uji batch duplikat ditolak",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/{{session_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{duplicate_payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mengirim produk/lokasi yang sama dua kali. Fungsi batch harus menolak seluruh request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Batch duplikat ditolak\",()=>pm.expect(pm.response.code).to.be.at.least(400));",
+                  "if(pm.response.code<400) pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rows=JSON.parse(pm.collectionVariables.get(\"opname_snapshot\")||\"[]\");",
+                  "if(!rows.length) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }",
+                  "else {",
+                  "  const row=rows[0];",
+                  "  const item={product_id:row.product_id,location:row.location,physical_qty:Number(row.system_qty)};",
+                  "  pm.variables.set(\"duplicate_payload\",JSON.stringify({items:[item,item]}));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Pastikan penolakan tidak menyimpan sebagian",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/{{session_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r=pm.response.json();",
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Tidak ada item yang tersimpan\",()=>pm.expect(r.data.items.every(x=>x.physical_qty===null)).to.eql(true));",
+                  "if(pm.response.code!==200 || !r.data.items.every(x=>x.physical_qty===null)) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Simpan sementara (2 item pertama)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/{{session_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{partial_payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Meniru tombol Simpan sementara: hanya dua item yang sudah dihitung yang dikirim. Qty default disamakan dengan saldo sistem agar tes tidak mengubah stok."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r=pm.response.json();",
+                  "const expected=JSON.parse(pm.collectionVariables.get(\"partial_keys\")||\"[]\").length;",
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Jumlah item tersimpan sesuai\",()=>pm.expect(Number(r.data.diisi)).to.eql(expected));",
+                  "if(pm.response.code!==200 || Number(r.data?.diisi)!==expected) pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rows=JSON.parse(pm.collectionVariables.get(\"opname_snapshot\")||\"[]\");",
+                  "if(rows.length<2) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }",
+                  "else {",
+                  "  const selected=rows.slice(0,2).map(x=>({product_id:x.product_id,location:x.location,physical_qty:Number(x.system_qty)}));",
+                  "  pm.collectionVariables.set(\"partial_keys\",JSON.stringify(selected.map(x=>x.product_id+\"|\"+x.location)));",
+                  "  pm.variables.set(\"partial_payload\",JSON.stringify({items:selected}));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Verifikasi simpan sementara",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/{{session_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r=pm.response.json();",
+                  "const keys=JSON.parse(pm.collectionVariables.get(\"partial_keys\")||\"[]\");",
+                  "const counted=r.data.items.filter(x=>x.physical_qty!==null);",
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Hanya item terpilih tersimpan\",()=>pm.expect(counted).to.have.length(keys.length));",
+                  "pm.test(\"ID item yang tersimpan cocok\",()=>pm.expect(counted.map(x=>x.product_id+\"|\"+x.location).sort()).to.eql([...keys].sort()));",
+                  "if(pm.response.code!==200 || counted.length!==keys.length) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Simpan sisa hitungan",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/{{session_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{remaining_payload}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Simulasikan melanjutkan opname dan menyimpan item yang belum dihitung. Nilai otomatis memakai system_qty."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r=pm.response.json();",
+                  "const expected=Number(pm.collectionVariables.get(\"remaining_count\")||\"0\");",
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Jumlah sisa tersimpan sesuai\",()=>pm.expect(Number(r.data.diisi)).to.eql(expected));",
+                  "if(pm.response.code!==200 || Number(r.data?.diisi)!==expected) pm.execution.setNextRequest(null);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rows=JSON.parse(pm.collectionVariables.get(\"opname_snapshot\")||\"[]\");",
+                  "const keys=new Set(JSON.parse(pm.collectionVariables.get(\"partial_keys\")||\"[]\"));",
+                  "const remaining=rows.filter(x=>!keys.has(x.product_id+\"|\"+x.location)).map(x=>({product_id:x.product_id,location:x.location,physical_qty:Number(x.system_qty)}));",
+                  "pm.collectionVariables.set(\"remaining_count\",String(remaining.length));",
+                  "pm.variables.set(\"remaining_payload\",JSON.stringify({items:remaining}));",
+                  "if(!remaining.length) { pm.execution.setNextRequest(null); pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Verifikasi semua item terisi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/{{session_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r=pm.response.json();",
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Semua item sudah dihitung\",()=>pm.expect(r.data.items.every(x=>x.physical_qty!==null)).to.eql(true));",
+                  "if(pm.response.code!==200 || !r.data.items.every(x=>x.physical_qty!==null)) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Selesaikan dan kunci opname",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/{{session_id}}/lock",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Hanya jalankan pada database test. Semua qty default sama dengan system_qty sehingga tidak menimbulkan selisih stok."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r=pm.response.json();",
+                  "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"Status menjadi locked\",()=>pm.expect(r.data.sesi.status).to.eql(\"locked\"));",
+                  "if(pm.response.code!==200 || r.data?.sesi?.status!==\"locked\") pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Uji sesi tidak ditemukan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/opname/00000000-0000-4000-8000-000000000000",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Uji penanganan ID sesi yang tidak ditemukan. Bisa dijalankan manual setelah alur utama."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Sesi tidak ada mengembalikan 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "owner_token",
+      "value": ""
+    },
+    {
+      "key": "session_id",
+      "value": ""
+    },
+    {
+      "key": "opname_snapshot",
+      "value": "[]"
+    },
+    {
+      "key": "partial_keys",
+      "value": "[]"
+    },
+    {
+      "key": "remaining_count",
+      "value": "0"
+    }
+  ]
+}

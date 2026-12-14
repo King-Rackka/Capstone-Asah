@@ -601,7 +601,6 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0022_inventory_enhancement.sql` | Ledger dan saldo bahan perkedel, koreksi stok batch, serta saldo awal dan penyesuaian bahan melalui RPC owner |
 | `0023_ds_reader_perkedel.sql` | Akses baca DS ke ledger bahan perkedel: view `v_perkedel_material_movements` + grant `ds_reader`/`ds_writer` (§9.1.1, §FS-06) |
 | `0024_opname_batch_fill.sql` | RPC `fn_fill_opname_batch` untuk menyimpan jumlah fisik opname sekaligus dalam satu transaksi (§7.4) |
-| `0024_opname_batch_fill.sql` | Simpan jumlah fisik stock opname dalam satu RPC dan satu transaksi; validasi owner, status draft, serta semua item sebelum perubahan diterapkan (§7.4) |
 
 Contoh bentuk tabel inti:
 

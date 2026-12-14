@@ -82,25 +82,9 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Bandingkan jumlah di sistem dengan jumlah fisik; selisih terlihat otomatis.
 - Tampilan menyesuaikan layar: tabel pada desktop dan kartu per produk pada HP. Modal di HP dibatasi tinggi dan dapat digulir tanpa menutupi layar penuh.
 - Ikon bantuan menjelaskan fungsi serta dampak saat hitungan diselesaikan.
-- Menyelesaikan hitungan menerapkan selisih ke stok sistem dan tidak dapat dibatalkan.
-
-### FS-10 / AI-11 — Asisten Madani AI (Owner)
-
-- Tombol Asisten Madani AI di navbar membuka panel percakapan dari sisi kanan, tanpa meninggalkan halaman yang sedang dibuka.
-- Panel menampilkan riwayat percakapan per tanggal, status saat memuat atau mengirim, serta pesan jika permintaan gagal.
-- Pesan dan riwayat diambil melalui backend (`POST /chat` dan `GET /chat-logs`); frontend tidak mengakses AI service atau Supabase secara langsung.
-- Panel dapat ditutup melalui tombol, klik area di luar panel, atau tombol Escape. Pada layar HP panel menyesuaikan lebar layar dan area pesan dapat digulir terpisah dari kolom kirim.
-
-Jawaban tetap bergantung pada ketersediaan AI service dan konfigurasi backend.
-
-### FS-08 — Laporan penjualan (Owner)
-
-- Ringkasan omzet, jumlah transaksi, rata-rata transaksi, dan pembatalan untuk 7 atau 30 hari terakhir.
-- Grafik tren omzet harian dan tabel rincian per hari, dengan ekspor CSV.
-- Aktivitas penjualan dan penggorengan per jam ditampilkan bersama di bagian Penjualan agar pola permintaan dan persiapan stok mudah dibandingkan.
-- Daftar produk terlaris menampilkan peringkat pada tanggal terakhir yang dipilih.
-- Tab Stok, Prediksi, Ulasan, dan Riwayat Asisten memberi keterangan bila datanya belum tersedia di API laporan; halaman tidak mengisi angka contoh seolah-olah data nyata.
-- Tata letak responsif: kartu ringkasan menyesuaikan lebar layar dan navigasi laporan dapat digulir mendatar di HP.
+- Menyimpan hitungan sementara secara bertahap; baris kosong tidak menghapus nilai yang sudah tersimpan.
+- Dialog aplikasi mengonfirmasi sebelum muat ulang atau menutup modal jika ada perubahan yang belum disimpan.
+- Jika draf tersimpan tidak lagi ditemukan di server, ID lama dibersihkan dan Owner dapat memulai sesi baru.
 
 ### FS-07 — POS dan transaksi
 

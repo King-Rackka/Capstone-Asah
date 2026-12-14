@@ -1,6 +1,6 @@
 # Panduan Pengguna — Madani Fried Chicken
 
-Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06), POS dan transaksi (FS-07), Laporan (FS-08), dan Asisten Madani AI (FS-10/AI-11).
+Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06), POS dan transaksi (FS-07).
 
 ## 1. Login dan logout
 
@@ -56,8 +56,8 @@ Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut.
 
 1. Di **Persediaan**, tekan **Stock Opname**. Jika ada hitungan yang belum selesai di perangkat ini, tekan **Lanjutkan hitungan**. Jika belum ada, tekan **Mulai hitung**; sistem menampilkan jumlah stok saat ini sebagai pembanding.
 2. Untuk melanjutkan hitungan dari perangkat lain, buka pilihan **Lanjutkan dengan ID dari perangkat lain**, masukkan ID hitungan, lalu tekan **Buka sesi**. ID hitungan tersimpan otomatis di perangkat tempat sesi dimulai.
-3. Isi **Jumlah fisik** untuk setiap produk dan lokasi. **Selisih** akan dihitung otomatis dari jumlah di sistem. Tekan **Simpan sementara** untuk menyimpan hitungan tanpa menerapkannya.
-4. Setelah semua produk dihitung, tekan **Selesaikan hitung**, lalu konfirmasi. Selisih akan diterapkan ke stok sistem dan tidak dapat dibatalkan. Tombol **Perbarui data** memuat ulang hitungan yang sedang dibuka.
+3. Isi **Jumlah fisik** produk yang sudah selesai dihitung. **Selisih** akan dihitung otomatis. Tekan **Simpan sementara** untuk menyimpan sebagian atau seluruh hitungan tanpa menerapkannya; baris yang masih kosong tidak menghapus hasil yang sudah tersimpan.
+4. Setelah semua produk dihitung, tekan **Selesaikan hitung**, lalu konfirmasi. Selisih akan diterapkan ke stok sistem dan tidak dapat dibatalkan. Jika ada perubahan yang belum disimpan, dialog aplikasi meminta konfirmasi sebelum hitungan dimuat ulang atau jendela ditutup. Jika draf di perangkat tidak ditemukan, mulai sesi baru atau masukkan ID sesi lain.
 
 Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemukan selisih bahan, Owner menghitung bahan fisik per sumber dan mengoordinasikan pencatatan koreksi beralasan dengan tim FS.
 
@@ -97,24 +97,3 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 | Minimum stok gagal disimpan setelah menu tersimpan | Edit menu yang sudah ada; jangan membuat duplikat. |
 
 Screenshot tampilan HP untuk PR disiapkan dari aplikasi aktual dengan data sensitif disamarkan.
-
-## 9. Laporan penjualan (Owner)
-
-Buka **Laporan** untuk melihat ringkasan penjualan. Pilih periode **7 hari terakhir** atau **30 hari terakhir**. Empat kartu di bagian atas menampilkan omzet, jumlah transaksi, rata-rata nilai transaksi, dan jumlah pesanan yang dibatalkan. Pesanan batal tidak dihitung sebagai omzet.
-
-- Tab **Penjualan** berisi tren omzet harian, rincian transaksi per tanggal, dan aktivitas per jam. Grafik aktivitas per jam membandingkan jumlah potong yang terjual dengan jumlah yang digoreng pada jam yang sama; bagian ini menjadi satu dengan laporan penjualan agar mudah melihat hubungan permintaan dan persiapan stok.
-- Bagian **Produk terlaris** menampilkan peringkat pada tanggal terakhir dalam periode yang dipilih.
-- Tombol **Unduh CSV** mengunduh rincian transaksi dan omzet per hari.
-- Tab lain memberi tahu jika datanya belum tersedia melalui API laporan. Angka untuk bagian yang belum tersedia tidak ditampilkan sebagai data nyata.
-
-Ringkasan hanya memakai transaksi yang sudah dikonfirmasi dan tidak memasukkan data dummy. Jika laporan gagal dimuat, periksa koneksi lalu pilih **Coba lagi** atau tombol perbarui.
-
-## 10. Asisten Madani AI (Owner)
-
-1. Tekan **Asisten Madani AI** di navbar. Panel percakapan terbuka dari sisi kanan; halaman yang sedang dibuka tetap terlihat di belakangnya.
-2. Pilih tanggal di bagian **Riwayat** untuk melihat percakapan pada tanggal tersebut. Gunakan tombol perbarui untuk mengambil ulang catatan dari backend.
-3. Ketik pertanyaan di kolom bawah, lalu tekan tombol kirim atau Enter. Gunakan Shift+Enter untuk membuat baris baru. Panel menampilkan status ketika riwayat dimuat dan ketika jawaban sedang diproses.
-4. Jika permintaan gagal, baca pesan yang tampil. Untuk kesalahan server, periksa riwayat sebelum mencoba ulang agar tidak mengirim pertanyaan yang mungkin telah tercatat dua kali. Jika masalah berulang, kirim waktu kejadian dan status respons kepada tim pengelola agar log backend dapat diperiksa.
-5. Tutup panel dengan tombol **X**, klik area di luar panel, atau tekan Escape. Pada layar HP, isi percakapan dapat digulir dan kolom pertanyaan tetap berada di bagian bawah panel.
-
-Riwayat chat hanya tersedia bagi Owner dan berasal dari data yang disimpan melalui backend.

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import axios from 'axios';
 import { AlertTriangle, ArrowDown, ArrowUp, Check, ClipboardCheck, Copy, HelpCircle, LoaderCircle, RefreshCw, Search, X } from 'lucide-react';
 import api from '../../services/api';
 import type { Product, Location } from './types/inventory.types';
@@ -117,15 +118,21 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
   const [showHelp, setShowHelp] = useState(false);
   const [showSessionInput, setShowSessionInput] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'close' | 'refresh' | null>(null);
   const [query, setQuery] = useState('');
   const [place, setPlace] = useState<LocationFilter>('all');
   const lock = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const unsavedDialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+
+  useEffect(() => {
+    if (pendingAction) unsavedDialog.current?.showModal();
+  }, [pendingAction]);
 
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
@@ -162,8 +169,18 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
   }
 
   async function load(session: string) {
-    const r = await api.get<{ data: Detail }>(`/opname/${session}`);
-    apply(r.data.data);
+    try {
+      const r = await api.get<{ data: Detail }>(`/opname/${session}`);
+      apply(r.data.data);
+    } catch (e) {
+      if (axios.isAxiosError(e) && e.response?.status === 404 && session === savedSessionId) {
+        localStorage.removeItem(storageKey);
+        setSavedSessionId('');
+        setError('Hitungan tersimpan tidak ditemukan. Mulai hitung baru atau masukkan ID sesi yang benar.');
+        return;
+      }
+      throw e;
+    }
   }
 
   async function copySessionId(sessionId: string) {
@@ -188,6 +205,11 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
   const total = detail?.items.length ?? 0;
   const valid = !!detail && total > 0 && values.length === total
     && values.every(value => value.trim() !== '' && Number.isSafeInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 9999);
+  const hasCounted = !!detail && values.some(value => value.trim() !== '' && Number.isSafeInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 9999);
+  const dirty = !!detail && detail.items.some((item, index) => {
+    const value = values[index] ?? '';
+    return value !== (item.physical_qty === null ? '' : String(item.physical_qty));
+  });
   const locked = detail?.sesi.status === 'locked';
   const entries = (detail?.items ?? []).map((item, index) => ({ item, index }));
   const counted = values.filter(isCounted).length;
@@ -203,7 +225,32 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
   const visibleItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const percent = total ? Math.round(counted / total * 100) : 0;
 
-  const payload = () => detail!.items.map((item, index) => ({ product_id: item.product_id, location: item.location, physical_qty: Number(values[index]) }));
+  const payload = (partial = false) => detail!.items.flatMap((item, index) => {
+    const value = values[index] ?? '';
+    if (partial && value.trim() === '') return [];
+    return [{ product_id: item.product_id, location: item.location, physical_qty: Number(value) }];
+  });
+  const closeSafely = () => {
+    if (dirty) {
+      setPendingAction('close');
+      return;
+    }
+    onClose();
+  };
+  const refreshSafely = () => {
+    if (dirty) {
+      setPendingAction('refresh');
+      return;
+    }
+    void run(() => load(detail!.sesi.id));
+  };
+  const cancelPendingAction = () => setPendingAction(null);
+  const confirmPendingAction = () => {
+    const action = pendingAction;
+    setPendingAction(null);
+    if (action === 'close') onClose();
+    if (action === 'refresh' && detail) void run(() => load(detail.sesi.id));
+  };
 
   return <>
     <dialog
@@ -211,7 +258,7 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
       aria-labelledby="opname-title"
       onCancel={event => {
         event.preventDefault();
-        if (!busy) onClose();
+        if (!busy) closeSafely();
       }}
       className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%-1rem)] max-w-3xl flex-col overflow-hidden rounded-2xl bg-white p-0 shadow-xl backdrop:bg-black/40 open:flex sm:max-h-[88dvh] sm:w-[calc(100%-2rem)]"
     >
@@ -233,7 +280,7 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
             </div>
             <p className="mt-0.5 text-sm text-gray-600">Hitung barang yang tersedia, lalu bandingkan dengan catatan stok di sistem.</p>
           </div>
-          <button type="button" className={iconButton} disabled={busy} onClick={onClose} aria-label="Tutup">
+          <button type="button" className={iconButton} disabled={busy} onClick={closeSafely} aria-label="Tutup">
             <X size={20} />
           </button>
         </div>
@@ -338,7 +385,7 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
                   type="button"
                   disabled={busy}
                   className={`${secondaryButton} !min-h-10 !px-3`}
-                  onClick={() => void run(() => load(detail.sesi.id))}
+                  onClick={refreshSafely}
                   aria-label="Perbarui data"
                 >
                   <RefreshCw size={16} aria-hidden="true" />
@@ -495,10 +542,10 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
               <div className="grid grid-cols-2 gap-2 sm:flex">
                 <button
                   type="button"
-                  disabled={busy || !valid}
+                  disabled={busy || !hasCounted}
                   className={secondaryButton}
                   onClick={() => void run(async () => {
-                    await api.put(`/opname/${detail.sesi.id}`, { items: payload() });
+                    await api.put(`/opname/${detail.sesi.id}`, { items: payload(true) });
                     await load(detail.sesi.id);
                   })}
                 >Simpan sementara</button>
@@ -521,10 +568,46 @@ export default function StockOpnameModal({ products, onClose, onLocked }: {
                 >{confirm ? 'Konfirmasi selesai' : 'Selesaikan hitung'}</button>
               </div>
             </div>
-            {!valid && <p className="mt-2 text-xs text-gray-500">Isi jumlah fisik semua produk untuk menyimpan atau menyelesaikan hitungan.</p>}
+            {!valid && <p className="mt-2 text-xs text-gray-500">Simpan sementara dapat menyimpan produk yang sudah dihitung. Isi semua produk untuk menyelesaikan hitungan.</p>}
           </>}
       </footer>}
     </dialog>
+    {pendingAction && <dialog
+      ref={unsavedDialog}
+      aria-labelledby="opname-unsaved-title"
+      aria-describedby="opname-unsaved-description"
+      onCancel={event => {
+        event.preventDefault();
+        cancelPendingAction();
+      }}
+      className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-black/50"
+    >
+      <div className="p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+            <AlertTriangle size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="opname-unsaved-title" className="text-lg font-bold text-gray-900">Perubahan belum disimpan</h2>
+            <p id="opname-unsaved-description" className="mt-2 text-sm leading-6 text-gray-600">
+              {pendingAction === 'close'
+                ? 'Tutup hitung stok dan buang perubahan jumlah fisik yang belum disimpan?'
+                : 'Muat ulang data sesi dan buang perubahan jumlah fisik yang belum disimpan?'}
+            </p>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" className={secondaryButton} onClick={cancelPendingAction} autoFocus>
+            Lanjut mengedit
+          </button>
+          <button
+            type="button"
+            className={`${primaryButton} !bg-red-700 hover:!bg-red-800`}
+            onClick={confirmPendingAction}
+          >{pendingAction === 'close' ? 'Tutup dan buang' : 'Muat ulang dan buang'}</button>
+        </div>
+      </div>
+    </dialog>}
     {showHelp && <HelpDialog onClose={() => setShowHelp(false)} />}
   </>;
 }
