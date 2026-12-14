@@ -13,10 +13,14 @@ export interface ItemTerlaris {
   qty: number;
 }
 
-export interface HourlySalesRow { tanggal: string; jam: number; product_id: string; qty: number; omzet: number }
-export interface HourlyFryingRow { tanggal: string; jam: number; product_id: string; qty_goreng: number }
+export interface HourlySalesRow { tanggal: string; jam: number; product_id: string; qty: number; omzet: number; is_dummy?: boolean }
+export interface HourlyFryingRow { tanggal: string; jam: number; product_id: string; qty_goreng: number; is_dummy?: boolean }
 export interface HourlySalesTotal { jam: number; qty: number; omzet: number }
 export interface HourlyFryingTotal { jam: number; qty_goreng: number }
+
+export function hasDummyRows(rows: readonly { is_dummy?: boolean }[]): boolean {
+  return rows.some((row) => row.is_dummy === true);
+}
 
 export function aggregateHourlySales(rows: HourlySalesRow[], chickenProductIds: ReadonlySet<string>): HourlySalesTotal[] {
   const totals = new Map<number, HourlySalesTotal>();
@@ -106,6 +110,8 @@ export async function dailyReport(date: string, includeDummy: boolean) {
   lossesQuery = applyDummyFilter(lossesQuery, includeDummy);
   const { data: losses, error: lossesErr } = await lossesQuery;
   if (lossesErr) throw lossesErr;
+  const salesRows = (sales ?? []) as { is_dummy?: boolean }[];
+  const lossRows = (losses ?? []) as { is_dummy?: boolean }[];
 
   const rows = (hourly ?? []) as HourlyRow[];
   const productIds = [...new Set(rows.map((r) => r.product_id))];
@@ -124,19 +130,19 @@ export async function dailyReport(date: string, includeDummy: boolean) {
     penjualan: sales ?? [],
     item_terlaris: aggregateTopItems(rows, names),
     kerugian: losses ?? [],
-    data_contoh: includeDummy,
+    data_contoh: hasDummyRows([...salesRows, ...lossRows]),
   };
 }
 
 export async function hourlyReport(from: string, to: string, includeDummy: boolean) {
   const admin = supabaseAdmin();
   const sales = await readAllPages<HourlySalesRow>((start, end) => {
-    let query = admin.from('v_hourly_sales').select('tanggal, jam, product_id, qty, omzet').gte('tanggal', from).lte('tanggal', to);
+    let query = admin.from('v_hourly_sales').select('tanggal, jam, product_id, qty, omzet, is_dummy').gte('tanggal', from).lte('tanggal', to);
     query = applyDummyFilter(query, includeDummy);
     return query.range(start, end);
   });
   const frying = await readAllPages<HourlyFryingRow>((start, end) => {
-    let query = admin.from('v_hourly_frying').select('tanggal, jam, product_id, qty_goreng').gte('tanggal', from).lte('tanggal', to);
+    let query = admin.from('v_hourly_frying').select('tanggal, jam, product_id, qty_goreng, is_dummy').gte('tanggal', from).lte('tanggal', to);
     query = applyDummyFilter(query, includeDummy);
     return query.range(start, end);
   });
@@ -152,7 +158,7 @@ export async function hourlyReport(from: string, to: string, includeDummy: boole
     penjualan_per_jam: aggregateHourlySales(sales, chickenProductIds),
     penggorengan_per_jam: aggregateHourlyFrying(frying, chickenProductIds),
     peringkat_produk: aggregateProductSales(sales, productRows.filter((product) => product.is_active)),
-    data_contoh: includeDummy,
+    data_contoh: hasDummyRows([...sales, ...frying]),
   };
 }
 
@@ -178,7 +184,12 @@ export async function cancellationsReport(from: string, to: string, includeDummy
   query = applyDummyFilter(query, includeDummy);
   const { data, error } = await query;
   if (error) throw error;
-  return { dari: from, sampai: to, pembatalan: data ?? [], data_contoh: includeDummy };
+  return {
+    dari: from,
+    sampai: to,
+    pembatalan: data ?? [],
+    data_contoh: hasDummyRows((data ?? []) as { is_dummy?: boolean }[]),
+  };
 }
 
 export function parseIncludeDummy(raw: unknown, envDefault: boolean): boolean {

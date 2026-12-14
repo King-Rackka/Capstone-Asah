@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { aggregateHourlyFrying, aggregateHourlySales, aggregateProductSales, aggregateTopItems, readAllPages } from '../src/services/reports.service.js';
+import { aggregateHourlyFrying, aggregateHourlySales, aggregateProductSales, aggregateTopItems, hasDummyRows, readAllPages } from '../src/services/reports.service.js';
+
+describe('penanda data contoh laporan', () => {
+  it('aktif hanya jika baris laporan benar-benar memuat is_dummy true', () => {
+    expect(hasDummyRows([])).toBe(false);
+    expect(hasDummyRows([{ is_dummy: false }, { is_dummy: false }])).toBe(false);
+    expect(hasDummyRows([{ is_dummy: false }, { is_dummy: true }])).toBe(true);
+  });
+});
 
 describe('agregasi laporan per jam', () => {
   const chickenIds = new Set(['ayam-1', 'ayam-2']);

@@ -10,7 +10,7 @@ Dijalankan lokal pada 14 Desember 2026:
 
 | Pemeriksaan | Hasil |
 | --- | ---: |
-| Backend Vitest | 61/61 tes lulus (12 file) |
+| Backend Vitest | 62/62 tes lulus (12 file) |
 | Frontend ESLint | Lulus |
 | Frontend TypeScript dan Vite build | Lulus; ada peringatan bundle JavaScript >500 KB |
 | `git diff --check` | Lulus |
@@ -30,7 +30,7 @@ Pemeriksaan berikut dilakukan pada database testing, hanya dengan query baca-saj
 
 Jumlah/omzet kartu ringkasan menghitung seluruh kategori. Grafik aktivitas per jam hanya menghitung kategori `potongan_ayam`, sehingga total omzet di grafik per jam memang tidak sama dengan omzet seluruh penjualan. Jam penjualan tertinggi seri pada 13.00, 14.00, dan 18.00 dengan masing-masing 6 potong. Jam penggorengan tertinggi adalah 14.00 dengan 29 potong.
 
-Respons laporan yang diperiksa mengembalikan `data_contoh: false`; laporan pada pemeriksaan ini mengecualikan transaksi dummy. Karena itu label “Data contoh” tidak tampil. Nilai ini mengikuti konfigurasi filter backend, bukan inspeksi visual terhadap nama produk.
+Respons laporan yang diperiksa mengembalikan `data_contoh: false` dan hasil query DB menunjukkan baris yang cocok berstatus `is_dummy = false`; karena tidak ada baris dummy dalam respons, label “Data contoh” tidak tampil. Filter data yang boleh masuk respons tetap mengikuti konfigurasi backend.
 
 ### Query dan hasil
 
