@@ -9,7 +9,8 @@ import Pagination from '../../components/ui/Pagination';
 import StockOpnameModal from './StockOpnameModal';
 import StockModal from './StockModal';
 import StockMovementTable from './StockMovementTable';
-const button = 'inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50';
+const button = 'inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50';
+const iconButton = 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50';
 const statusColor: Record<string, string> = {
   Aman: 'bg-green-50 text-green-800',
   Menipis: 'bg-yellow-100 text-yellow-900',
@@ -110,62 +111,68 @@ export default function InventoryPage() {
       />
       <p className="text-sm text-gray-500">Memuat persediaan...</p>
     </div>;
-  return <section className="@container min-w-0 space-y-4 text-gray-900">
-    <div className="grid gap-4 @min-[700px]:grid-cols-[1fr_auto] @min-[700px]:items-center">
-      <header className="flex flex-col gap-3 @min-[700px]:flex-row @min-[700px]:items-center @min-[700px]:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Persediaan</h1>
-          <p className="mt-1 text-sm text-gray-500">Pantau stok freezer, etalase, dan gudang.</p>
-        </div>
-      </header>
-      <div className="order-3 @min-[700px]:order-none">
+  return <section className="@container mx-auto w-full min-w-0 max-w-[1440px] space-y-4 text-gray-900">
+    <header className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold">Persediaan</h1>
+        <p className="mt-1 text-sm text-gray-500">Pantau stok freezer, etalase, dan gudang.</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          aria-label="Muat ulang"
+          title="Muat ulang"
+          className={iconButton}
+          onClick={reload}
+        >
+          <RefreshCw size={17} />
+        </button>
         {canWrite
           && <button
             disabled={loading || !!error}
             onClick={() => open('in')}
-            className="flex w-full items-center justify-center gap-2 @min-[700px]:w-auto rounded-lg bg-[#A0251B] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+            className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#A0251B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
           ><Plus size={18} /> Catat Stok Masuk</button>}
       </div>
-      <div className="order-2 @min-[700px]:order-none @min-[700px]:col-span-2 grid grid-cols-2 gap-3 @min-[850px]:grid-cols-4">
-        {stats.map(({ label, value, unit, Icon }, i) => <div
-          key={label}
-          className="rounded-xl border border-gray-200 bg-white p-4"
-        >
-          <div className="flex items-center justify-between gap-1">
-            <p className="text-xs text-gray-500">
-              {label}
-            </p>
-            <div
-              className={`flex h-9 w-9 items-center justify-center rounded-lg ${["bg-brand-soft text-brand", "bg-green-100 text-green-700", "bg-amber-100 text-amber-600", "bg-red-100 text-red-600"][i]}`}
-            >
-              <Icon
-                size={19}
-                strokeWidth={1.8}
-              />
-            </div>
-          </div>
-          <p
-            className={`mt-2 text-2xl font-bold tabular-nums sm:text-3xl ${["text-brand", "text-green-700", "text-amber-600", "text-red-600"][i]}`}
-          >
-            {loading || error ? '—' : value}
-          </p>
+    </header>
+    <div className="grid grid-cols-2 gap-3 @min-[850px]:grid-cols-4">
+      {stats.map(({ label, value, unit, Icon }, i) => <div
+        key={label}
+        className="rounded-xl border border-gray-200 bg-white p-4"
+      >
+        <div className="flex items-center justify-between gap-1">
           <p className="text-xs text-gray-500">
-            {unit}
+            {label}
           </p>
-        </div>)}
-      </div>
+          <div
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${["bg-brand-soft text-brand", "bg-green-100 text-green-700", "bg-amber-100 text-amber-600", "bg-red-100 text-red-600"][i]}`}
+          >
+            <Icon
+              size={19}
+              strokeWidth={1.8}
+            />
+          </div>
+        </div>
+        <p
+          className={`mt-2 text-2xl font-bold tabular-nums sm:text-3xl ${["text-brand", "text-green-700", "text-amber-600", "text-red-600"][i]}`}
+        >
+          {loading || error ? '—' : value}
+        </p>
+        <p className="text-xs text-gray-500">
+          {unit}
+        </p>
+      </div>)}
     </div>
     <div className="flex flex-col gap-3 @min-[900px]:flex-row @min-[900px]:items-center @min-[900px]:justify-between">
-      <div className="order-2 flex gap-2 rounded-xl border border-gray-200 bg-white p-1 text-sm @min-[900px]:order-none">
+      <div className="flex w-full gap-1 rounded-xl border border-gray-200 bg-white p-1 text-sm @min-[900px]:w-auto">
         {['stock', ...(owner ? ['history'] : [])].map(t => <button
           key={t}
           onClick={() => setTab(t)}
-          className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 ${tab === t ? 'bg-brand-soft font-semibold text-brand' : 'text-gray-500'}`}
+          className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 @min-[900px]:flex-none ${tab === t ? 'bg-brand-soft font-semibold text-brand' : 'text-gray-500'}`}
         >
           {t === 'stock' ? 'Stok saat ini' : 'Riwayat mutasi'}
         </button>)}
       </div>
-      <div className="grid grid-cols-2 gap-2 @min-[900px]:flex @min-[900px]:flex-wrap">
+      <div className="grid grid-cols-2 gap-2 @min-[620px]:flex @min-[620px]:flex-wrap @min-[900px]:justify-end">
         {canWrite
           && <>
             <button
@@ -192,13 +199,6 @@ export default function InventoryPage() {
               onClick={() => setOpname(true)}
             ><ClipboardCheck size={16} /> Stock Opname</button>
           </>}
-        <button
-          aria-label="Muat ulang"
-          className={`${button} col-span-2`}
-          onClick={reload}
-        >
-          <RefreshCw size={17} />
-        </button>
       </div>
     </div>
     {notice
@@ -236,8 +236,8 @@ export default function InventoryPage() {
           >Memuat persediaan…</p>
           : !error
           && <>
-            <div className="grid gap-4 @min-[1000px]:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-              <div className="order-2 min-w-0 space-y-3 @min-[1000px]:order-none">
+            <div className="grid gap-4 @min-[1180px]:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="order-2 min-w-0 space-y-3 @min-[1180px]:order-none">
                 <div
                   className="flex w-full min-w-0 flex-nowrap gap-2 overflow-x-auto rounded-xl border border-gray-200 bg-white p-2 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
@@ -287,7 +287,7 @@ export default function InventoryPage() {
                       <tr>
                         {['Item', 'Freezer', 'Etalase', 'Gudang', 'Status jual', 'Aksi'].map(h => <th
                           key={h}
-                          className="p-3 font-medium"
+                          className={`whitespace-nowrap p-3 font-medium ${['Freezer', 'Etalase', 'Gudang'].includes(h) ? 'text-right' : ''}`}
                         >
                           {h}
                         </th>)}
@@ -299,7 +299,7 @@ export default function InventoryPage() {
                           key={p.id}
                           className="border-t border-gray-100"
                         >
-                          <td className="p-3 font-medium">
+                          <td className="min-w-[160px] p-3 font-medium">
                             {p.nama}
                             <span className="block text-xs text-gray-500">
                               {p.unit}
@@ -307,39 +307,41 @@ export default function InventoryPage() {
                           </td>
                           {(['freezer', 'etalase', 'gudang'] as const).map(l => <td
                             key={l}
-                            className="p-3"
+                            className="p-3 text-right tabular-nums"
                           >
                             {getRows(p).find(r => r.location === l)?.qty ?? '—'}
                           </td>)}
                           <td className="p-3">
-                            <span className={`rounded-full px-2 py-1 text-xs ${s ? statusColor[status(s)] : 'bg-gray-100'}`}>
+                            <span className={`whitespace-nowrap rounded-full px-2 py-1 text-xs ${s ? statusColor[status(s)] : 'bg-gray-100'}`}>
                               {s ? status(s) : 'Tidak diketahui'}
                             </span>
                           </td>
                           <td className="p-3">
-                            {canWrite
-                              && <button
-                                className={button}
-                                onClick={() => open(actionFor(p), p.id)}
-                              >
-                                {actionLabel(actionFor(p))}
-                              </button>}
-                            {owner
-                              && <button
-                                title="Minimum stok"
-                                aria-label={`Minimum stok ${p.nama}`}
-                                className="ml-1 rounded-lg p-2 text-gray-500 hover:bg-gray-100"
-                                onClick={() => open('threshold', p.id)}
-                              >
-                                <SlidersHorizontal size={16} />
-                              </button>}
+                            <div className="flex items-center gap-1">
+                              {canWrite
+                                && <button
+                                  className={button}
+                                  onClick={() => open(actionFor(p), p.id)}
+                                >
+                                  {actionLabel(actionFor(p))}
+                                </button>}
+                              {owner
+                                && <button
+                                  title="Minimum stok"
+                                  aria-label={`Minimum stok ${p.nama}`}
+                                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100"
+                                  onClick={() => open('threshold', p.id)}
+                                >
+                                  <SlidersHorizontal size={16} />
+                                </button>}
+                            </div>
                           </td>
                         </tr>;
                       })}
                     </tbody>
                   </table>
                 </div>
-                <div className="grid gap-3 @min-[760px]:hidden">
+                <div className="grid gap-3 @min-[560px]:grid-cols-2 @min-[760px]:hidden">
                   {shown.map(p => <article
                     key={p.id}
                     className="rounded-xl border border-gray-200 bg-white p-4"
@@ -374,7 +376,7 @@ export default function InventoryPage() {
                         && <button
                           title="Minimum stok"
                           aria-label={`Minimum stok ${p.nama}`}
-                          className="ml-1 rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100"
                           onClick={() => open('threshold', p.id)}
                         >
                           <SlidersHorizontal size={16} />
@@ -395,10 +397,10 @@ export default function InventoryPage() {
                 />
                 <p className="text-xs text-gray-500">Filter status mencakup semua lokasi.</p>
               </div>
-              <aside className="order-1 @min-[1000px]:order-none self-start rounded-xl border border-gray-200 bg-white p-4">
+              <aside className="order-1 self-start rounded-xl border border-gray-200 bg-white p-4 @min-[1180px]:sticky @min-[1180px]:top-4 @min-[1180px]:order-none">
                 <h2 className="font-semibold">Perlu tindakan</h2>
                 {!alerts.length && <p className="mt-3 text-sm text-gray-500">Tidak ada stok menipis atau habis.</p>}
-                <div className="mt-3 space-y-2">
+                <div className="mt-3 grid gap-2 @min-[640px]:grid-cols-3 @min-[1180px]:grid-cols-1">
                   {shownAlerts.map(s => {
                     const p = data.products.find(p => p.id === s.product_id)!; const a = s.location === 'freezer' ? 'in' : actionFor(p); return <div
                       key={`${s.product_id}-${s.location}`}

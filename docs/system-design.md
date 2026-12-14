@@ -212,7 +212,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | GET | /reports/hourly?from=&to= | Owner | Penjualan dan penggorengan per jam | FS-08, DS-07 |
 | GET | /reports/losses?from=&to= | Owner | Kerugian kasir vs kerugian toko, dipecah per kode alasan | FS-08 |
 | GET | /reports/cancellations?from=&to= | Kasir (hari ini), owner | Buku kas pembatalan: transaksi, alasan, penanggung, status lunas | FS-07, FS-08 |
-| POST, PUT | /opname, /opname/:id | Owner | Buka sesi (hanya di luar jam layanan), isi jumlah fisik | FS-09 |
+| POST, PUT | /opname, /opname/:id | Owner | Buka sesi (hanya di luar jam layanan), simpan jumlah fisik per batch secara atomik | FS-09 |
 | GET | /opname/:id | Owner | Hasil opname per sesi: selisih per item + akurasi per kategori | FS-09 |
 | POST | /opname/:id/lock | Owner | Kunci sesi; selisih otomatis menjadi movement `koreksi` | FS-09 |
 | POST | /chat | Owner | Teruskan ke AI service, simpan chat_logs | FS-10 |

@@ -75,7 +75,16 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Statistik, pencarian, filter kategori/status dan pagination.
 - Validasi input dan feedback aksi.
 
-Stock opname merupakan cakupan FS-09 dan belum dinyatakan selesai. Dashboard operasional dan chatbot juga belum dinyatakan selesai dalam cakupan ini.
+### FS-09 — Stock Opname (Owner)
+
+- Mulai hitung baru atau lanjutkan draf yang tersimpan dengan pilihan yang terpisah dan jelas.
+- ID dari perangkat lain dimasukkan melalui bagian lanjutan agar tidak tercampur dengan tombol mulai.
+- Bandingkan jumlah di sistem dengan jumlah fisik; selisih terlihat otomatis.
+- Tampilan menyesuaikan layar: tabel pada desktop dan kartu per produk pada HP. Modal di HP dibatasi tinggi dan dapat digulir tanpa menutupi layar penuh.
+- Ikon bantuan menjelaskan fungsi serta dampak saat hitungan diselesaikan.
+- Menyimpan hitungan sementara secara bertahap; baris kosong tidak menghapus nilai yang sudah tersimpan.
+- Dialog aplikasi mengonfirmasi sebelum muat ulang atau menutup modal jika ada perubahan yang belum disimpan.
+- Jika draf tersimpan tidak lagi ditemukan di server, ID lama dibersihkan dan Owner dapat memulai sesi baru.
 
 ### FS-07 — POS dan transaksi
 

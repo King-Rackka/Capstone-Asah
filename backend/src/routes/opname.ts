@@ -39,7 +39,7 @@ router.get('/:id', validate({ params: idSchema }), async (req, res) => {
 router.put('/:id', validate({ params: idSchema, body: fillSchema }), async (req, res) => {
   const params = req.validated!.params as { id: string };
   const body = req.validated!.body as { items: opnameService.OpnameFillItem[] };
-  ok(res, await opnameService.fillOpname(params.id, body.items));
+  ok(res, await opnameService.fillOpname(params.id, body.items, req.auth!.id));
 });
 
 router.post('/:id/lock', validate({ params: idSchema }), async (req, res) => {

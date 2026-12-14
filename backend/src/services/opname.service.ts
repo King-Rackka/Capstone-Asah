@@ -84,36 +84,14 @@ export async function getOpname(sessionId: string) {
   };
 }
 
-export async function fillOpname(sessionId: string, items: OpnameFillItem[]) {
-  const { data: session, error } = await supabaseAdmin()
-    .from('opname_sessions')
-    .select('status')
-    .eq('id', sessionId)
-    .maybeSingle();
+export async function fillOpname(sessionId: string, items: OpnameFillItem[], actorId: string) {
+  const { data, error } = await supabaseAdmin().rpc('fn_fill_opname_batch', {
+    p_session_id: sessionId,
+    p_actor: actorId,
+    p_items: items,
+  });
   if (error) throw error;
-  if (!session) throw new AppError('NOT_FOUND', 'Sesi opname tidak ditemukan');
-  if ((session as { status: string }).status !== 'draft') {
-    throw new AppError('OPNAME_LOCKED', 'Sesi opname sudah terkunci dan tidak bisa diubah');
-  }
-
-  const now = new Date().toISOString();
-  for (const item of items) {
-    const { data: updated, error: updErr } = await supabaseAdmin()
-      .from('opname_items')
-      .update({ physical_qty: item.physical_qty, checked_at: now })
-      .eq('session_id', sessionId)
-      .eq('product_id', item.product_id)
-      .eq('location', item.location)
-      .select('id');
-    if (updErr) throw updErr;
-    if (!updated || updated.length === 0) {
-      throw new AppError(
-        'NOT_FOUND',
-        `Item produk ${item.product_id} di lokasi ${item.location} tidak ada di sesi ini`,
-      );
-    }
-  }
-  return { diisi: items.length };
+  return { diisi: Number(data) };
 }
 
 export async function lockOpname(actorId: string, sessionId: string) {
