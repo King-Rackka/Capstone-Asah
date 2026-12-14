@@ -78,7 +78,17 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 - **Buka kembali:** masukkan alasan minimal lima karakter untuk membuka sesi baru pada tanggal yang sama.
 - Jika sesi lama tertunda, gunakan penutupan sesi tersebut sebelum memulai penjualan hari ini.
 
-## 8. Penanganan kendala
+## 8. Laporan penjualan (Owner)
+
+1. Buka **Laporan** dari navigasi Owner. Pilih periode **7 hari** atau **30 hari**.
+2. Kartu ringkasan menampilkan omzet, jumlah transaksi terkonfirmasi, rata-rata nilai transaksi, kerugian pembatalan (termasuk bagian yang ditanggung kasir dan toko), dan jumlah pembatalan. Transaksi yang belum terkonfirmasi tidak masuk omzet.
+3. Gunakan grafik tren untuk melihat omzet per tanggal. Bagian **Aktivitas per jam** membandingkan jumlah potongan ayam terjual dengan jumlah yang digoreng; produk kategori lain tidak dihitung dalam grafik ini.
+4. Bagian **Produk terlaris** menjumlahkan penjualan seluruh produk aktif selama periode terpilih. Buka tab **Produk** untuk berpindah antara peringkat **Paling laris** dan **Kurang diminati**; daftar menampilkan lima produk per halaman dan produk aktif tanpa penjualan tetap terlihat dengan jumlah nol. Rincian harian dapat dibuka untuk melihat omzet dan transaksi setiap tanggal.
+5. Tekan **Unduh CSV** untuk menyimpan rincian omzet harian. Tekan tombol perbarui untuk memuat ulang data.
+6. Label **Data contoh** berarti laporan menyertakan data demonstrasi sesuai konfigurasi backend. Angka dapat berbeda dari transaksi operasional.
+7. Tab Prediksi, Ulasan, Stok, dan Riwayat Asisten belum tersedia pada cakupan laporan ini; integrasinya mengikuti tugas terkait.
+
+## 9. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |

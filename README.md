@@ -69,7 +69,7 @@ Status per 13 Des 2026:
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
-| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai, halaman sedang direview |
+| Dashboard penjualan | Wajib | FS | Aktif di `/owner/reports`: omzet, transaksi, kerugian, produk sepanjang periode, aktivitas per jam, dan label data contoh |
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model) |
 | Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI sedang direview |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
