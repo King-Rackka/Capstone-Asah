@@ -23,7 +23,7 @@ class TestDashboardDataLoader(unittest.TestCase):
         tx, mov, fc = load_default_datasets()
         self.assertGreater(len(tx), 0)
         self.assertGreater(len(mov), 0)
-        self.assertEqual(len(fc), 35)
+        self.assertEqual(len(fc), 155)
 
     def test_reject_empty_csv(self):
         with self.assertRaises(DataValidationError) as ctx:
