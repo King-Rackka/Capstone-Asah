@@ -330,6 +330,8 @@ export default function ReportsPage() {
     }
   }, [days]);
 
+  // Memuat data laporan memang mengubah status loading setelah render pertama.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
 
   const dailyChart = useMemo<DayRow[]>(() => {
@@ -375,7 +377,7 @@ export default function ReportsPage() {
     const rows = [['Tanggal', 'Transaksi', 'Omzet'], ...dailyChart.map((row) => [row.date, String(row.transactions), String(row.amount)])];
     const csv = rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(',')).join('\n');
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
+    link.href = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
     link.download = `laporan-penjualan-${range.from}-${range.to}.csv`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
