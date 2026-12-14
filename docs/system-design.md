@@ -34,8 +34,8 @@ Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hany
 | Frontend | React JS v19.3.1, Vite v8.1.4, Tailwind v4.3.3, Axios v1.21.0 | Laravel 13, Webpack, Bootstrap v5.3.8 | FS |
 | Backend | Express.js + Joi (keputusan D1) | — | FS |
 | Database & auth | Supabase (PostgreSQL + Supabase Auth) | Firebase | FS |
-| Hosting frontend | Vercel | Netlify | FS |
-| Hosting backend | Free tier, belum dipilih (contoh di checklist B31: Render, Neon, Cloudflare Pages) | — | FS |
+| Hosting frontend | Vercel (Hobby), satu project Vite dari `frontend/` | Netlify | FS |
+| Hosting backend | Vercel Functions (Hobby), satu project Express dari `backend/` dengan `api/index.ts` dan rewrite di `vercel.json` | Render/Fly/Cloud Run | FS |
 | AI service | FastAPI, Python 3.11, validasi Pydantic, Swagger di /docs | Flask | AI |
 | Generation (utama) | Gemini API (Google); kuota gratis terbatas | Ollama SLM | AI |
 | SLM cadangan | Ollama: Qwen3 4B (utama), Llama 3.2 3B, Gemma 2 2B; batas RAM laptop ~12 GB | Model kandidat lain yang lolos evaluasi | AI |
