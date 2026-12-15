@@ -107,7 +107,7 @@ diuji secara lokal.
 | Dual Engine Failure | Passed |
 | Warm Model Testing | 5/5 passed |
 | OpenAPI Specification | Updated |
-| Finalisasi Kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Finalisasi Kontrak C6 | Agreed via WhatsApp; confirmed by Fawwaz in PR #43 |
 | Integrasi /chat | Pending |
 | End-to-End Acceptance Testing | Pending |
 
@@ -586,8 +586,8 @@ Kebijakan akses C6 telah disepakati oleh Ulya (AI)
 dan Fawwaz (FS) melalui koordinasi WhatsApp.
 
 Kesepakatan didokumentasikan pada 14 Desember 2026.
-Konfirmasi pada thread PR #43 tetap diperlukan
-sebagai dokumentasi persetujuan tim.
+Konfirmasi tertulis C6 telah diberikan oleh Fawwaz
+pada thread PR #43.
 
 Spesifikasi OpenAPI aktual tersedia pada:
 
@@ -3680,7 +3680,7 @@ Detail pengujian tersedia pada
 | AI-07 adapter regression | 25/25 PASS |
 | Actual Swagger testing | 5/5 PASS |
 | OpenAPI specification | Updated |
-| Finalisasi kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Finalisasi kontrak C6 | Agreed via WhatsApp; confirmed by Fawwaz in PR #43 |
 | Integrasi Failover Service ke /chat | Pending AI-06 dan AI-07 |
 | Budget generation 20 detik end-to-end | Pending |
 | Pengujian end-to-end bersama Full Stack | Pending |
@@ -5214,8 +5214,8 @@ Detailed evidence:
 - Autentikasi Bearer service token pada endpoint `/health`
   telah diimplementasikan dan diuji secara lokal.
 - Kebijakan akses C6 telah disepakati melalui koordinasi
-  WhatsApp antara Ulya dan Fawwaz. Konfirmasi pada PR #43
-  masih diperlukan sebagai dokumentasi persetujuan tim.
+  WhatsApp antara Ulya dan Fawwaz. Konfirmasi tertulis pada PR #43
+  telah diberikan oleh Fawwaz.
 - Generation validator telah diverifikasi menggunakan kode
   grounding dan adapter AI-07 dengan mock provider.
   Integrasi menggunakan provider aktual belum diuji

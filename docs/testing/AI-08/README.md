@@ -536,7 +536,7 @@ Re-review terhadap revisi terbaru masih diperlukan.
 | Budget generation 20 detik end-to-end | Pending |
 | Pengujian dengan proses Ollama dihentikan | Pending |
 | Pengujian end-to-end bersama FS-12 | Pending |
-| Finalisasi kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Finalisasi kontrak C6 | Agreed via WhatsApp; later confirmed by Fawwaz in PR #43 |
 | CI dan final reviewer approval | Pending |
 
 AI-08 belum memenuhi seluruh acceptance criteria
@@ -560,8 +560,8 @@ end-to-end pada tahap ini.
 - Autentikasi C6 telah diimplementasikan dan diuji
   secara lokal. Kebijakan akses telah disepakati oleh
   Ulya (AI) dan Fawwaz (FS) melalui WhatsApp.
-  Konfirmasi pada PR #43 masih diperlukan sebagai
-  dokumentasi persetujuan tim.
+  Konfirmasi tertulis pada PR #43 telah diberikan
+  oleh Fawwaz.
 - Compatibility testing generation validator dengan AI-07
   menggunakan mock retrieval dan generation provider.
 - Kebijakan propagasi unexpected validator exception
@@ -573,7 +573,7 @@ end-to-end pada tahap ini.
 | --- | --- | --- |
 | Kesepakatan kebijakan akses C6 | Ulya dan Fawwaz | Completed via WhatsApp |
 | Finalisasi dokumentasi C6 | Ulya | Completed |
-| Konfirmasi C6 pada PR #43 | Fawwaz | Pending |
+| Konfirmasi C6 pada PR #43 | Fawwaz | Selesai |
 | Generation validator | Ulya | Completed |
 | AI-07 compatibility testing | Ulya | PASS |
 | Validator contract review | Ulya dan Meiza | Pending |
@@ -617,9 +617,10 @@ Kebijakan C6 telah disepakati oleh Ulya (AI) dan Fawwaz
 (FS) melalui koordinasi WhatsApp dan didokumentasikan
 pada 14 Desember 2026.
 
-Penyelesaian resmi AI-08 masih memerlukan konfirmasi C6
-pada PR #43, integrasi chatbot, acceptance testing,
-sinkronisasi repository, review tim, dan merge oleh ketua.
+Konfirmasi tertulis C6 telah diberikan oleh Fawwaz pada PR #43.
+Implementasi independen AI-08 telah merged melalui PR #43.
+Integrasi chatbot dan final acceptance testing tetap menjadi
+tindak lanjut bersama tim.
 
 ## 18. Validator-aware Generation Verification
 
@@ -805,5 +806,6 @@ Hasil ini membuktikan kompatibilitas lokal pada lingkup
 endpoint yang diuji, bukan acceptance testing deployment
 atau pipeline `/chat` secara end-to-end.
 
-Finalisasi PR tetap memerlukan CI terbaru, konfirmasi
-C6 pada GitHub, dan re-review tim.
+Pada tahap pengujian ini, finalisasi PR masih memerlukan
+CI terbaru dan re-review tim. Konfirmasi tertulis C6
+kemudian telah diberikan oleh Fawwaz pada PR #43.
