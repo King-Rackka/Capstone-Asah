@@ -97,6 +97,14 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Sisa ayam dicatat sebagai bahan perkedel; hasil produksi aktual dicatat terpisah oleh Owner atau Staf Dapur. Ringkasan alokasi berdasarkan tanggal WIB bukan saldo bahan baku.
 - Tampilan responsif dan feedback aksi.
 
+### FS-08 — Laporan penjualan
+
+- Halaman laporan Owner pada `/owner/reports` dengan pilihan periode 7 atau 30 hari.
+- Empat kartu ringkasan, tren omzet harian, aktivitas penjualan/penggorengan per jam, rincian harian, buku pembatalan, dan ekspor CSV.
+- Peringkat semua produk aktif sepanjang periode dengan tab **Paling laris** / **Kurang diminati** dan pagination lima produk per halaman.
+- Label **Data contoh** mengikuti metadata sumber API; data laporan tetap dimuat melalui backend.
+- Tab Prediksi, Ulasan, Stok, dan Riwayat Asisten masih menunggu integrasi tugas terkait.
+
 ## Struktur frontend
 
 ```text
