@@ -220,7 +220,7 @@ Alur utama harus jalan end-to-end di URL publik paling lambat 10 Des; Minggu 4 h
 | 4–6 Des | Formulir Laporan Kemajuan (individu) | Semua |
 | 6 Des, 23.59 | Checkpoint 2 logbook | Semua |
 | 15 Des | Slide presentasi akhir (target internal) | Ketua + semua |
-| 16 Des | Video presentasi 10 menit di YouTube + panduan/tutorial produk (target internal) | Semua tampil wajah |
+| 18 Des | Video presentasi 10 menit di YouTube + panduan/tutorial produk (target internal; dipindah dari 16 Des oleh ketua, 15 Des) | Semua tampil wajah |
 | 18–19 Des | Review akhir Project Brief dan semua deliverables | Ketua |
 | 20 Des, 23.59 | Pengumpulan Project Brief dan Final Deliverables | Ketua |
 | 20–22 Des | 360 Feedback individu; Checkpoint 3 logbook 22 Des | Semua |
