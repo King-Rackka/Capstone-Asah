@@ -172,14 +172,14 @@ Butir di bawah **sudah diterapkan strukturnya** di dokumen, tetapi isinya butuh 
 
 ## 5b. Keputusan terbuka kontrak API (H-01, 25 Nov)
 
-Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kontrak yang masih terbuka" (C1–C7).
+Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Status keputusan kontrak (C1-C7)" (C1–C7).
 
 | # | Keputusan | Pilihan | Pemilik | Tenggat |
 | --- | --- | --- | --- | --- |
 | C1 | Timeout dan budget generation | **Disepakati FS dan AI, 28 Nov:** jalur database < 5 dtk (internal 2 dtk, tanpa retry timeout, jawaban pakai template); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 dtk; backend 25 dtk | Ulya + Fawwaz | selesai |
-| C2 | Guardrail di `/predict-intent` | **Usulan AI, 9 Des 2026:** `/predict-intent` hanya menjalankan classifier E13 dan mengembalikan empat label intent beserta confidence. Guardrail `out_of_scope` diusulkan tetap berjalan di `/chat` dan dikembangkan pada AI-09. Menunggu hasil pengecekan dan konfirmasi FS (Fawwaz dan Raditya). | Ulya | sebelum AI-05 (pending review) |
-| C3 | `confidence` jawaban non-model | Simpan confidence intent untuk semua respons vs `null` untuk OOS/keluhan | Ulya + Fawwaz | sebelum FS-10 |
-| C4 | Respons `/chat` saat data backend gagal | Error terstruktur; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
+| C2 | Guardrail di `/predict-intent` | **Disepakati:** Raditya pada 9 Des 2026 melalui PR #40; Ulya dan Fawwaz pada 13 Des 2026 melalui review PR #47. `/predict-intent` tetap classifier-only; guardrail hanya pada `/chat`. Evaluasi guardrail aktual dilanjutkan pada AI-09. | Ulya + Fawwaz | keputusan selesai |
+| C3 | `confidence` jawaban non-model | **Disepakati Ulya dan Fawwaz, 13 Des 2026:** `confidence` wajib hadir; `null` khusus `out_of_scope`, numerik 0-1 untuk empat intent valid termasuk keluhan. Implementasi dan OpenAPI diperbarui pada 14 Des 2026. | Ulya + Fawwaz | keputusan selesai |
+| C4 | Respons `/chat` saat data backend gagal | **Penyelarasan 14 Des 2026:** mengikuti implementasi PR #61 dan rekomendasi ketua, `503 BACKEND_UNAVAILABLE` dan `503 CHAT_UNAVAILABLE` sama-sama dipetakan menjadi `503 AI_UNAVAILABLE`, termasuk timeout/network failure. Error autentikasi dan 5xx lain tetap `502 AI_ERROR`. Konfirmasi final FS dan acceptance lintas service masih diperlukan. | Ulya + Fawwaz | mapping diselaraskan; konfirmasi FS dan integrasi pending |
 | C5 | Sinkron/asinkron sentimen | **Disepakati Ulya (AI) dan Fawwaz (FS), 10 Des 2026:** analisis sentimen sinkron; backend menyimpan review terlebih dahulu, memanggil `/analyze-sentiment`, lalu memperbarui `sentiment` dan `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`; frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
 | C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | **Disepakati Ulya (AI) dan Fawwaz (FS) melalui WhatsApp:** `/health` menggunakan Bearer `AI_SERVICE_TOKEN` dengan format `{status, gemini, slm, model, version}`. Status engine menggunakan `up`, `down`, atau `unknown`. HTTP `200` untuk health check yang berhasil diselesaikan, termasuk ketika kedua engine down; `401` untuk token request tidak tersedia atau tidak valid; `503` untuk konfigurasi token server yang tidak tersedia. Root `/` tetap public dan service token tidak diteruskan ke frontend. Implementasi dan pengujian lokal telah selesai. | Ulya + Fawwaz | Disepakati; konfirmasi pada PR #43 pending |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Libatkan DS sejak H-01 vs cukup FS + AI | Ketua + DS | sebelum DS-04 |

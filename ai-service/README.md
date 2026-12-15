@@ -3153,8 +3153,14 @@ Usulan C2 adalah mempertahankan guardrail
 `out_of_scope` pada `/chat` dan melanjutkan
 pengembangannya pada AI-09.
 
-Status C2 masih menunggu konfirmasi Fawwaz
-dan Raditya.
+Usulan C2 telah disetujui Raditya (FS) pada
+9 Desember 2026 melalui review [PR #40](https://github.com/rachmankirin/Capstone-Asah/pull/40),
+poin 3: `/predict-intent` tetap classifier-only
+dan guardrail `out_of_scope` diterapkan pada `/chat`.
+
+Fawwaz mengonfirmasi keputusan C2 pada 13 Desember 2026
+melalui review PR #47. `/predict-intent` tetap classifier-only
+dan guardrail hanya diterapkan pada `/chat`.
 
 Integrasi routing, pengambilan data backend,
 retrieval SOP, generation, dan final OOS testing
@@ -4073,6 +4079,1068 @@ Detail pengujian, evaluasi model, independent review,
 error analysis, dan keterbatasan tersedia pada
 QA Report AI-10.
 
+## AI-06: Chatbot Routing dan Endpoint Chat
+
+Tanggal checkpoint implementasi dan pengujian: 11 Desember 2026.
+
+Status: **In Progress - ready for draft review**.
+
+AI-06 mengintegrasikan classifier E13, Classification Service,
+SOP Connector, dynamic product context, dan routing chatbot
+Madani Fried Chicken melalui endpoint `POST /chat`.
+
+Implementasi dikerjakan bersama oleh Ulya Sara dan
+Meiza Zafira Angraini.
+
+### Pembagian Pekerjaan
+
+| Komponen | PIC |
+| --- | --- |
+| Classification Service dan integrasi E13 | Meiza |
+| Guardrail dependency interface dan keputusan OOS | Meiza |
+| SOP Connector | Meiza |
+| Chat request dan response schema | Ulya |
+| Stock dan revenue routing | Ulya |
+| Complaint dan OOS response template | Ulya |
+| Chat Service orchestration | Ulya |
+| Endpoint POST /chat dan authentication | Ulya |
+| Chat Runtime dan backend client lifecycle | Ulya |
+| Final routing integration | Ulya dan Meiza |
+
+### Struktur Implementasi
+
+| File | Fungsi |
+| --- | --- |
+| `app/schemas/chat.py` | Validasi request dan response |
+| `app/services/classification_service.py` | Integrasi E13 dan guardrail |
+| `app/services/sop_service.py` | Penghubung ke RAG provider |
+| `app/services/stock_service.py` | Routing stok deterministik |
+| `app/services/sales_service.py` | Routing omzet deterministik |
+| `app/services/static_response_service.py` | Respons keluhan dan OOS |
+| `app/services/chat_service.py` | Orkestrasi routing chatbot |
+| `app/services/chat_runtime.py` | Dependency wiring dan HTTP client lifecycle |
+| `app/routers/chat.py` | Endpoint HTTP dan error handling |
+| `app/main.py` | Registrasi router dan application lifespan |
+
+### Endpoint Specification
+
+| Parameter | Ketentuan |
+| --- | --- |
+| Method | POST |
+| Path | `/chat` |
+| Authentication | HTTP Bearer |
+| Service token | `AI_SERVICE_TOKEN` |
+| Content-Type | application/json |
+| User role | owner |
+| Text length | 1-2000 karakter setelah trim |
+
+Contoh request:
+
+```json
+{
+  "text": "Paha atas di freezer sisa berapa?",
+  "user_role": "owner"
+}
+```
+
+Contoh response menggunakan data simulasi:
+
+```json
+{
+  "intent": "cek_stok_potongan",
+  "confidence": 0.9801,
+  "answer": "Paha Atas di freezer tersisa 12 potong.",
+  "source": "database",
+  "fallback": false
+}
+```
+
+### Routing Behavior
+
+| Routing intent | Source | Fallback |
+| --- | --- | --- |
+| cek_stok_potongan | database | false |
+| cek_omzet | database | false |
+| tanya_sop | rag | false |
+| tanya_sop dengan generation fallback | fallback | true |
+| keluhan | keluhan | false |
+| out_of_scope | out_of_scope | false |
+
+Ketentuan routing:
+
+- Model E13 digunakan tanpa retraining.
+- Classifier dan guardrail dievaluasi satu kali per request.
+- Confidence diteruskan ke guardrail sebelum pembulatan.
+- Stock snapshot diambil maksimal sekali per request.
+- Katalog kosong dibedakan dari katalog unavailable.
+- Jawaban stok dan omzet tidak menggunakan LLM.
+- Omzet menggunakan tanggal bisnis Asia/Jakarta.
+- Permintaan omzet di luar cakupan periode yang didukung
+  tidak menghasilkan angka yang dibuat-buat.
+- Penolakan OOS berasal dari keputusan guardrail, bukan
+  kelas kelima pada classifier E13.
+- Keluhan menggunakan respons statis. Penyimpanan chat log
+  merupakan tanggung jawab backend.
+- Kegagalan backend tidak otomatis dianggap sebagai OOS.
+
+### Backend Configuration dan Lifecycle
+
+| Environment variable | Fungsi |
+| --- | --- |
+| `BACKEND_URL` | Base URL backend |
+| `INTERNAL_SERVICE_TOKEN` | Autentikasi AI ke backend |
+| `AI_SERVICE_TOKEN` | Autentikasi backend ke AI |
+| `INTERNAL_REQUEST_TIMEOUT_MS` | Timeout HTTP internal, default 2000 ms |
+
+Timeout konfigurasi internal dibatasi pada rentang
+1-2000 ms. Stock Service dan Sales Service menggunakan
+application-level deadline 2 detik per internal request
+tanpa retry.
+
+Model E13 dimuat melalui FastAPI lifespan.
+Shared asynchronous HTTP client digunakan kembali
+selama runtime aktif dan ditutup saat shutdown.
+
+Chat runtime tidak diaktifkan apabila guardrail belum
+tersedia atau konfigurasi backend tidak valid.
+
+Tidak ada guardrail accept-all maupun mock provider
+yang digunakan sebagai default production.
+
+### Authentication dan Error Handling
+
+Endpoint menggunakan shared authentication AI-05.
+
+| HTTP status | Kondisi |
+| --- | --- |
+| 200 | Routing berhasil atau penolakan eksplisit guardrail |
+| 401 | Service token request hilang atau tidak valid |
+| 422 | Request gagal validasi |
+| 503 | Autentikasi server atau chat runtime unavailable |
+| 503 | Backend atau keputusan guardrail unavailable |
+| 500 | Internal error tidak terduga |
+
+Respons error AI Service untuk kegagalan backend (C4):
+
+```json
+{
+  "detail": {
+    "code": "BACKEND_UNAVAILABLE",
+    "message": "Data backend belum tersedia. Silakan coba lagi."
+  }
+}
+```
+
+Chat runtime yang belum tersedia menggunakan kode
+`CHAT_UNAVAILABLE`.
+
+HTTP 500 merupakan error default FastAPI dan belum
+dideklarasikan secara eksplisit pada OpenAPI checkpoint ini.
+
+C2 dan C3 telah disepakati bersama Full Stack melalui
+review PR #47 pada 13 Desember 2026. Penyelarasan C4
+pada 14 Desember mengikuti implementasi PR #61
+dan rekomendasi ketua.
+
+- C2: `/predict-intent` tetap classifier-only.
+  Guardrail hanya diterapkan pada `/chat`.
+- C3: confidence wajib hadir dan null khusus OOS.
+  Empat intent valid termasuk keluhan tetap numerik.
+- C4: 503 BACKEND_UNAVAILABLE dan 503 CHAT_UNAVAILABLE
+  sama-sama dipetakan menjadi 503 AI_UNAVAILABLE pada backend,
+  termasuk timeout/network failure.
+  Error autentikasi dan 5xx lain tetap 502 AI_ERROR.
+  Structured error AI Service tetap dibedakan berdasarkan penyebab.
+
+Implementasi C3 dan OpenAPI telah diperbarui.
+Mapping backend ditangani terpisah oleh FS melalui PR #61.
+Acceptance lintas service masih diperlukan.
+Authentication dan validation tetap mengikuti kontrak FastAPI.
+
+Rincian: [System Design](../docs/system-design.md).
+
+### Automated Testing
+
+Jalankan dari direktori `ai-service/` dengan virtual
+environment aktif:
+
+```powershell
+python -m pytest tests -q
+```
+
+Hasil pengujian lokal:
+
+| Test suite | Passed |
+| --- | ---: |
+| Existing AI Service | 111 |
+| Classification Integration | 40 |
+| SOP Integration | 22 |
+| Chat Schema | 84 |
+| Stock Service | 50 |
+| Sales Service | 79 |
+| Static Response Service | 28 |
+| Chat Service | 28 |
+| Chat Endpoint | 27 |
+| Chat Runtime | 17 |
+| Chat Integration | 9 |
+| Total | 495 |
+
+Regression testing setelah rebase:
+
+```text
+495 passed, 1 warning in 14.02s
+```
+
+Regression testing setelah pembaruan OpenAPI dan QA:
+
+```text
+495 passed, 1 warning in 13.44s
+```
+
+Combined focused testing menghasilkan 143 passed.
+Focused integration testing dengan model E13 aktual
+menghasilkan 9 passed.
+
+Pengujian menggunakan model E13 aktual pada smoke
+integration cases, HTTP TestClient, simulated guardrail,
+mock backend, dan simulated RAG provider.
+
+Warning berasal dari deprecation OpenTelemetry pada
+dependency FastAPI.
+
+Durasi automated test suite bukan ukuran latency
+request chatbot production.
+
+### OpenAPI dan Dokumentasi QA
+
+Spesifikasi OpenAPI dihasilkan langsung dari
+`app.openapi()` dan telah lolos consistency verification.
+
+- [OpenAPI AI Service](../docs/openapi-ai-service.json)
+- [QA Report AI-06](../docs/testing/AI-06/README.md)
+- [System Design](../docs/system-design.md)
+- [Open Questions](../docs/open-questions.md)
+
+### Status Integrasi dan Batasan
+
+Implementasi routing, schema, endpoint, authentication,
+dan lifecycle telah tersedia dan lulus automated testing.
+
+Namun, AI-06 belum dinyatakan selesai secara keseluruhan.
+
+Pekerjaan yang masih diperlukan:
+
+- Integrasi guardrail aktual AI-09.
+- Integrasi RAG provider aktual AI-07.
+- Integrasi generation failover AI-08.
+- Konfirmasi final mapping C4 dan verifikasi integrasi bersama Full Stack.
+- Independent re-review kontrak dan implementasi terbaru.
+- Verifikasi budget generation 20 detik.
+- Verifikasi latency jalur database di bawah 5 detik.
+- Pengujian endpoint internal backend aktual.
+- Verifikasi penyimpanan chat logs melalui backend.
+- Independent review dan acceptance testing.
+
+Dokumen SOP v0 telah tersedia melalui PR #46,
+tetapi belum diintegrasikan ke RAG provider aktual.
+
+Endpoint `/chat` dengan request dan token valid masih
+mengembalikan HTTP 503 apabila guardrail aktual belum
+dihubungkan ke application runtime.
+
+Status checkpoint ini mendukung Draft Pull Request
+untuk review, bukan klaim kesiapan production.
+
+### AI-06 Review Follow-up — F47-01
+
+Stock Service now supports partial product matching using the dynamic backend catalog.
+
+Matching prioritizes exact product names and existing aliases before applying whole-word partial matching.
+
+The implementation preserves regular product and package separation, stock location filtering, untracked product handling, and existing category routing.
+
+Partial matching is isolated within Stock Service. The shared Product Context matcher, E13 model, API schema, and AI-09 guardrail configuration are unchanged.
+
+| Verification | Result |
+| --- | --- |
+| Initial RED testing | 6 failed, 4 passed (expected) |
+| F47-01 regression | 18/18 PASS |
+| Stock Service and Product Context | 101/101 PASS |
+| Full AI Service regression | 513/513 PASS |
+| Failed automated tests | 0 |
+| Independent re-review | Pending |
+
+Actual guardrail acceptance of partial product queries remains subject to integration testing.
+
+Detailed implementation and QA evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#19-follow-up-independent-review--f47-01).
+
+### AI-06 Review Follow-up — F47-04
+
+Stock Service now isolates products with stock locations that are incompatible with their current category.
+
+All balances belonging to an affected product are withheld, while unaffected valid products remain available for stock answers.
+
+Catalog identities are preserved for classification, guardrail context, and partial product matching.
+
+Structural validation, negative quantity rejection, duplicate detection, and product identity consistency remain enforced.
+
+The current internal stock summary does not expose complete package composition. As a conservative temporary policy, package availability is withheld when any product is isolated.
+
+This conservative package policy was accepted in the PR #47 review. Actual backend acceptance and separate FS data-consistency follow-up remain pending.
+
+| Verification | Result |
+| --- | --- |
+| Initial RED testing | 12 failed, 3 passed (expected) |
+| Initial F47-04 GREEN testing | 15/15 PASS |
+| Additional integrity and recovery cases | 10/10 PASS |
+| Combined focused testing | 194/194 PASS |
+| Full AI Service regression | 538/538 PASS |
+| Failed automated tests | 0 |
+| E13 artifact SHA-256 | MATCH |
+| Independent re-review | Pending |
+
+No changes were made to the API schemas, shared Product Context matcher, Classification Service, Chat Service orchestration, E13 model, AI-09 guardrail configuration, backend, or frontend.
+
+Actual backend and guardrail integration remain subject to acceptance testing.
+
+Detailed implementation and QA evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#20-follow-up-independent-review--f47-04).
+
+### AI-06 Review Follow-up — Additional Stock Matching
+
+Follow-up to the additional stock-matching observations identified
+during Meiza's independent review of PR #47.
+
+The previous F47-01 implementation supported exact, alias, and
+partial product matching, but coordinated requests could omit
+additional partial or unresolved product names.
+
+This follow-up introduces:
+
+- Independent resolution of coordinated product requests.
+- Exact and alias matching priority within each request.
+- Multiple partial product-name matching.
+- Explicit reporting of unresolved product names alongside valid
+  stock answers.
+- Informal general-stock handling for expressions such as
+  `stok ada berapa sih` and `stok masih ada nggak`.
+- Protection of dynamic product names containing conjunctions.
+- Conservative clarification for ambiguous location scopes and
+  mixed explicit product/category requests.
+- Preservation of F47-04 product isolation and package
+  availability withholding.
+
+The shared Product Context Service, E13 classifier, guardrail,
+backend contract, and public API schema remain unchanged.
+
+| Verification | Result |
+|---|---|
+| Additional findings reproduced | 4/4 |
+| Initial RED testing | 6 failed, 2 passed |
+| Initial stock regression | 98/98 PASS |
+| Initial combined regression | 202/202 PASS |
+| Additional edge-case testing | 10/10 PASS |
+| All additional regression tests | 18/18 PASS |
+| Final combined regression | 212/212 PASS |
+| Full AI Service regression | 556/556 PASS |
+| Full regression duration | 15.86 seconds |
+| Git whitespace check | PASS |
+
+Testing used synthetic stock snapshots and existing automated
+regression fixtures. No new live-backend or actual guardrail
+acceptance testing was performed for these additional queries.
+
+At this historical checkpoint, complex qualifiers, negation,
+implicit product lists, and independent per-product locations
+remained outside the supported scope. Limited implicit list
+support was subsequently added in F47-08.
+
+The conservative package availability policy introduced in F47-04
+remains unchanged. Its principle was accepted in the subsequent PR #47 review.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#21-follow-up-independent-review--additional-stock-matching).
+
+### AI-06 Review Follow-up — IR47-12/13 Sales Date Resolution
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan interpretasi
+tanggal pada Sales Service berdasarkan independent review yang
+dilakukan oleh Meiza pada PR #47.
+
+Pada implementasi sebelumnya, ekspresi tanggal relatif yang belum
+didukung dapat menyebabkan sistem menggunakan business date hari
+ini secara otomatis atau memilih tanggal yang salah karena
+mengabaikan temporal modifier.
+
+Perbaikan dilakukan dengan memperluas `UNSUPPORTED_PATTERN`
+untuk mendeteksi temporal modifiers dan ekspresi hari relatif
+yang belum didukung sebelum menentukan business date.
+
+Implementasi ini mencegah pengambilan data omzet dengan tanggal
+yang tidak sesuai pada pertanyaan seperti:
+
+- `omzet dua hari sebelumnya`
+- `omzet hari sebelumnya`
+- `omzet sebelum kemarin`
+- `omzet sebelum hari ini`
+
+Ekspresi tanggal yang belum didukung menghasilkan respons
+`PERIOD_UNSUPPORTED` tanpa melakukan request ke endpoint
+`internal/sales-summary`.
+
+Format tanggal yang telah didukung, default daily sales behavior,
+timezone WIB, backend validation, currency formatting, dan
+request timeout policy tetap dipertahankan.
+
+| Verification | Result |
+|---|---|
+| Independent review findings reproduced | 4/4 |
+| Initial RED testing | 8 failed (expected) |
+| Focused GREEN testing | 8/8 PASS |
+| Initial Sales Service regression | 87/87 PASS |
+| Additional edge-case testing | 17/17 PASS |
+| All IR47-12/13 regression tests | 25/25 PASS |
+| Final Sales Service test count | 104 |
+| Combined regression | 316/316 PASS |
+| Full AI Service regression | 581/581 PASS |
+| Failed automated tests | 0 |
+| E13 artifact SHA-256 | MATCH |
+| Git whitespace check | PASS |
+| Independent re-review | Pending |
+
+Backend request prevention telah diverifikasi menggunakan
+`httpx.MockTransport` dan synthetic test data.
+
+Positive control cases memastikan bahwa pertanyaan dengan
+format tanggal yang didukung tetap menghasilkan request
+sales summary dengan parameter tanggal yang sesuai.
+
+Implementasi ini tidak memperkenalkan mekanisme perhitungan
+tanggal relatif baru maupun natural-language date parser
+yang mendukung seluruh variasi ekspresi waktu.
+
+Deteksi temporal modifiers masih bersifat konservatif dan
+dapat menghasilkan respons klarifikasi apabila kata tersebut
+digunakan dalam konteks lain.
+
+Tidak terdapat perubahan terhadap model E13, konfigurasi
+guardrail AI-09, public API schema, kontrak backend, maupun
+generation provider.
+
+Actual guardrail acceptance dan live-backend acceptance
+masih memerlukan integration testing.
+
+Temuan IR47-14 mengenai sales scope interpretation akan
+ditangani secara terpisah.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#22-follow-up-independent-review--ir47-1213-sales-date-resolution).
+
+### AI-06 Review Follow-up — IR47-14 Sales Scope Validation
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan
+sales scope misinterpretation berdasarkan independent
+review yang dilakukan oleh Meiza pada PR #47.
+
+Pada implementasi sebelumnya, Sales Service dapat memberikan
+total omzet seluruh penjualan meskipun pengguna meminta
+omzet berdasarkan produk, kategori, atau metode pembayaran
+tertentu.
+
+Pemeriksaan terhadap kontrak backend mengonfirmasi bahwa
+endpoint `internal/sales-summary` hanya mendukung parameter
+tanggal dan mengembalikan total omzet serta jumlah transaksi
+harian.
+
+Perbaikan dilakukan dengan menambahkan conservative sales
+scope validation sebelum pengambilan data sales summary.
+
+Implementasi menggunakan:
+
+- `SCOPE_UNSUPPORTED` sebagai response template.
+- `AGGREGATE_SALES_TERMS` sebagai kumpulan istilah penjualan.
+- `AGGREGATE_SALES_WORDS` sebagai allowlist kosakata.
+- `_is_supported_sales_scope()` sebagai helper validasi cakupan.
+- Early return pada `answer_sales()` sebelum backend request.
+
+Permintaan dengan cakupan yang belum didukung, seperti:
+
+- `omzet paha atas hari ini`
+- `omzet pembayaran tunai hari ini`
+- `omzet pembayaran QRIS kemarin`
+- `omzet khusus minuman hari ini`
+
+menghasilkan respons informatif:
+
+> Saat ini omzet hanya dapat ditampilkan sebagai total seluruh
+> penjualan per tanggal, belum dapat difilter berdasarkan produk,
+> kategori, atau metode pembayaran.
+
+Pendekatan allowlist dipilih agar validasi tidak bergantung
+pada daftar nama produk yang bersifat hardcoded.
+
+Permintaan total omzet dengan kosakata yang didukung tetap
+menghasilkan sales-summary request dengan parameter tanggal
+yang sesuai.
+
+Date validation dari IR47-12/13 tetap diprioritaskan sebelum
+sales scope validation.
+
+| Verification | Result |
+|---|---|
+| Independent review findings reproduced | 4/4 |
+| Initial RED testing | 4 failed, 8 passed (expected) |
+| Initial GREEN testing | 12/12 PASS |
+| Initial Sales Service regression | 116/116 PASS |
+| Initial combined regression | 328/328 PASS |
+| Additional sales edge cases | 18/18 PASS |
+| All IR47-14 Sales Service tests | 30/30 PASS |
+| Chat Service integration | 4/4 PASS |
+| All IR47-14 regression tests | 34/34 PASS |
+| Final Sales Service test count | 134 |
+| Final Chat Service test count | 35 |
+| Final combined regression | 350/350 PASS |
+| Full AI Service regression | 615/615 PASS |
+| Failed automated tests | 0 |
+| E13 artifact SHA-256 | MATCH |
+| Git whitespace check | PASS |
+| Independent re-review | Pending |
+
+Backend request prevention telah diverifikasi menggunakan
+`httpx.MockTransport` dan synthetic test data.
+
+Pada Chat Service integration testing, permintaan dengan
+cakupan yang belum didukung tetap dapat melakukan stock-summary
+request untuk menyediakan guardrail context, tetapi tidak
+melakukan sales-summary request maupun generation provider call.
+
+Pengujian integrasi menggunakan simulated classifier dan
+guardrail decisions, bukan actual guardrail acceptance.
+
+Implementasi ini bersifat konservatif. Pertanyaan total omzet
+dengan kosakata yang belum dikenali dapat menghasilkan respons
+klarifikasi. Nama produk yang seluruh katanya termasuk dalam
+allowlist juga masih berpotensi menimbulkan ambiguitas.
+
+Tidak terdapat perubahan terhadap model E13, konfigurasi
+guardrail AI-09, backend contract, public API schema,
+maupun generation provider.
+
+Actual guardrail acceptance, live-backend acceptance, dan
+independent re-review masih perlu diselesaikan.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#23-follow-up-independent-review--ir47-14-sales-scope-validation).
+
+
+### AI-06 Review Follow-up — F47-02 Generation Failure Handling
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan
+review Maman dan independent review Meiza pada PR #47
+mengenai generation failure handling pada jalur
+`tanya_sop`.
+
+Implementasi lanjutan F47-02 dikerjakan oleh Ulya
+dengan tetap mempertahankan kontribusi awal Meiza
+pada Classification Service dan SOP Connector.
+
+Pada implementasi sebelumnya, terminal `TimeoutError`
+dari RAG provider dapat dipropagasikan melalui
+SOP Connector dan Chat Service hingga menghasilkan
+HTTP 500.
+
+Selain itu, SOP Connector belum memiliki application-level
+deadline untuk membatasi keseluruhan pemanggilan
+RAG provider.
+
+Perbaikan dilakukan pada `app/services/sop_service.py`
+dengan menambahkan:
+
+- `SOP_GENERATION_BUDGET_SECONDS = 20`.
+- `SOP_GENERATION_FALLBACK_ANSWER`.
+- Application-level deadline menggunakan `asyncio.timeout()`.
+- Terminal `TimeoutError` handling.
+- Static generation fallback response.
+- Explicit `RagProvider` exception and response contract.
+- Warning logging tanpa pertanyaan pengguna maupun
+  raw exception details.
+
+Generation budget tetap mengikuti keputusan C1
+yang sebelumnya disepakati bersama Full Stack.
+
+SOP Connector tidak memanggil Gemini atau Ollama
+secara langsung dan tidak mengimplementasikan ulang
+mekanisme engine failover AI-08.
+
+Pembagian tanggung jawab:
+
+| Component | Responsibility |
+|---|---|
+| AI-06 SOP Connector | Provider deadline, terminal timeout handling, and result validation |
+| AI-07 RAG Provider | Retrieval, context preparation, and generation orchestration |
+| AI-08 Failover Service | Gemini-to-Ollama switching and static generation fallback |
+| Chat Service | Intent routing and API response composition |
+| Chat Router | HTTP endpoint and error mapping |
+
+Apabila terminal provider timeout terjadi atau
+provider deadline habis, SOP Connector menghasilkan:
+
+> Maaf, layanan SOP sedang mengalami gangguan.
+> Silakan coba kembali beberapa saat lagi.
+
+Metadata respons:
+
+- `intent="tanya_sop"`.
+- `source="fallback"`.
+- `fallback=True`.
+- HTTP 200.
+
+Valid fallback yang dikembalikan oleh RAG provider
+tetap diteruskan sesuai kontrak yang tersedia.
+
+Keberhasilan generation menggunakan secondary engine
+tetap menggunakan `source="rag"` dan `fallback=False`
+selama provider menghasilkan grounded answer yang valid.
+
+Kondisi retrieval tidak menemukan informasi SOP
+tetap menggunakan `source="rag"` dan `fallback=False`.
+
+Unexpected `RuntimeError`, `TypeError`, `ValueError`,
+invalid provider results, dan cancellation tidak
+diubah menjadi static fallback.
+
+| Verification | Result |
+|---|---|
+| Reproduction probes | 8/8 expected outcomes |
+| Initial RED testing | 2 failed, 4 passed (expected) |
+| Initial GREEN testing | 6/6 PASS |
+| Initial SOP integration regression | 28/28 PASS |
+| Initial combined regression | 116/116 PASS |
+| HTTP integration regression | 8/8 PASS |
+| External task cancellation | PASS |
+| Logging privacy | PASS |
+| Complete F47-02 regression | 16/16 PASS |
+| Final combined regression | 126/126 PASS |
+| Full AI Service regression | 631/631 PASS |
+| Post-formatting regression | 16/16 PASS |
+| OpenAPI consistency | PASS |
+| E13 artifact SHA-256 | MATCH |
+| Git whitespace check | PASS |
+| Independent re-review | Pending |
+
+HTTP integration testing menggunakan actual Chat Router,
+Chat Service, Classification Service, dan SOP Connector,
+dengan simulated classifier, guardrail, RAG provider,
+serta mocked backend.
+
+Incoming authentication diisolasi melalui dependency
+override pada pengujian HTTP tersebut. Existing
+authentication regression tests tetap dipertahankan.
+
+Deadline 20 detik mencakup keseluruhan pemanggilan
+RAG provider, bukan keseluruhan request `/chat`.
+
+Deadline menggunakan cooperative cancellation dan
+tidak menjamin penghentian provider yang memblokir
+event loop atau menahan cancellation.
+
+Broad exception handling pada AI-08 masih merupakan
+catatan follow-up terpisah.
+
+Tidak terdapat perubahan terhadap model E13, dataset,
+public API schema, backend contract, maupun source
+code AI-08.
+
+Actual RAG provider integration, actual Gemini-Ollama
+failover integration, production latency verification,
+dan independent re-review masih diperlukan.
+
+Missing RAG provider handling ditindaklanjuti secara
+terpisah melalui F47-03.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#24-follow-up-review--f47-02-generation-failure-handling).
+
+### AI-06 Review Follow-up — F47-03 Missing RAG Provider
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan
+review Maman dan independent review Meiza pada PR #47
+mengenai missing RAG provider handling.
+
+Implementasi lanjutan F47-03 dikerjakan oleh Ulya
+dengan mempertahankan kontribusi awal Meiza pada
+Classification Service dan SOP Connector.
+
+Pada implementasi sebelumnya, kondisi RAG provider
+yang belum dikonfigurasi dan kondisi retrieval yang
+tidak menemukan informasi menghasilkan respons
+yang identik.
+
+Keduanya menggunakan `source="rag"` dan
+`fallback=False`, meskipun pada kondisi missing
+provider proses retrieval belum dilakukan.
+
+Perbaikan dilakukan dengan menambahkan:
+
+- `SOP_PROVIDER_UNAVAILABLE_ANSWER`.
+- `_provider_unavailable_response()`.
+- Explicit missing provider fallback handling.
+- Updated Chat Runtime contract documentation.
+- Regression tests untuk membedakan missing provider,
+  information not found, dan terminal timeout.
+- HTTP integration tests untuk seluruh routing
+  outcomes tanpa RAG provider.
+
+Apabila RAG provider belum dikonfigurasi, sistem
+menghasilkan respons:
+
+> Maaf, layanan SOP sementara belum tersedia.
+> Silakan coba kembali beberapa saat lagi.
+
+Metadata respons:
+
+- `intent="tanya_sop"`.
+- `source="fallback"`.
+- `fallback=True`.
+- HTTP 200.
+
+Perubahan ini tidak menonaktifkan seluruh Chat Runtime
+selama konfigurasi backend, classifier, dan guardrail
+yang diperlukan tetap tersedia.
+
+| Condition | HTTP status | Source | Fallback |
+|---|---:|---|---|
+| Missing RAG provider | 200 | `fallback` | True |
+| Retrieval information not found | 200 | `rag` | False |
+| Successful RAG | 200 | `rag` | False |
+| Valid provider fallback | 200 | `fallback` | True |
+| Terminal provider timeout | 200 | `fallback` | True |
+| Unexpected provider error | 500 | — | — |
+
+Information-not-found response tetap dipertahankan
+ketika RAG provider telah dipanggil dan mengembalikan
+`None`.
+
+Terminal timeout handling dan application-level
+deadline 20 detik dari F47-02 tidak diubah.
+
+HTTP integration testing menggunakan actual FastAPI
+application lifespan, Chat Router, Chat Runtime,
+Chat Service, Classification Service, dan SOP Connector,
+dengan simulated classifier, guardrail, dan backend.
+
+RAG provider secara eksplisit tidak dikonfigurasi
+pada lima HTTP integration scenarios.
+
+| HTTP integration scenario | Result |
+|---|---|
+| SOP provider unavailable | PASS |
+| Stock routing preserved | PASS |
+| Sales routing preserved | PASS |
+| Complaint routing preserved | PASS |
+| Out-of-scope routing preserved | PASS |
+| Authentication enforcement | PASS |
+| Backend request verification | PASS |
+| Resource lifecycle and cleanup | PASS |
+
+Missing RAG provider tidak menyebabkan bypass
+terhadap incoming authentication maupun guardrail.
+
+| Verification | Result |
+|---|---|
+| Reproduction probes | 5/5 expected outcomes |
+| Initial RED testing | 3 failed, 1 passed (expected) |
+| Initial GREEN testing | 4/4 PASS |
+| F47-02 preservation | 16/16 PASS |
+| HTTP integration | 5/5 PASS |
+| Complete F47-03 regression | 9/9 PASS |
+| Final SOP and Runtime regression | 53/53 PASS |
+| Final combined regression | 132/132 PASS |
+| Full AI Service regression | 637/637 PASS |
+| OpenAPI consistency | PASS |
+| E13 artifact SHA-256 | MATCH |
+| Git whitespace check | PASS |
+| Independent re-review | Pending |
+
+Sebanyak enam automated regression tests baru
+ditambahkan dan dua existing tests diperbarui
+untuk mengikuti response semantics F47-03.
+
+Tidak terdapat perubahan model E13, dataset,
+public API schema, backend contract, maupun
+mekanisme generation failover AI-08.
+
+Pemilihan HTTP 200 dengan fallback metadata untuk
+missing provider merupakan proposed implementation
+decision yang masih memerlukan independent review.
+
+Actual RAG provider integration, actual guardrail
+acceptance, production latency verification, dan
+final PR approval tetap diperlukan.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#25-follow-up-review--f47-03-missing-rag-provider).
+
+### AI-06 Review Follow-up — F47-07 Sales Scope Over-rejection
+
+Tanggal implementasi dan pengujian: 14 Desember 2026.
+
+Perbaikan F47-07 merupakan tindak lanjut terhadap
+sales scope over-rejection setelah penerapan
+conservative sales scope validation pada IR47-14.
+
+Pada implementasi sebelumnya, beberapa pertanyaan
+total omzet harian yang valid dapat ditolak karena
+kosakata informal, temporal particles, dan kata
+penghubung belum tersedia pada aggregate allowlist.
+
+Perbaikan dilakukan oleh Ulya melalui:
+
+- Perluasan aggregate sales vocabulary secara terbatas.
+- Penambahan `SCOPE_UNCLEAR` untuk cakupan yang belum jelas.
+- Penambahan `SALES_FILTER_WORDS` dan `SALES_FILTER_PATTERN`.
+- Penggantian `_is_supported_sales_scope()` dengan
+  `_sales_scope_rejection()`.
+- Penggunaan kembali `match_dynamic_product_context()`.
+- Penerusan `snapshot.product_names` dari Chat Service
+  ke Sales Service.
+- Early return sebelum sales-summary request untuk
+  unsupported atau unclear scope.
+
+Date validation dari IR47-12/13 tetap diprioritaskan
+sebelum sales scope validation.
+
+#### Sales Scope Behavior
+
+| Condition | Behavior |
+|---|---|
+| Supported daily aggregate sales | Fetch sales summary for the resolved date |
+| Known unsupported filter | Return `SCOPE_UNSUPPORTED` |
+| Unknown or unclear scope | Return `SCOPE_UNCLEAR` |
+| Unsupported period | Preserve existing period response |
+| Invalid or unclear date | Preserve existing date response |
+| Dynamic product mentioned | Reject detected product-specific sales filter |
+| Product catalog unavailable | Preserve conservative scope validation |
+
+Contoh pertanyaan aggregate yang didukung:
+
+- `berapa omzet pada tanggal 5 desember`
+- `sudah berapa omzet hari ini`
+- `omzet kemarin gimana`
+- `berapa omzet yang masuk hari ini`
+- `total omzet seluruh produk hari ini`
+
+Permintaan berdasarkan filter yang terdeteksi,
+seperti QRIS, tunai, channel penjualan, shift,
+produk, dan kategori, tetap tidak menghasilkan
+angka total seluruh penjualan.
+
+Respons untuk cakupan yang belum jelas:
+
+> Cakupan omzet yang dimaksud belum jelas.
+> Silakan tanyakan total omzet toko untuk hari ini,
+> kemarin, atau satu tanggal tertentu.
+
+Unsupported dan unclear scope merupakan validasi
+kemampuan Sales Service, bukan keputusan
+`out_of_scope` dari guardrail AI-09.
+
+Pada tested Chat Service scenarios, metadata
+`intent="cek_omzet"`, `source="database"`,
+dan `fallback=False` tetap dipertahankan.
+
+Stock snapshot yang sudah diperoleh digunakan
+kembali tanpa menambah catalog request.
+
+Rejected sales scope dapat tetap memiliki
+stock-summary request untuk classification context,
+tetapi tidak melakukan sales-summary request
+maupun SOP generation.
+
+#### Regression Verification
+
+| Verification | Result |
+|---|---|
+| Targeted Sales Service regression | 38/38 PASS |
+| Chat Service integration | 12/12 PASS |
+| Complete F47-07 regression | 50/50 PASS |
+| Full Sales Service regression | 172/172 PASS |
+| Full Chat Service regression | 113/113 PASS |
+| Combined Sales and Chat regression | 285/285 PASS |
+| Full permitted AI Service regression | 687/687 PASS |
+| Full regression duration | 12.91 seconds |
+| Failed, error, and skipped tests | 0 |
+| Dependency warnings | 1 |
+| Protected file integrity | 6/6 PASS |
+| Independent re-review | Pending |
+
+#### Training-only Coverage Evaluation
+
+Evaluasi menggunakan 144 sampel `cek_omzet`
+dari 560 data pada `intent_train.csv`.
+
+| Metric | Baseline | Candidate |
+|---|---:|---:|
+| Supported samples | 17 | 21 |
+| Supported coverage | 11.81% | 14.58% |
+| Scope unsupported | 81 | 31 |
+| Scope unclear | 0 | 46 |
+| Date unclear | 30 | 30 |
+| Period unsupported | 16 | 16 |
+
+Coverage meningkat sebesar 2.78 percentage points.
+
+Empat pertanyaan aggregate yang sebelumnya ditolak
+berhasil diterima dengan tanggal yang sesuai.
+
+Tidak terdapat newly rejected samples maupun
+perubahan tanggal pada sampel yang tetap diterima.
+
+Seluruh 21 accepted samples memiliki tanggal yang
+sesuai dan tepat satu sales-summary request.
+
+Tidak terdapat sales-summary request pada
+123 rejected candidate samples dalam evaluasi.
+
+Evaluasi menggunakan simulated backend,
+fixed business date 2026-12-14, dan kondisi
+dynamic catalog unavailable.
+
+Coverage tersebut bukan classifier accuracy,
+AI-09 false rejection rate, atau estimasi
+generalisasi pada production traffic.
+
+#### Remaining Limitations
+
+- Temporal abbreviations belum sepenuhnya didukung.
+- Informal sales vocabulary masih terbatas.
+- Bahasa Sunda dan Jawa Serang masih memerlukan
+  normalisasi tambahan pada date dan scope parser.
+- Ambiguitas nama produk yang bertumpang tindih
+  dengan kosakata aggregate masih mungkin terjadi.
+- Weekly, monthly, product, payment, channel, dan
+  shift-specific sales aggregation belum didukung.
+- Actual guardrail acceptance dan live-backend
+  acceptance belum diverifikasi melalui evaluasi ini.
+
+Tidak dilakukan perubahan model E13, dataset,
+konfigurasi guardrail AI-09, public API schema,
+backend contract, atau generation providers.
+
+Official AI-09 blind evaluation tetap HOLD.
+
+Implementasi F47-07 siap diajukan untuk independent
+re-review setelah dokumentasi dan commit selesai.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#26-follow-up-review--f47-07-sales-scope-over-rejection).
+
+### AI-06 Review Follow-up - Remaining F47-01 and F47-09
+
+Stock matching now recognizes informal quantity expressions and
+separates recognized category words during partial matching.
+
+Explicit package requests prioritize the dynamic package catalog
+and never fall back to regular product balances. Partial matching
+also reuses existing product aliases while preserving catalog
+identities and the F47-04 isolation policy.
+
+| Verification | Result |
+|---|---|
+| New regression tests | 27/27 PASS |
+| Combined regression | 223/223 PASS |
+| Full permitted regression | 714/714 PASS |
+| E13 model integrity | MATCH |
+| Training dataset integrity | MATCH |
+
+The shared Product Context Service, classifier, guardrail, datasets,
+and API schemas are unchanged.
+
+Alias ambiguity, actual guardrail acceptance, live-backend
+acceptance, and independent re-review remain pending.
+Multi-product parsing improvements are handled separately in F47-08.
+
+Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#27-follow-up-review---remaining-f47-01-and-f47-09).
+
+### AI-06 Review Follow-up - F47-08 Multi-product Matching
+
+Stock requests now support comma-separated product lists and
+catalog-based implicit product lists without explicit separators.
+Existing exact names, aliases, package scope, and F47-04 isolation
+remain protected in the tested scenarios.
+
+Verification: 18/18 new regression tests and 732/732 full permitted
+regression tests passed. E13 and training dataset hashes match.
+
+Implicit parsing uses longest-first matching. Ambiguous segmentation,
+unrecognized qualifiers, and complex location or category scopes
+remain limitations.
+
+Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#28-follow-up-review---f47-08-multi-product-matching).
+
+### AI-06 Review Follow-up - C3 Confidence Contract
+
+The `/chat` response requires a `confidence` field.
+Supported intents retain numeric classifier confidence in the
+range 0 to 1, rounded to four decimal places. Explicit guardrail
+rejection returns `intent=out_of_scope` with `confidence=null`.
+
+The `/predict-intent` contract and raw confidence supplied to
+the guardrail remain unchanged. Guardrail unavailability remains
+a service error, not an out-of-scope response.
+
+Verification: 737/737 full permitted regression tests passed.
+Stored OpenAPI matches runtime OpenAPI. E13 and training dataset
+hashes match.
+
+Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#29-follow-up-review---c3-confidence-contract).
+
+### AI-06 Post-Rebase Integration Verification
+
+Verification date: 14 December 2026.
+
+| Parameter | Result |
+| --- | --- |
+| Original AI-06 checkpoint | `6f4e870` |
+| Upstream integration checkpoint | `c2b1db2` |
+| Post-rebase testing checkpoint | `274364f` |
+| Replayed commits | 18 |
+| Resolved conflict files | 5 |
+| Python | 3.11.9 |
+| Permitted regression modules | 25 |
+| Combined regression | 922 passed, 0 failed |
+| Test duration | 14.70 seconds |
+| Dependency warnings | 1 OpenTelemetry deprecation warning |
+| AI-06 source integrity | PASS |
+| Upstream source integrity | PASS |
+| E13 and T09 artifact integrity | MATCH |
+| Training dataset integrity | MATCH |
+| Final OpenAPI consistency | PASS |
+| Combined endpoint registration | 5/5 PASS |
+
+The combined regression includes AI-05, AI-06, AI-08,
+AI-10, shared security, and existing setup tests.
+
+All tracked files outside the five expected integration
+overlaps matched the corresponding pre-rebase AI-06
+or upstream Git tree entries.
+
+The permitted suite used explicit test modules, disabled
+plugin autoload, and disabled conftest discovery.
+
+These results do not replace standard CI, actual backend
+acceptance, production latency testing, or official AI-09
+evaluation.
+
+Official AI-09 blind evaluation remains HOLD. No model
+retraining, guardrail tuning, or dataset modification was
+performed.
+
+The final C4 backend mapping alignment with PR #61
+remains pending at this checkpoint.
+
+Detailed evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
@@ -4093,8 +5161,8 @@ QA Report AI-10.
   tanpa akselerasi GPU belum dilakukan.
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
 - Model embedding belum dievaluasi menggunakan SOP asli.
-- Model klasifikasi intent E13 telah diintegrasikan pada endpoint `/predict-intent` melalui AI-05. Integrasi classifier ke alur chatbot `/chat` belum dilakukan.
-- Endpoint chatbot sesuai kontrak API belum tersedia.
+- Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual masih diperlukan.
+- Endpoint `/chat` telah tersedia dan lulus automated testing. Kontrak C2-C3 telah disepakati dan C4 diselaraskan dengan PR #61; konfirmasi final FS, integrasi dependency aktual, independent re-review, standard CI, dan acceptance testing masih diperlukan.
 - Konektivitas Ollama dari AI service online belum diuji.
 - Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
 - Recall keluhan sebesar 100% diperoleh dari 35 sampel validation.
@@ -4116,15 +5184,15 @@ QA Report AI-10.
 - Final OOS testing belum dilakukan.
 - Shared Backend Client dan Dynamic Product Context baru diverifikasi melalui unit testing dan mock HTTP testing.
 - Mapping sinonim produk masih terbatas pada contoh dokumentasi.
-- HTTP timeout backend belum merupakan pembatas total waktu request.
-- Validasi environment, lifecycle client, pemetaan error, dan integrasi backend aktual dilanjutkan pada AI-06.
+- Stock dan Sales Service telah menggunakan application-level deadline 2 detik per internal request tanpa retry. Latency keseluruhan chatbot belum diverifikasi.
+- Validasi environment, lifecycle client, dan error terstruktur C4 telah diimplementasikan. Mapping backend oleh FS dan acceptance lintas service masih diperlukan.
 - Kegagalan akses backend harus dibedakan dari produk tidak terdaftar dan pesan out-of-scope.
 - Reproduksi notebook telah berhasil, tetapi belum diuji pada environment deployment yang bersih.
 - Configuration lock dan final intent testing telah selesai tanpa tuning ulang berdasarkan hasil testing.
 - Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
 - Export resmi classifier E13 telah selesai dan artefak telah diverifikasi identik dengan checkpoint yang dievaluasi.
 - Integrasi endpoint `/predict-intent` dan pengujian latency lokal telah dilakukan pada AI-05. Performa pada environment deployment, cold start, dan concurrent requests belum diverifikasi.
-- Finalisasi keputusan C2 masih menunggu konfirmasi FS.
+- C2 telah disepakati Raditya pada 9 Desember 2026 dan Fawwaz pada 13 Desember 2026. Evaluasi guardrail aktual tetap merupakan pekerjaan AI-09.
 - Batas maksimum body request 1 MB masih berupa usulan kontrak dan belum diterapkan pada endpoint AI-05.
 - Perbaikan performa keluhan akan dievaluasi menggunakan data baru pada tahapan pengembangan berikutnya, bukan dengan tuning terhadap intent testing set yang telah digunakan.
 - Failover otomatis Gemini ke Ollama telah diimplementasikan
