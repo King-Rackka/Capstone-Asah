@@ -71,7 +71,7 @@ Status per 14 Des 2026:
 | Stock opname terkunci | Wajib | FS | Selesai |
 | Dashboard penjualan | Wajib | FS | Selesai: aktif di `/owner/reports`: omzet, transaksi, kerugian, produk sepanjang periode, aktivitas per jam, dan label data contoh |
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
-| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI sedang direview |
+| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12); AI service belum di-deploy |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG, endpoint `/chat`, dan panel owner sedang direview dan belum tersambung |
 | Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` selesai; tampilan di halaman laporan menyusul |
@@ -569,7 +569,7 @@ Output notebook dipertahankan untuk mendukung pemeriksaan reviewer. Pemeriksaan 
 | Input kosong / Gemini mati / keduanya mati | 422 / jawaban dari Ollama / fallback tanpa crash | [TODO] |
 | Login per role | Hanya halaman sesuai hak akses | [TODO] |
 | Transaksi kasir | Stok berkurang sesuai jumlah, tidak negatif | [TODO] |
-| Dashboard penjualan | Grafik sama dengan transaksi tersimpan | [TODO] |
+| Dashboard penjualan | Grafik sama dengan transaksi tersimpan | Lulus di DB testing: 21 transaksi / Rp387.000 dan aktivitas per jam cocok dengan query langsung ([bukti FS-08](docs/testing/FS-08/README.md)) |
 | Validasi pipeline data | Omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | Lulus (10/10 uji `DS-12` lolos: stok negatif/null dan subtotal salah ditolak, 0 leakage, output loader + filter dasbor untuk omzet, sisa stok per potongan, dan jam sibuk 100% sama dengan hitungan manual) |
 | Dasbor & model prediksi | Filter akurat, file salah ditolak, metrik sesuai target | Lulus (6/6 uji dasbor & `AppTest` lolos: filter akurat, file kosong/kolom salah ditolak; Ridge MAE 3,26 / MAPE 2,97%) |
 

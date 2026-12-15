@@ -6,6 +6,12 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-15 · [FS-12] Backend memetakan `detail.code` `CHAT_UNAVAILABLE`/`BACKEND_UNAVAILABLE` dari AI service menjadi 503 `AI_UNAVAILABLE` (C4); error 5xx lain memakai pesan umum tanpa meneruskan pesan mentah AI service · api-contract
+
+- 2026-12-15 · [FS-14] Impor data demo November sekali jalan (menolak duplikat, tanpa `--force`); saldo stok Desember tidak berubah dan selisih rekonsiliasi seed historis didokumentasikan · README, seed README, docs/testing/FS-14, database-schema
+
+- 2026-12-15 · [FS-08] Halaman laporan penjualan owner di `/owner/reports`: omzet, transaksi, kerugian, tren harian, aktivitas per jam khusus potongan ayam, peringkat produk sepanjang periode, label data contoh, dan pagination berurutan untuk data lebih dari 1.000 baris; angka dicocokkan dengan transaksi di DB testing · README, user-guide, system-design, frontend/README, docs/testing/FS-08
+
 - 2026-12-15 · [docs] Target internal video demo 10 menit dipindah dari 16 ke 18 Des (keputusan ketua) · PRD
 
 - 2026-12-15 · [AI-06] Endpoint `POST /chat`: routing intent E13 ke stok, omzet, SOP, keluhan, dan penolakan di luar topik; jawaban stok dan omzet pakai template dari data backend, `confidence` null khusus `out_of_scope` (C3), error terstruktur `BACKEND_UNAVAILABLE`/`CHAT_UNAVAILABLE` (C4); guardrail dan RAG dipasang di PR terpisah · ai-service/README, system-design, open-questions, openapi-ai-service.json, docs/testing/AI-06
