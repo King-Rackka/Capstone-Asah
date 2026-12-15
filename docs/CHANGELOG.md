@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-15 · [AI-08] Status keputusan C6 (`/health` pakai Bearer `AI_SERVICE_TOKEN`, `/` tetap public) diselaraskan jadi sudah dikonfirmasi tertulis oleh Fawwaz di PR #43, di 12 referensi; tanpa perubahan kode maupun kontrak API · ai-service/README, open-questions, system-design, docs/testing/AI-08
+
 - 2026-12-15 · [FS-12] Backend memetakan `detail.code` `CHAT_UNAVAILABLE`/`BACKEND_UNAVAILABLE` dari AI service menjadi 503 `AI_UNAVAILABLE` (C4); error 5xx lain memakai pesan umum tanpa meneruskan pesan mentah AI service · api-contract
 
 - 2026-12-15 · [FS-14] Impor data demo November sekali jalan (menolak duplikat, tanpa `--force`); saldo stok Desember tidak berubah dan selisih rekonsiliasi seed historis didokumentasikan · README, seed README, docs/testing/FS-14, database-schema
