@@ -99,9 +99,9 @@ const correctionsSchema = Joi.object({
   opname_session_id: Joi.string().uuid(),
 });
 
-const movementsQuery = Joi.object({
-  from: dateField.default(wibToday()),
-  to: dateField.default(wibToday()),
+export const movementsQuery = Joi.object({
+  from: dateField.default(() => wibToday()),
+  to: dateField.default(() => wibToday()),
   type: Joi.string().valid('masuk', 'goreng', 'jual', 'alokasi_perkedel', 'sisa_ke_perkedel', 'produksi_perkedel', 'koreksi'),
 });
 

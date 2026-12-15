@@ -11,14 +11,14 @@ import { ok } from '../utils/response.js';
 
 const router = Router();
 
-const dailyQuery = Joi.object({
-  date: dateField.default(wibToday()),
+export const dailyQuery = Joi.object({
+  date: dateField.default(() => wibToday()),
   include_dummy: Joi.string().valid('true', 'false'),
 });
 
-const rangeQuery = Joi.object({
-  from: dateField.default(wibToday()),
-  to: dateField.default(wibToday()),
+export const rangeQuery = Joi.object({
+  from: dateField.default(() => wibToday()),
+  to: dateField.default(() => wibToday()),
   include_dummy: Joi.string().valid('true', 'false'),
 });
 

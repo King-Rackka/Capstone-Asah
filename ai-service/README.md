@@ -13,7 +13,6 @@ Komponen dasar telah diuji secara lokal.
 
 Revisi AI-03 mencakup penerapan pembatas waktu aplikasi Gemini sesuai keputusan C1, pembaruan dokumentasi endpoint diagnostik, serta penambahan pengujian timeout Gemini.
 
-
 Tahap AI-04 mencakup pengembangan dan evaluasi model klasifikasi empat intent, preprocessing, perbandingan model, class weight optimization, probability calibration, serta pengembangan guardrail out-of-scope.
 
 Pengembangan AI-04 telah mencakup:
@@ -79,7 +78,43 @@ Model diterima untuk integrasi AI-05 tanpa perubahan konfigurasi atau tuning ula
 
 Dataset `oos_test.csv` tidak digunakan dalam final intent testing dan tetap disimpan untuk evaluasi akhir AI-09.
 
-Routing chatbot, integrasi backend aktual, RAG lengkap, guardrail produksi, failover otomatis, dan deployment dilanjutkan sesuai tahapan pengembangan dan kesepakatan tim.
+Routing chatbot, integrasi backend aktual, RAG lengkap,
+guardrail produksi, dan deployment dilanjutkan sesuai
+tahapan pengembangan dan kesepakatan tim.
+
+Tahap AI-08 mencakup implementasi asynchronous Ollama,
+penanganan error generation, failover otomatis dari
+Gemini ke Ollama, static fallback response, serta
+endpoint diagnostik GET /health.
+
+Komponen independen AI-08 telah diimplementasikan dan
+diuji secara lokal.
+
+| Pemeriksaan AI-08 | Hasil |
+| --- | --- |
+| Ollama Error Handling | 18/18 passed |
+| Failover Service | 28/28 passed |
+| Generation Validator | 9/9 passed |
+| AI-07 Cross-branch Compatibility | 6/6 passed |
+| AI-07 Adapter Regression | 25/25 passed |
+| Health Service | 18/18 passed |
+| Health Endpoint | 17/17 passed |
+| Combined Full Regression Testing | 296/296 passed |
+| Combined Endpoint Smoke Testing | 10/10 PASS |
+| Swagger Authentication and Regression Testing | 5/5 PASS |
+| Actual Gemini Generation | Passed |
+| Actual Ollama Failover | Passed pada uji ulang |
+| Dual Engine Failure | Passed |
+| Warm Model Testing | 5/5 passed |
+| OpenAPI Specification | Updated |
+| Finalisasi Kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Integrasi /chat | Pending |
+| End-to-End Acceptance Testing | Pending |
+
+Integrasi Failover Service ke routing chatbot dan
+pipeline RAG dilanjutkan bersama AI-06 dan AI-07.
+Validasi acceptance criteria AI-08 secara menyeluruh
+dilakukan bersama Full Stack pada integrasi FS-12.
 
 ## Tech Stack
 
@@ -324,8 +359,32 @@ generation pada server Gemini ikut berhenti. Proses
 pembersihan koneksi juga dapat menambah sedikit
 waktu eksekusi.
 
-Penerapan failover otomatis dan total budget generation
-20 detik dilanjutkan pada AI-08.
+Pada AI-08, Ollama menggunakan asynchronous HTTP client
+dan pembatas waktu aplikasi melalui asyncio.timeout().
+
+| Konfigurasi generation | Nilai |
+| --- | --- |
+| Gemini application timeout | 8 detik |
+| Ollama application timeout | 8 detik |
+| Ollama HTTP client timeout | 8 detik |
+| Automatic retry | Tidak diterapkan |
+| Retrieval dan overhead budget | 4 detik |
+| Total target generation budget | 20 detik |
+
+Failover Service mencoba Gemini terlebih dahulu.
+Jika Gemini gagal, service mencoba Ollama dengan
+budget timeout tersendiri.
+
+Jika kedua engine gagal, service mengembalikan
+static fallback response tanpa meneruskan exception
+provider kepada pengguna.
+
+Pembatalan pada sisi aplikasi tidak menjamin proses
+generation pada server provider langsung berhenti.
+
+Target total 20 detik belum divalidasi secara
+end-to-end karena integrasi retrieval SOP dan
+routing chatbot masih dalam pengembangan.
 
 ## Setup Ollama
 
@@ -366,13 +425,17 @@ Alamat service:
 - Swagger UI: http://127.0.0.1:8000/docs
 - OpenAPI: http://127.0.0.1:8000/openapi.json
 
+
 ### Endpoint Diagnostik
 
 | Method | Path | Fungsi |
 | --- | --- | --- |
 | GET | `/` | Pemeriksaan dasar ketersediaan FastAPI |
+| GET | `/health` | Pemeriksaan AI Service, Gemini, dan Ollama |
 
-Endpoint `GET /` tidak membutuhkan parameter.
+#### GET /
+
+Endpoint root tidak membutuhkan parameter.
 
 Expected response HTTP 200:
 
@@ -382,17 +445,153 @@ Expected response HTTP 200:
 }
 ```
 
-Root endpoint digunakan sebagai pemeriksaan dasar
-bahwa aplikasi berjalan.
+Endpoint ini hanya menunjukkan bahwa aplikasi FastAPI
+dapat diakses dan tidak memeriksa generation engine.
 
-Endpoint ini bukan pengganti endpoint `/health`
-yang akan diimplementasikan pada AI-08.
+#### GET /health
 
-Endpoint ini juga tidak memeriksa status Gemini API,
-Ollama, ChromaDB, atau model klasifikasi intent.
+Endpoint health check diimplementasikan pada AI-08
+menggunakan FastAPI, Pydantic, dan asynchronous
+provider health checks.
 
-Endpoint pengujian sementara Gemini dan Ollama telah
-dihapus setelah integrasi berhasil diverifikasi.
+Contoh response HTTP 200:
+
+```json
+{
+  "status": "ok",
+  "gemini": "up",
+  "slm": "up",
+  "model": "gemini-3.5-flash-lite",
+  "version": "0.1.0"
+}
+```
+
+| Field | Keterangan |
+| --- | --- |
+| status | Status AI Service |
+| gemini | Status pemeriksaan Gemini API |
+| slm | Status pemeriksaan Ollama SLM |
+| model | Nama model Gemini yang dikonfigurasi atau unknown jika belum tersedia |
+| version | Versi aplikasi FastAPI |
+
+Status masing-masing engine:
+
+- `up`: pemeriksaan akses dan ketersediaan model berhasil.
+- `down`: pemeriksaan gagal atau model tidak tersedia.
+- `unknown`: konfigurasi engine belum lengkap.
+
+Gemini diperiksa melalui model metadata, sedangkan
+Ollama diperiksa melalui endpoint `/api/tags`.
+
+Kedua pemeriksaan dijalankan secara paralel dengan
+timeout aplikasi 3 detik per engine.
+
+Health check tidak menjalankan model generation.
+Status `up` tidak menjamin generation akan berhasil
+dalam budget timeout yang ditentukan.
+
+HTTP 200 dikembalikan selama endpoint berhasil
+menyelesaikan health check, termasuk ketika kedua
+engine berstatus down.
+
+##### Authentication and Access Policy
+
+Endpoint `GET /health` menggunakan autentikasi
+antar-service melalui Bearer `AI_SERVICE_TOKEN`.
+
+Implementasi menggunakan kembali dependency
+`require_service_token` dari AI-05 tanpa membuat
+mekanisme autentikasi baru.
+
+Endpoint root `GET /` tetap dapat diakses tanpa token
+untuk kebutuhan pemeriksaan dasar aplikasi dan
+deployment health probe.
+
+| Endpoint | Authentication |
+| --- | --- |
+| `GET /` | Public |
+| `GET /health` | Bearer AI_SERVICE_TOKEN |
+| `POST /predict-intent` | Bearer AI_SERVICE_TOKEN |
+
+| HTTP Status | Kondisi |
+| --- | --- |
+| 200 | Health check berhasil diselesaikan dengan token valid |
+| 401 | Token request tidak tersedia atau tidak valid |
+| 503 | Konfigurasi service token pada server tidak tersedia |
+
+Request yang gagal autentikasi tidak menjalankan
+pemeriksaan Gemini maupun Ollama.
+
+##### Cara Menguji Health Endpoint
+
+Jalankan AI Service dari direktori `ai-service/`
+menggunakan virtual environment aktif.
+
+```powershell
+$env:AI_SERVICE_TOKEN = "local-test-token"
+
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Token tersebut hanya digunakan untuk pengujian lokal
+dan bukan kredensial production.
+
+Buka Swagger UI melalui:
+
+http://127.0.0.1:8000/docs
+
+Klik Authorize, masukkan token pengujian tanpa
+awalan Bearer, kemudian jalankan `GET /health`.
+
+Alternatif pengujian menggunakan PowerShell:
+
+Buka terminal PowerShell kedua tanpa menghentikan
+server Uvicorn.
+
+```powershell
+$headers = @{
+    Authorization = "Bearer local-test-token"
+}
+
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/health" `
+    -Headers $headers
+```
+
+Root endpoint dapat diuji tanpa autentikasi:
+
+```powershell
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/"
+```
+
+Setelah pengujian selesai, hentikan Uvicorn dengan
+Ctrl+C dan hapus token sementara:
+
+```powershell
+Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
+```
+
+##### Status Keputusan C6
+
+Implementasi awal AI-08 menggunakan endpoint health
+check tanpa autentikasi.
+
+Berdasarkan review PR #43 pada 10 Desember 2026,
+autentikasi Bearer service token telah diimplementasikan
+dan diverifikasi secara lokal menggunakan mekanisme
+autentikasi bersama dari AI-05.
+
+Kebijakan akses C6 telah disepakati oleh Ulya (AI)
+dan Fawwaz (FS) melalui koordinasi WhatsApp.
+
+Kesepakatan didokumentasikan pada 14 Desember 2026.
+Konfirmasi pada thread PR #43 tetap diperlukan
+sebagai dokumentasi persetujuan tim.
+
+Spesifikasi OpenAPI aktual tersedia pada:
+
+[OpenAPI AI Service](../docs/openapi-ai-service.json)
 
 ## Model AI
 
@@ -1162,17 +1361,18 @@ data analysis (EDA), preprocessing, feature extraction,
 eksperimen model, hyperparameter tuning, final evaluation,
 model export, dan artifact verification.
 
-Status pengembangan per 10 Desember 2026:
+Status pengembangan per 14 Desember 2026:
 
 - Model development T09: selesai.
 - Final model evaluation: selesai.
 - Model export dan artifact verification: selesai.
-- Model Pull Request: #41, pending final review dan merge.
+- Model Pull Request: #41, sudah merge pada 13 Desember 2026.
 - Independent model verification: selesai.
 - Model T09: diterima sebagai baseline oleh ketua/DS.
 - Integrasi endpoint `/analyze-sentiment`: dikembangkan
   melalui PR #44.
-- Konfirmasi tertulis keputusan C5: pending Full Stack.
+- Konfirmasi tertulis keputusan C5: selesai (Fawwaz, review PR #41,
+  13 Desember 2026).
 - Integrasi dashboard owner: belum diverifikasi end-to-end.
 - Penggunaan label sentimen untuk pengambilan keputusan
   operasional: belum diperbolehkan.
@@ -1802,9 +2002,9 @@ analisis terhadap review sebelumnya.
 Mekanisme retry khusus berada di luar lingkup
 implementasi saat ini.
 
-Keputusan C5 telah disepakati, tetapi implementasi
-endpoint sentiment analysis, integrasi dengan backend,
-dan pengujian end-to-end masih perlu diselesaikan.
+Keputusan C5 telah disepakati dan endpoint sentiment analysis
+diimplementasikan melalui PR #44. Pengujian end-to-end dari
+penyimpanan review sampai dashboard owner masih perlu diselesaikan.
 
 Referensi kontrak:
 
@@ -2759,6 +2959,100 @@ pengujian:
 Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 ```
 
+### Combined Real Model Verification
+
+Pengujian dilakukan pada 10 Desember 2026
+menggunakan model E13 dan T09 asli dalam
+satu FastAPI application.
+
+| Verification | Result |
+| --- | --- |
+| E13 HTTP inference | 4/4 |
+| E13 manual correctness | 4/4 |
+| T09 HTTP inference | 8/8 |
+| T09 model/API agreement | 8/8 |
+| Sequential cache misses | 1 |
+| Sequential cache hits | 7 |
+| Missing T09 handling | HTTP 503 |
+| E13 inference after T09 failure | PASS |
+| Shared authentication | PASS |
+| Input validation | PASS |
+| Model fingerprints | Unchanged |
+| Application lifecycle cleanup | PASS |
+| Combined runtime verification | PASS |
+
+Model E13 menggunakan default model path.
+
+Model T09 menggunakan temporary model path menuju
+worktree review PR #41 pada commit `c84f1ba`.
+
+Kedua model berhasil digunakan dalam satu aplikasi
+tanpa mock inference dan tanpa retraining.
+
+#### Additional Model Findings
+
+| Metric | Result |
+| --- | ---: |
+| Manual samples | 8 |
+| Expected positive samples | 3 |
+| Expected negative samples | 5 |
+| Predicted positive samples | 8 |
+| Predicted negative samples | 0 |
+| Manual correctness | 3/8 |
+| Manual correctness rate | 37.50% |
+| Positive recall on manual samples | 100% |
+| Negative recall on manual samples | 0% |
+| Model/API agreement | 100% |
+
+Seluruh delapan contoh sentimen menghasilkan label
+positif, termasuk lima contoh yang dinilai negatif
+secara manual.
+
+Prediction agreement 8/8 membuktikan konsistensi
+output endpoint dengan classifier, bukan akurasi
+klasifikasi sebesar 100%.
+
+Temuan tersebut menunjukkan keterbatasan model
+terhadap contoh ulasan negatif yang diuji.
+
+Kesalahan klasifikasi ulasan negatif menjadi positif
+berpotensi memengaruhi interpretasi kepuasan
+pelanggan pada dashboard owner.
+
+Manual samples bersifat terbatas dan bukan
+pengganti final test resmi model T09.
+
+Temuan telah didokumentasikan pada PR #41. Sesuai keputusan
+ketua/DS, T09 dipertahankan sebagai baseline dan perbaikannya
+dilanjutkan melalui T10.
+
+Tidak dilakukan retraining, perubahan artefak,
+atau pengulangan final test.
+
+Pengujian di atas memakai temporary model path. Setelah PR #41
+merge, integrasi melalui default model path diverifikasi pada
+14 Desember 2026 (QA Report AI-10 bagian 22).
+
+### Continuous Integration
+
+Endpoint AI-10 tersedia pada Draft PR #44.
+
+GitHub Actions pada commit `b5d94f1`:
+
+| Job | Status |
+| --- | --- |
+| Deteksi folder yang berubah | Passed |
+| Backend | Skipped |
+| Frontend | Skipped |
+| AI Service | Passed |
+| Data Science | Skipped |
+| CI lulus | Passed |
+
+Tidak terdapat failed CI job pada commit tersebut.
+
+Hasil CI berlaku untuk checkpoint yang diuji.
+Perubahan berikutnya memerlukan CI verification ulang.
+
 ### OpenAPI Specification
 
 Spesifikasi OpenAPI 3.1.0 dihasilkan langsung
@@ -2874,13 +3168,914 @@ tidak digantikan oleh hasil smoke test AI-05.
 Tidak dilakukan fitting ulang, tuning terhadap
 final testing set, atau final OOS testing pada AI-05.
 
+## Error Handling dan Failover (AI-08)
+
+AI-08 mengimplementasikan penanganan kegagalan
+generation dengan Gemini sebagai engine utama,
+Ollama sebagai engine cadangan, dan static fallback
+response ketika kedua engine gagal.
+
+### Arsitektur Failover
+
+```text
+Prompt dengan konteks SOP
+          |
+          v
+      Gemini API
+       /      \
+  Berhasil    Gagal
+      |         |
+      |         v
+      |     Ollama SLM
+      |      /      \
+      |  Berhasil   Gagal
+      |      |        |
+      v      v        v
+    Jawaban RAG    Static fallback
+```
+
+Failover Service dirancang untuk digunakan pada
+routing intent `tanya_sop` setelah retrieval dokumen.
+
+Routing intent cek stok, cek omzet, dan keluhan
+tidak menggunakan generation failover ini.
+
+### Generation Result
+
+Failover Service mengembalikan GenerationResult
+dengan atribut berikut:
+
+| Field | Keterangan |
+| --- | --- |
+| answer | Jawaban generation atau fallback |
+| source | rag atau fallback |
+| fallback | Menandakan penggunaan static fallback |
+| engine | gemini, ollama, atau None |
+
+Field engine digunakan secara internal dan bukan
+tambahan field pada kontrak response POST /chat.
+
+| Kondisi | Engine | Source | Fallback |
+| --- | --- | --- | --- |
+| Gemini berhasil | gemini | rag | False |
+| Gemini gagal, Ollama berhasil | ollama | rag | False |
+| Kedua engine gagal | None | fallback | True |
+
+### Validator-aware Generation
+
+Revisi 14 Desember 2026 menambahkan parameter `validator`
+opsional pada `generate_with_failover()` untuk mendukung
+grounding pada pipeline RAG AI-07.
+
+```python
+result = await generate_with_failover(
+    prompt,
+    validator=validator,
+)
+```
+
+Validator dijalankan terhadap setiap kandidat jawaban provider
+yang valid dan tidak kosong sebelum hasil generation diterima.
+
+| Validation Result | Behavior |
+| --- | --- |
+| No validator | Preserve existing behavior |
+| Grounded answer | Accept candidate |
+| Valid unavailable (`None`) | Accept candidate |
+| `ValueError` | Reject candidate and try next provider |
+| Both candidates rejected | Return static fallback |
+| Unexpected validator exception | Propagate to caller |
+| Cancellation | Propagate to caller |
+
+Nilai return validator tidak digunakan sebagai boolean.
+Respons `None` merupakan hasil valid ketika informasi SOP
+tidak tersedia.
+
+Static fallback tidak diperiksa menggunakan grounding validator.
+
+Implementasi mempertahankan urutan Gemini → Ollama → static
+fallback, konfigurasi timeout, struktur `GenerationResult`,
+dan kompatibilitas pemanggilan sebelumnya.
+
+Tidak terdapat perubahan kontrak HTTP maupun dependency baru.
+
+#### Validator Verification
+
+| Verification | Result |
+| --- | --- |
+| Validator regression | 9/9 PASS |
+| Failover regression | 28/28 PASS |
+| Full regression | 192/192 PASS |
+| AI-07 cross-branch integration | 6/6 PASS |
+| AI-07 adapter regression | 25/25 PASS |
+| OpenAPI consistency | MATCH |
+
+Compatibility testing menggunakan implementasi grounding,
+generation adapter, RAG service, dan RAG provider AI-07
+pada commit `89ffc4b`.
+
+Retrieval dan external generation menggunakan mock.
+Pengujian provider aktual dan integrasi `/chat` end-to-end
+tetap menjadi tindak lanjut.
+
+Detail pengujian tersedia pada
+[QA Report AI-08](../docs/testing/AI-08/README.md).
+
+### Penanganan Error
+
+Failover Service menangani kegagalan provider,
+antara lain:
+
+- Timeout generation.
+- Kesalahan koneksi.
+- HTTP error dari provider.
+- Konfigurasi provider yang tidak lengkap.
+- Respons generation kosong atau tidak valid.
+
+Input prompt kosong atau tidak valid ditolak oleh
+Failover Service.
+
+Cancellation dari proses pemanggil tidak diubah
+menjadi static fallback.
+
+Log kegagalan mencatat nama provider dan jenis
+exception tanpa mencetak API key atau isi prompt.
+
+Jika kedua generation engine gagal, static fallback
+yang dikembalikan adalah:
+
+> Mohon maaf, layanan AI sedang mengalami gangguan.
+> Silakan coba kembali beberapa saat lagi.
+
+Validasi request HTTP 422 pada endpoint chatbot
+masih perlu diverifikasi setelah integrasi /chat.
+
+### Asynchronous Ollama Service
+
+Ollama Service menggunakan httpx.AsyncClient dan
+asyncio.timeout() untuk membatasi penantian
+generation pada sisi aplikasi.
+
+Konfigurasi generation:
+
+| Parameter | Nilai |
+| --- | --- |
+| Model | qwen3:4b-instruct |
+| Timeout | 8 detik |
+| num_ctx | 4096 |
+| num_predict | 128 |
+| temperature | 0.3 |
+| stream | False |
+| keep_alive | 5m |
+
+Respons Ollama divalidasi untuk memastikan jawaban
+berupa string yang tidak kosong.
+
+### Automated Testing AI-08
+
+Pengujian otomatis dijalankan pada 10 Desember 2026
+menggunakan Python 3.11.9 dan pytest 9.2.0
+di environment Windows lokal.
+
+Perintah pengujian:
+
+```powershell
+python -m pytest tests -v
+```
+
+Hasil:
+
+```text
+124 passed, 1 warning in 3.59s
+```
+
+| Kelompok pengujian | Jumlah | Lulus | Gagal |
+| --- | --- | --- | --- |
+| Setup Testing | 6 | 6 | 0 |
+| Configuration Testing | 6 | 6 | 0 |
+| Backend Client | 14 | 14 | 0 |
+| Dynamic Product Context | 33 | 33 | 0 |
+| Ollama Error Handling | 18 | 18 | 0 |
+| Failover Service | 19 | 19 | 0 |
+| Health Service | 18 | 18 | 0 |
+| Health Endpoint | 10 | 10 | 0 |
+| **Total** | **124** | **124** | **0** |
+
+Sebanyak 65 test merupakan pengujian baru AI-08,
+sedangkan 59 test berasal dari komponen sebelumnya.
+
+Pengujian menggunakan mock dan konfigurasi dummy
+sehingga tidak bergantung pada API key asli atau
+ketersediaan generation provider.
+
+Satu warning berasal dari deprecation OpenTelemetry
+pada dependency FastAPI dan tidak menyebabkan
+kegagalan pengujian.
+
+### Post-Rebase Regression Testing
+
+Pada 10 Desember 2026, branch AI-08 disinkronkan
+dengan upstream/main setelah merge AI-05 PR #40.
+
+| Komponen | Commit |
+| --- | --- |
+| AI-08 sebelum rebase | `1963990` |
+| Upstream AI-05 | `4d01c52` |
+| AI-08 setelah rebase | `9de7693` |
+
+Resolusi konflik mempertahankan lifecycle model E13,
+intent router, health router, serta dokumentasi
+AI-05 dan AI-08.
+
+Hasil regression testing setelah rebase:
+
+```text
+176 passed, 1 warning in 5.59s
+```
+
+Setelah implementasi autentikasi `/health`,
+ditambahkan tujuh automated test baru.
+
+| Test Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Setup Testing | 6 | 0 |
+| Configuration Testing | 12 | 0 |
+| Backend Client | 14 | 0 |
+| Dynamic Product Context | 33 | 0 |
+| Intent Service | 19 | 0 |
+| Predict Intent Endpoint | 27 | 0 |
+| Ollama Error Handling | 18 | 0 |
+| Failover Service | 19 | 0 |
+| Health Service | 18 | 0 |
+| Health Endpoint | 17 | 0 |
+| **Total** | **183** | **0** |
+
+Hasil targeted health endpoint testing:
+
+```text
+17 passed, 1 warning in 1.56s
+```
+
+Hasil full regression testing:
+
+```text
+183 passed, 1 warning in 5.88s
+```
+
+Warning berasal dari DeprecationWarning OpenTelemetry
+pada dependency FastAPI dan tidak menyebabkan
+kegagalan pengujian.
+
+Pengujian autentikasi mencakup token valid, token
+kosong, token salah, authentication scheme salah,
+konfigurasi token server yang tidak tersedia,
+root endpoint tanpa autentikasi, dan kontrak OpenAPI.
+
+Request yang gagal autentikasi telah diverifikasi
+tidak menjalankan provider health check.
+
+### Actual Health Check
+
+Endpoint GET /health diuji melalui Swagger UI
+dan PowerShell menggunakan provider aktual.
+
+Hasil:
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| HTTP status | 200 |
+| AI Service | ok |
+| Gemini | up |
+| Ollama SLM | up |
+| Model Gemini | gemini-3.5-flash-lite |
+| Service version | 0.1.0 |
+| Health check latency | 785.9113 ms |
+
+Latency tersebut merupakan satu pengukuran health
+check, bukan latency generation chatbot.
+
+Bukti pengujian:
+
+[Swagger Health Check AI-08](../docs/testing/AI-08/AI-08-health-swagger-success.jpeg)
+
+> **Historical evidence:** Screenshot ini merupakan hasil
+> pengujian sebelum implementasi autentikasi C6.
+> Bukti pengujian authenticated health check terbaru tersedia
+> pada [QA Report AI-08](../docs/testing/AI-08/README.md).
+
+### Actual Authentication and Regression Testing
+
+Pengujian aktual dilakukan pada 10 Desember 2026
+menggunakan Uvicorn, Swagger UI, dummy service token,
+Gemini API, dan Ollama lokal.
+
+| ID | Skenario | Expected HTTP | Actual HTTP | Status |
+| --- | --- | ---: | ---: | --- |
+| HC-01 | Root tanpa token | 200 | 200 | PASS |
+| HC-02 | Health tanpa token | 401 | 401 | PASS |
+| HC-03 | Health dengan token salah | 401 | 401 | PASS |
+| HC-04 | Health dengan token valid | 200 | 200 | PASS |
+| HC-05 | Predict intent dengan token valid | 200 | 200 | PASS |
+| **Total** | **5 skenario** | | | **5/5 PASS** |
+
+Hasil actual health check dengan token valid:
+
+```json
+{
+  "status": "ok",
+  "gemini": "up",
+  "slm": "up",
+  "model": "gemini-3.5-flash-lite",
+  "version": "0.1.0"
+}
+```
+
+Regression smoke test AI-05 menggunakan input:
+
+```json
+{
+  "text": "paha atas di freezer sisa berapa?"
+}
+```
+
+Hasil aktual:
+
+```json
+{
+  "intent": "cek_stok_potongan",
+  "confidence": 0.9801
+}
+```
+
+Hasil tersebut konsisten dengan smoke test AI-05
+sebelumnya dan tidak menunjukkan regresi pada
+skenario klasifikasi intent yang diuji.
+
+Bukti pengujian:
+
+| ID | Dokumentasi |
+| --- | --- |
+| HC-01 | [Root Public](../docs/testing/AI-08/HC-01-root-public.png) |
+| HC-02 | [Missing Token](../docs/testing/AI-08/HC-02-health-missing-token.png) |
+| HC-03 | [Invalid Token](../docs/testing/AI-08/HC-03-health-invalid-token.png) |
+| HC-04 | [Valid Token](../docs/testing/AI-08/HC-04-health-valid-token.png) |
+| HC-05 | [Predict Intent Regression](../docs/testing/AI-08/HC-05-predict-intent-regression.png) |
+
+Pengujian dilakukan pada environment lokal.
+Skenario HTTP 503 dan seluruh kombinasi status
+generation engine diverifikasi melalui automated
+testing.
+
+Pengujian ini belum mencakup deployment production,
+concurrent requests, maupun integrasi chatbot
+end-to-end.
+
+### Actual Failover Testing
+
+Pengujian dilakukan dengan konteks SOP simulasi:
+
+- Konteks: Cuci tangan sebelum bekerja.
+- Pertanyaan: Apa yang harus dilakukan sebelum bekerja?
+
+Kegagalan provider disimulasikan melalui perubahan
+konfigurasi sementara dalam proses Python tanpa
+mengubah file .env asli.
+
+| ID | Kondisi | Engine aktual | Fallback | Latency | Hasil |
+| --- | --- | --- | --- | --- | --- |
+| FO-01 | Gemini normal | gemini | False | 1.115 s | PASS |
+| FO-02 | API key Gemini tidak valid | None | True | 8.466 s | FAIL |
+| FO-02 Retest | API key Gemini tidak valid | ollama | False | 7.472 s | PASS |
+| FO-03 | API key Gemini dan model Ollama tidak valid | None | True | 0.945 s | PASS |
+
+Percobaan awal FO-02 mengalami timeout Ollama.
+Failover Service tetap mengembalikan static fallback
+tanpa crash.
+
+Pada pengujian ulang, Ollama berhasil menghasilkan
+jawaban yang sesuai dengan konteks.
+
+Kegagalan awal tetap dicatat dan tidak dihapus
+dari hasil evaluasi.
+
+### Warm Model Performance Testing
+
+Pengujian lanjutan dilakukan ketika model Ollama
+telah dimuat ke memori.
+
+Environment model berdasarkan output ollama ps:
+
+| Komponen | Konfigurasi |
+| --- | --- |
+| Model | qwen3:4b-instruct |
+| Parameter | 4B |
+| Quantization | Q4_K_M |
+| Runtime memory | 3.2 GB |
+| Processor | 100% GPU |
+| Runtime context | 4096 |
+| Runner | llamacpp |
+
+Hasil lima pengujian berurutan:
+
+| Percobaan | Engine | Fallback | Latency | Hasil |
+| --- | --- | --- | --- | --- |
+| 1 | ollama | False | 1.491 s | PASS |
+| 2 | ollama | False | 1.296 s | PASS |
+| 3 | ollama | False | 1.949 s | PASS |
+| 4 | ollama | False | 1.647 s | PASS |
+| 5 | ollama | False | 1.842 s | PASS |
+
+Ringkasan:
+
+| Metrik | Hasil |
+| --- | --- |
+| Successful tests | 5/5 |
+| Observed success rate | 100% |
+| Mean latency | 1.645 s |
+| Minimum latency | 1.296 s |
+| Maximum latency | 1.949 s |
+| Timeout | 0 |
+
+Latency mencakup kegagalan Gemini dan generation
+Ollama, tetapi belum mencakup retrieval SOP,
+intent classification, dan routing chatbot.
+
+### Evaluasi Cold Start Ollama
+
+Pada pengujian ulang FO-02, model belum dimuat
+sebelum generation dan menghasilkan jawaban
+dalam 7.472 detik.
+
+Ketika model sudah aktif, rata-rata latency
+lima pengujian adalah 1.645 detik.
+
+Hasil tersebut menunjukkan indikasi bahwa pemuatan
+model memengaruhi latency, tetapi belum membuktikan
+bahwa cold start merupakan satu-satunya penyebab
+timeout awal.
+
+Model dan timeout 8 detik dipertahankan sesuai
+konfigurasi yang telah digunakan.
+
+Preloading model direkomendasikan sebelum demo
+untuk mengurangi risiko cold start.
+
+Rekomendasi tersebut belum merupakan implementasi
+automatic warm-up pada startup AI Service.
+
+### Post-Rebase Combined Verification
+
+Sinkronisasi dengan `main` dilakukan setelah PR #44 merge.
+Revisi validator dan dokumentasi C6 diterapkan kembali di
+atas commit sinkronisasi `5623270`.
+
+Pengujian dilakukan pada 14 Desember 2026 terhadap
+technical checkpoint `9cccfb4`.
+
+| Verification | Result |
+| --- | --- |
+| Combined full regression | 296/296 PASS |
+| Failover regression | 28/28 PASS |
+| Combined endpoint smoke testing | 10/10 PASS |
+| Combined OpenAPI consistency | MATCH |
+| E13 and T09 artifact integrity | MATCH |
+| Sequential T09 caching | 1 miss, 1 hit |
+| Application lifespan cleanup | PASS |
+
+Pengujian mencakup endpoint `/`, `/health`,
+`/predict-intent`, dan `/analyze-sentiment` dalam
+satu aplikasi menggunakan artefak E13 dan T09 asli.
+
+Pemeriksaan eksternal Gemini dan Ollama menggunakan mock.
+Hasil ini belum menggantikan acceptance testing pipeline
+`/chat` dengan provider aktual.
+
+Detail pengujian tersedia pada
+[QA Report AI-08](../docs/testing/AI-08/README.md).
+
+### Status Integrasi AI-08
+
+| Acceptance criteria | Status |
+| --- | --- |
+| Input string kosong menghasilkan HTTP 422 | Pending integrasi endpoint /chat |
+| Gemini gagal, Ollama memberikan jawaban | PASS pada pengujian service dan uji ulang |
+| Kedua engine gagal, fallback tanpa crash | PASS pada pengujian service |
+| Health check HTTP 200 dengan token valid | PASS |
+| Health check menolak request tanpa token valid | PASS |
+| Root endpoint tanpa token | PASS |
+| Health endpoint automated testing | 17/17 PASS |
+| Combined full regression testing | 296/296 PASS |
+| Combined endpoint smoke testing | 10/10 PASS |
+| Combined OpenAPI consistency | MATCH |
+| E13 and T09 artifact integrity | MATCH |
+| Validator regression | 9/9 PASS |
+| Failover regression | 28/28 PASS |
+| AI-07 cross-branch compatibility | 6/6 PASS |
+| AI-07 adapter regression | 25/25 PASS |
+| Actual Swagger testing | 5/5 PASS |
+| OpenAPI specification | Updated |
+| Finalisasi kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Integrasi Failover Service ke /chat | Pending AI-06 dan AI-07 |
+| Budget generation 20 detik end-to-end | Pending |
+| Pengujian end-to-end bersama Full Stack | Pending |
+| CI dan reviewer approval | Pending |
+
+Implementasi komponen independen AI-08 telah diuji
+secara lokal, tetapi belum menjadi penyelesaian
+seluruh acceptance criteria AI-08.
+
+Pengujian deployment, validasi input endpoint chatbot,
+total latency end-to-end, dan penanganan error pada
+aplikasi web masih perlu dilakukan.
+
+## AI-10: Sentiment API Integration
+
+AI-10 menyediakan klasifikasi sentimen ulasan pelanggan
+Madani Fried Chicken dalam dua kelas, yaitu positif dan
+negatif, melalui endpoint FastAPI `/analyze-sentiment`.
+
+Hasil analisis digunakan untuk integrasi dan demonstrasi fitur sentimen pada dashboard owner.
+
+T09 merupakan baseline integrasi. Label sentimen belum boleh digunakan sebagai dasar pengambilan keputusan operasional sampai tersedia kandidat model baru yang telah dievaluasi secara memadai.
+
+### Pembagian Pekerjaan
+
+| Anggota | Tanggung Jawab |
+| --- | --- |
+| Ulya Sara | Pengembangan dan evaluasi model sentimen T09 |
+| Meiza Zafira Angraini | Schema, inference service, model loader, endpoint, autentikasi, testing, dan dokumentasi |
+
+### Sentiment Model
+
+| Parameter | Configuration |
+| --- | --- |
+| Model | T09 |
+| Feature extraction | Character TF-IDF |
+| Analyzer | `char_wb` |
+| N-gram range | (3, 5) |
+| Classifier | Logistic Regression |
+| Hyperparameter C | 5.0 |
+| Total features | 6787 |
+| Classes | `negatif`, `positif` |
+| Artifact | `models/sentiment_model.joblib` |
+| Confidence | `predict_proba()` |
+| Probability calibration | Not calibrated |
+
+Model dikembangkan oleh Ulya melalui PR #41.
+
+Berdasarkan keputusan ketua/DS pada 10 Desember 2026, T09 dipertahankan sebagai baseline integrasi tanpa retraining atau pengulangan final test.
+
+### Model Evaluation
+
+| Dataset Split | Samples |
+| --- | ---: |
+| Training | 224 |
+| Validation | 48 |
+| Testing | 48 |
+| Total | 320 |
+
+| Metric | Training | Validation | Testing |
+| --- | ---: | ---: | ---: |
+| Accuracy | 100.00% | 91.67% | 87.50% |
+| Macro-F1 | 100.00% | 91.65% | 87.48% |
+
+Final test negative recall mencapai 83.33%,
+sedangkan positive recall mencapai 91.67%.
+
+Hasil evaluasi berasal dari pengembangan model T09,
+bukan pengulangan final test selama integrasi endpoint.
+
+### Model Loading and Integrity
+
+Official model SHA-256:
+
+`41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d`
+
+Model loader menggunakan lazy loading dan `lru_cache(maxsize=1)`.
+
+Model dimuat saat endpoint sentimen pertama kali memerlukan inference. Default model path adalah `ai-service/models/sentiment_model.joblib`.
+
+Pengujian artefak T09 asli sebelumnya menggunakan temporary model path menuju worktree review PR #41. Setelah PR #41 merge, default model path diverifikasi pada 14 Desember 2026 (commit `1f9af6c`).
+
+Artefak diverifikasi menggunakan SHA-256 sebelum
+dideserialisasi melalui `BytesIO`.
+
+Model yang hilang, rusak, tidak kompatibel, atau
+memiliki checksum berbeda akan ditolak.
+
+Tidak dilakukan retraining atau fitting ulang.
+
+### API Contract
+
+| Parameter | Specification |
+| --- | --- |
+| Method | POST |
+| Endpoint | `/analyze-sentiment` |
+| Authentication | Bearer AI_SERVICE_TOKEN |
+| Security scheme | AIServiceBearer |
+| Request field | `text` |
+| Input length | 1–2000 karakter setelah trim |
+| Output label | `positif` atau `negatif` |
+| Confidence | Float 0–1 |
+
+Example request:
+
+```json
+{
+  "text": "Ayamnya enak dan pelayanan ramah"
+}
+```
+
+Example response:
+
+```json
+{
+  "label": "positif",
+  "confidence": 0.97
+}
+```
+
+Confidence pada contoh response hanya ilustrasi
+kontrak API, bukan hasil inference aktual.
+
+### Error Handling
+
+| HTTP Status | Condition |
+| --- | --- |
+| 200 | Successful classification |
+| 401 | Invalid or missing request token |
+| 422 | Invalid request |
+| 500 | Inference failure or invalid output |
+| 503 | Model unavailable or server authentication not configured |
+
+Endpoint tidak memberikan prediksi buatan
+apabila model gagal melakukan inference.
+
+HTTP 401 dan 503 terkait autentikasi mengikuti keputusan kontrak AI-05 bersama Raditya (Full Stack) pada PR #40.
+
+Pada komunikasi antar-service, error tersebut dipetakan oleh backend menjadi `502 AI_ERROR`. `503 AI_UNAVAILABLE` pada backend digunakan ketika AI Service tidak dapat dihubungi atau mengalami timeout.
+
+### Integration with AI-05
+
+AI-10 telah disinkronisasi dengan AI-05
+melalui merge commit `a193c58`.
+
+Kedua endpoint berada dalam satu FastAPI application.
+
+| Endpoint | Model | Loading Strategy |
+| --- | --- | --- |
+| `/predict-intent` | E13 | Startup lifespan |
+| `/analyze-sentiment` | T09 | Lazy loading |
+
+Kedua endpoint menggunakan shared authentication
+`AIServiceBearer` dan environment variable
+`AI_SERVICE_TOKEN`.
+
+AI Service tidak mengakses database secara langsung.
+
+### Automated Testing
+
+Pengujian setelah sinkronisasi AI-05
+pada 10 Desember 2026:
+
+| Test Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Authentication and Configuration | 19 | 0 |
+| AI-05 Intent Classification | 46 | 0 |
+| AI-10 Sentiment Analysis | 97 | 0 |
+| Full AI Service Regression | 215 | 0 |
+
+Full regression menghasilkan:
+
+```text
+215 passed, 1 warning in 9.67s
+```
+
+Warning merupakan DeprecationWarning OpenTelemetry
+dan tidak menyebabkan kegagalan pengujian.
+
+Jalankan dari direktori `ai-service/`:
+
+```powershell
+python -m pytest tests/ -q
+```
+
+Hasil automated testing tidak merepresentasikan
+accuracy atau F1-score model.
+
+Regression setelah revisi scope source code:
+
+| Test group | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| Focused regression | 79 | 0 | 6.08 s |
+| Full regression | 215 | 0 | 7.23 s |
+
+Komentar dan docstring AI-05 telah dipulihkan tanpa mengubah struktur fungsional kode. Sentiment router dan shared authentication tetap dipertahankan.
+
+Focused tests merupakan bagian dari full regression. Masing-masing pengujian menghasilkan satu dependency deprecation warning.
+
+### Independent Model Compatibility
+
+| Verification | Result |
+| --- | --- |
+| T09 model fingerprint | MATCH |
+| Direct model vs SentimentService | 10/10 agreement |
+| Direct model vs HTTP response | 10/10 agreement |
+| Manual sentiment classification | 7/10 correct |
+| Model cache reuse | PASS |
+| Artifact fingerprint after inference | Unchanged |
+
+Pengujian dilakukan pada worktree review terpisah.
+
+Prediction agreement tidak sama dengan akurasi model.
+
+Setelah artefak T09 masuk melalui PR #41, pengujian diulang
+pada branch ini dengan default model path pada 14 Desember 2026.
+Hasilnya ada di QA Report AI-10 bagian 22.
+
+### OpenAPI Specification
+
+Spesifikasi kedua endpoint tersedia pada:
+
+[docs/openapi-ai-service.json](../docs/openapi-ai-service.json)
+
+Committed OpenAPI verification: PASS.
+
+### Cara Menjalankan
+
+Jalankan dari direktori `ai-service/`:
+
+```powershell
+$env:AI_SERVICE_TOKEN = "local-test-token"
+
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Swagger UI:
+
+`http://127.0.0.1:8000/docs`
+
+Token tersebut hanya contoh untuk pengujian lokal.
+
+Endpoint sentimen membutuhkan artefak T09 resmi
+agar dapat menghasilkan response HTTP 200.
+
+Jika artefak belum tersedia, endpoint sentimen
+mengembalikan HTTP 503.
+
+Setelah pengujian selesai, hentikan server
+dan hapus token sementara:
+
+```powershell
+Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
+```
+
+### Integration Status
+
+| Component | Status |
+| --- | --- |
+| Sentiment model T09 | Merged (PR #41) |
+| Sentiment endpoint | Implemented |
+| Model loader and SHA-256 verification | PASS |
+| AI-05 synchronization | Completed |
+| Shared authentication | PASS |
+| Automated regression | 215 passed |
+| Committed OpenAPI | PASS |
+| Combined real model verification | PASS |
+| E13 manual correctness | 4/4 |
+| T09 HTTP inference | 8/8 |
+| T09 model/API agreement | 8/8 |
+| Additional manual sentiment correctness | 3/8 |
+| Additional model findings | Documented; T09 retained as integration baseline |
+| T09 operational decision support | Restricted |
+| T10 model improvement | Separate AI and DS task |
+| Sequential cache verification | PASS |
+| Model failure isolation | PASS |
+| GitHub Actions CI | PASS on 1f9af6c |
+| Endpoint Pull Request | Draft PR #44 |
+| Official T09 model integration | PASS on 1f9af6c |
+| Default model path verification | PASS on 1f9af6c |
+| Final endpoint testing (HTTP) | PASS; manual Swagger UI run not repeated |
+| Latency testing | Local only; deployment pending |
+| Decision C5 | Synchronous; confirmed by FS (13 Dec 2026) |
+| Retry and duplicate prevention | Separate FS follow-up |
+| Backend integration | `aiClient.ts` call verified locally; review storage E2E pending |
+| Owner dashboard integration | PENDING |
+| Final independent review | Technical review PASS (Ulya, 1f9af6c); formal approval pending |
+| Pull Request merge | PENDING |
+
+
+
+### Backend Integration and C5
+
+Alur integrasi menggunakan analisis sentimen sinkron:
+
+1. Backend menerima ulasan dari frontend.
+2. Backend menyimpan review ke database.
+3. Backend memanggil `POST /analyze-sentiment`.
+4. Jika berhasil, sentiment dan confidence diperbarui
+   pada review yang sama.
+5. Jika gagal, review tetap tersimpan dengan sentiment
+   dan confidence bernilai null, disertai `analisis_gagal`.
+6. Frontend menampilkan pesan "Gagal memuat" apabila
+   analisis sentimen gagal.
+
+AI Service tidak menyimpan review atau mengelola ID review.
+
+Keputusan C5 mengikuti koordinasi Ulya dan Fawwaz
+pada 10 Desember 2026. Fawwaz mengonfirmasi C5 secara tertulis pada
+review PR #41 tanggal 13 Desember 2026.
+
+Retry menggunakan ID review yang sudah tersimpan
+merupakan usulan tindak lanjut Full Stack.
+
+Pengiriman ulang `POST /reviews` dapat membuat
+record review baru pada implementasi backend saat ini.
+
+Retry dan pencegahan duplikasi bukan bagian dari
+perubahan kontrak endpoint sentimen.
+
+### T09 Usage Policy and T10 Follow-up
+
+| Metric | Official final test | Manual diagnostic |
+| --- | ---: | ---: |
+| Samples | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Not reported |
+| Negative recall | 83.33% | 0/5 |
+| Positive recall | 91.67% | 3/3 |
+
+Manual diagnostic merupakan pengujian terbatas,
+bukan pengganti final test resmi.
+
+T09 tetap digunakan untuk integrasi endpoint
+dan pengujian end-to-end.
+
+Label sentimen pada dashboard owner belum boleh
+digunakan sebagai dasar keputusan operasional.
+
+Confidence belum dikalibrasi dan tidak boleh
+dianggap sebagai jaminan kebenaran prediksi.
+
+Perbaikan kualitas model dilanjutkan melalui T10
+sebagai tugas terpisah bersama AI dan Data Science.
+
+Rencana pengembangan T10 meliputi:
+
+- Penambahan data ulasan pendek dan informal.
+- Penambahan contoh negasi dan keluhan eksplisit.
+- Eksplorasi Word TF-IDF dan Character TF-IDF.
+- Pemilihan kandidat menggunakan train dan development data.
+- Configuration lock sebelum final evaluation.
+- Fresh independent test set.
+
+Tidak dilakukan retraining atau perubahan artefak T09.
+
+### Limitations
+
+- Model T09 masih memiliki keterbatasan pada negasi,
+  bahasa informal, dan ulasan dengan sentimen campuran.
+- Confidence model belum dikalibrasi.
+- Combined runtime testing menghasilkan 8/8 model/API
+  agreement, tetapi seluruh contoh sentimen diprediksi
+  positif oleh T09.
+- Lima contoh ulasan yang dinilai negatif secara manual
+  tidak berhasil diklasifikasikan sebagai negatif.
+- Manual correctness pada delapan contoh adalah 37.50%.
+- Manual samples bukan pengganti final test resmi
+  dan tidak representatif terhadap populasi ulasan.
+- Prediction agreement bukan pengukuran akurasi model.
+- Combined runtime testing 10 Desember 2026 menggunakan temporary
+  model path. Default model path diuji terpisah pada 14 Desember 2026.
+- Sequential caching belum membuktikan perilaku
+  model loading pada concurrent cold-start requests.
+- Latency baru diukur secara lokal. Deployment dan pengujian
+  concurrent requests belum diverifikasi.
+- Backend dan dashboard owner belum diuji end-to-end.
+- C5 menggunakan mekanisme sinkron sesuai hasil koordinasi Ulya dan Fawwaz pada 10 Desember 2026. Fawwaz mengonfirmasi C5 secara tertulis pada review PR #41 tanggal 13 Desember 2026.
+- Mekanisme retry dan pencegahan duplikasi review belum menjadi keputusan final.
+
+Detail temuan dan hasil pengujian tersedia pada
+QA Report AI-10.
+
+Tidak dilakukan retraining atau perubahan artefak
+model selama integrasi endpoint.
+
+
+### Documentation
+
+- [QA Report AI-10](../docs/testing/AI-10/README.md)
+- [OpenAPI AI Service](../docs/openapi-ai-service.json)
+- [System Design](../docs/system-design.md)
+- [QA Report AI-05](../docs/testing/AI-05/README.md)
+
+Detail pengujian, evaluasi model, independent review,
+error analysis, dan keterbatasan tersedia pada
+QA Report AI-10.
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
-- Failover otomatis Gemini ke Ollama belum diterapkan dan akan
-  dilanjutkan pada AI-08.
-- Total budget generation 20 detik belum diterapkan dan akan
-  dilanjutkan pada AI-08 sesuai keputusan C1.
 - Timeout Gemini pada sisi aplikasi dikonfigurasi 8 detik
   menggunakan `asyncio.timeout()` dan asynchronous client
   sesuai keputusan C1.
@@ -2894,11 +4089,6 @@ final testing set, atau final OOS testing pada AI-05.
 - Pembatalan pada sisi aplikasi tidak menjamin proses generation
   pada server Gemini ikut berhenti. Proses pembersihan koneksi
   juga dapat menambah sedikit waktu eksekusi.
-- Cold start Ollama mendekati batas `SLM_TIMEOUT_SECONDS=8`,
-  sehingga strategi warm-up dan konfigurasi keep_alive perlu
-  dievaluasi pada AI-08.
-- Timeout HTTP client Ollama belum merupakan pembatas waktu
-  keseluruhan pemanggilan.
 - Pengujian SLM pada perangkat dengan RAM sekitar 12 GB
   tanpa akselerasi GPU belum dilakukan.
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
@@ -2937,6 +4127,40 @@ final testing set, atau final OOS testing pada AI-05.
 - Finalisasi keputusan C2 masih menunggu konfirmasi FS.
 - Batas maksimum body request 1 MB masih berupa usulan kontrak dan belum diterapkan pada endpoint AI-05.
 - Perbaikan performa keluhan akan dievaluasi menggunakan data baru pada tahapan pengembangan berikutnya, bukan dengan tuning terhadap intent testing set yang telah digunakan.
+- Failover otomatis Gemini ke Ollama telah diimplementasikan
+  pada level service, tetapi belum terintegrasi ke endpoint /chat.
+- Budget generation 20 detik belum divalidasi secara end-to-end.
+- Ollama menggunakan asynchronous HTTP client dan pembatas
+  waktu aplikasi melalui asyncio.timeout().
+- Percobaan awal failover Ollama mengalami timeout, sedangkan
+  pengujian ulang berhasil dalam 7.472 detik.
+- Warm model testing menghasilkan 5/5 pengujian berhasil
+  dengan rata-rata latency 1.645 detik.
+- Pengujian warm model masih terbatas pada lima percobaan
+  menggunakan prompt simulasi yang sama.
+- Risiko cold start masih ada ketika model belum dimuat
+  atau telah dikeluarkan dari memori setelah keep_alive berakhir.
+- Automatic warm-up belum diimplementasikan.
+- Status up pada health check tidak menjamin keberhasilan
+  generation dalam budget timeout.
+- Autentikasi Bearer service token pada endpoint `/health`
+  telah diimplementasikan dan diuji secara lokal.
+- Kebijakan akses C6 telah disepakati melalui koordinasi
+  WhatsApp antara Ulya dan Fawwaz. Konfirmasi pada PR #43
+  masih diperlukan sebagai dokumentasi persetujuan tim.
+- Generation validator telah diverifikasi menggunakan kode
+  grounding dan adapter AI-07 dengan mock provider.
+  Integrasi menggunakan provider aktual belum diuji
+  secara end-to-end.
+- Kebijakan propagasi unexpected validator exception
+  masih memerlukan review bersama pengembang AI-07.
+- Pengujian autentikasi pada environment deployment
+  production dan concurrent requests belum dilakukan.
+- Root endpoint tetap terbuka sebagai pemeriksaan dasar
+  aplikasi, bukan pemeriksaan menyeluruh terhadap
+  seluruh komponen AI Service.
+- Acceptance testing AI-08 melalui endpoint chatbot dan
+  aplikasi web belum dilakukan.
 
 ## Referensi
 

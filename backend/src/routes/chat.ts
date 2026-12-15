@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { validate } from '../middleware/validate.js';
 import { dateField } from '../utils/validation.js';
+import { wibToday } from '../utils/wib.js';
 import { aiFetch } from '../lib/aiClient.js';
 import * as chatService from '../services/chat.service.js';
 import { ok } from '../utils/response.js';
@@ -34,16 +35,12 @@ const chatSchema = Joi.object({
   text: Joi.string().trim().min(1).max(2000).required(),
 });
 
-const logsQuery = Joi.object({
-  from: dateField.default(chatServiceToday()),
-  to: dateField.default(chatServiceToday()),
+export const logsQuery = Joi.object({
+  from: dateField.default(() => wibToday()),
+  to: dateField.default(() => wibToday()),
   source: Joi.string().valid('database', 'rag', 'fallback', 'out_of_scope', 'keluhan'),
   intent: Joi.string().valid('cek_stok_potongan', 'cek_omzet', 'tanya_sop', 'keluhan', 'out_of_scope'),
 });
-
-function chatServiceToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
-}
 
 // Router di-mount TANPA prefix di index.ts agar path sesuai kontrak:
 // POST /api/v1/chat dan GET /api/v1/chat-logs.

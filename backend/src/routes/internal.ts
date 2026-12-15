@@ -16,9 +16,13 @@ router.get('/stock-summary', async (_req, res) => {
   ok(res, await internalService.stockSummary());
 });
 
+export const salesSummaryQuery = Joi.object({
+  date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).default(() => wibToday()),
+});
+
 router.get(
   '/sales-summary',
-  validate({ query: Joi.object({ date: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).default(wibToday()) }) }),
+  validate({ query: salesSummaryQuery }),
   async (req, res) => {
     const query = req.validated!.query as { date: string };
     ok(res, await internalService.salesSummary(query.date));

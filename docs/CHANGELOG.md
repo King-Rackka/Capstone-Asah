@@ -6,6 +6,22 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-14 · [FS-12] Tanggal bawaan WIB dihitung per request pada laporan, stok, ulasan, riwayat chat, endpoint internal, dan prediksi; sebelumnya tanggal tetap sejak server menyala · tanpa perubahan dokumen
+
+- 2026-12-14 · [FS-14] Token internal dan klien AI aman saat environment kosong: balasan 401/503 yang jelas, bukan 500 · system-design
+
+- 2026-12-14 · [FS-04] Konfigurasi deploy Vercel frontend dan backend: Express sebagai fungsi dengan rewrite path, parameter query (`date`, `from`, `to`, `location`) tetap diteruskan, dan proxy `/api/*` satu domain agar cookie refresh tetap terkirim · README, system-design
+
+- 2026-12-14 · [DS-08] Prediksi stok diperpanjang ke 1–31 Des 2026 (155 baris) dengan catatan bahwa akurasi menurun pada horizon jauh, serta library DS dan sumber data dilengkapi di README · README, data-science/README, data-dictionary, notebook DS-08
+
+- 2026-12-14 · [AI-08] Failover generation Gemini → Ollama asinkron dengan fallback statis, health check berautentikasi, dan validasi jawaban untuk RAG AI-07; keputusan C6 dicatat, dengan 296 tes regresi dan 10 smoke test endpoint lulus · ai-service/README, system-design, open-questions, openapi-ai-service.json, docs/testing/AI-08
+
+- 2026-12-14 · [FS-09] Stock opname disimpan sekaligus dalam satu transaksi (`fn_fill_opname_batch`, migrasi 0024): hitungan boleh disimpan bertahap, sesi tersimpan yang sudah tidak ada dibersihkan, dan ada konfirmasi sebelum menutup dengan perubahan yang belum disimpan · database-schema, system-design, user-guide, frontend/README, docs/testing/FS-09
+
+- 2026-12-14 · [AI-10] Endpoint analisis sentimen `/analyze-sentiment` dengan integrasi model T09 (verifikasi SHA-256), autentikasi antar-service yang sama dengan AI-05, OpenAPI, dan pengujian API · ai-service/README, system-design, openapi-ai-service.json, docs/testing/AI-10
+
+- 2026-12-14 · [docs] Status fitur README per 14 Des dan jumlah dataset OOS disamakan dengan data terbaru (OOS 120, total 951) · README
+
 - 2026-12-13 · [AI-10] Model sentimen T09 (Character TF-IDF + Logistic Regression) dengan final test Macro-F1 87,48%, export pipeline Joblib, configuration lock, dan verifikasi artefak; diterima ketua/DS sebagai baseline dengan keterbatasan terdokumentasi; C5 (analisis sentimen sinkron, review tetap tersimpan dengan `sentiment = null` saat gagal) dikonfirmasi tertulis oleh Fawwaz (FS) 13 Des · ai-service/README, system-design, open-questions
 
 - 2026-12-11 · [AI-07] Draf v0 SOP operasional (`ai-service/sop_docs/sop-operasional-madani.md`) sebagai sumber RAG `tanya_sop`: 17 bagian (peran + 16 prosedur) dari user guide, wawancara mitra 18 Okt, dan keputusan FS 19 Nov, satu bagian per prosedur, daftar topik yang sengaja tidak dimuat; belum dikonfirmasi Mas Fawad (7 bagian ditandai) · ai-service/README, PRD

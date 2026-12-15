@@ -7,7 +7,7 @@ Pipeline & evaluasi model prediksi kebutuhan stok potongan ayam harian (DS-08).
   * Test : 24–30 November 2026 (7 hari penuh Senin–Minggu x 5 potongan = 35 observasi)
 - Membandingkan Baseline (Lag-7), Ridge (kalender saja vs fitur lengkap),
   Random Forest Regressor, dan Gradient Boosting Regressor.
-- Menyimpan prediksi 7 hari ke depan (1–7 Des 2026) ke
+- Menyimpan prediksi 31 hari ke depan (1–31 Des 2026, mencakup periode demo) ke
   data-science/datasets/stock_forecasts_202612_w1.csv sesuai skema stock_forecasts.
 """
 
@@ -198,8 +198,8 @@ def evaluate_recursive_test(df: pd.DataFrame, train_df: pd.DataFrame, test_df: p
     }
 
 
-def forecast_next_7_days(df: pd.DataFrame, full_feats: list[str], model_name: str):
-    """Latih ulang model terpilih pada seluruh data Nov (8–30 Nov) & prediksi 1–7 Des 2026."""
+def forecast_next_7_days(df: pd.DataFrame, full_feats: list[str], model_name: str, horizon_days: int = 31):
+    """Latih ulang model terpilih pada seluruh data Nov (8–30 Nov) & prediksi rekursif horizon_days hari (default 1–31 Des 2026)."""
     model_df = df.dropna(subset=['lag_7', 'rolling_mean_7']).copy()
     if model_name == 'Ridge (Fitur Lengkap)':
         model = Ridge(alpha=1.0)
@@ -213,7 +213,7 @@ def forecast_next_7_days(df: pd.DataFrame, full_feats: list[str], model_name: st
 
     model.fit(model_df[full_feats], model_df['actual_qty'].values)
 
-    # Riwayat qty per potongan untuk prediksi rekursif 1–7 Des 2026
+    # Riwayat qty per potongan untuk prediksi rekursif 1–31 Des 2026
     history = {
         cut: df[df['product_kode'] == cut].sort_values('tanggal')['actual_qty'].tolist()
         for cut in CHICKEN_CUTS
@@ -222,7 +222,7 @@ def forecast_next_7_days(df: pd.DataFrame, full_feats: list[str], model_name: st
     last_date = df['tanggal'].max()
 
     forecast_rows = []
-    for step in range(1, 8):
+    for step in range(1, horizon_days + 1):
         f_date = last_date + timedelta(days=step)
         dow = f_date.day_of_week
         is_wknd = int(dow in (5, 6))
@@ -274,13 +274,13 @@ def main():
     print(f"\nEvaluasi berantai 7 hari (Ridge Fitur Lengkap): MAE={rec_metrics['mae']:.2f}, RMSE={rec_metrics['rmse']:.2f}, MAPE={rec_metrics['mape_pct']:.2f}%")
     print(f"Model ML terpilih (MAE terendah di antara model terlatih): {best_ml_model}")
 
-    fc_df = forecast_next_7_days(df, full_feats, best_ml_model)
+    fc_df = forecast_next_7_days(df, full_feats, best_ml_model, horizon_days=31)
     assert fc_df.isna().sum().sum() == 0, "Ada missing value pada output prediksi!"
     assert (fc_df['predicted_qty'].astype(float) >= 0).all(), "Ada predicted_qty negatif!"
 
     out_path = os.path.join(DATASETS_DIR, 'stock_forecasts_202612_w1.csv')
     fc_df.to_csv(out_path, index=False, lineterminator='\n')
-    print(f"Berhasil menulis {len(fc_df)} baris prediksi 1–7 Des 2026 ke {out_path}")
+    print(f"Berhasil menulis {len(fc_df)} baris prediksi 1–31 Des 2026 ke {out_path}")
 
 
 if __name__ == '__main__':
