@@ -93,7 +93,7 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | 422 | (Pydantic) | Input ditolak AI service → dipetakan `VALIDATION_ERROR` |
 | 429 | RATE_LIMITED | Terlalu banyak percobaan login/refresh dari satu IP |
 | 502 | AI_ERROR | AI service gagal memproses atau respons tidak sesuai kontrak |
-| 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi / timeout |
+| 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi / timeout; `/chat` yang membalas 503 dengan `detail.code` `BACKEND_UNAVAILABLE` atau `CHAT_UNAVAILABLE` dipetakan ke 503 `AI_UNAVAILABLE` |
 
 ## Bentuk payload utama
 
