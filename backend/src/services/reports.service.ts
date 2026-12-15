@@ -137,12 +137,28 @@ export async function dailyReport(date: string, includeDummy: boolean) {
 export async function hourlyReport(from: string, to: string, includeDummy: boolean) {
   const admin = supabaseAdmin();
   const sales = await readAllPages<HourlySalesRow>((start, end) => {
-    let query = admin.from('v_hourly_sales').select('tanggal, jam, product_id, qty, omzet, is_dummy').gte('tanggal', from).lte('tanggal', to);
+    let query = admin
+      .from('v_hourly_sales')
+      .select('tanggal, jam, product_id, qty, omzet, is_dummy')
+      .gte('tanggal', from)
+      .lte('tanggal', to)
+      .order('tanggal')
+      .order('jam')
+      .order('product_id')
+      .order('is_dummy');
     query = applyDummyFilter(query, includeDummy);
     return query.range(start, end);
   });
   const frying = await readAllPages<HourlyFryingRow>((start, end) => {
-    let query = admin.from('v_hourly_frying').select('tanggal, jam, product_id, qty_goreng, is_dummy').gte('tanggal', from).lte('tanggal', to);
+    let query = admin
+      .from('v_hourly_frying')
+      .select('tanggal, jam, product_id, qty_goreng, is_dummy')
+      .gte('tanggal', from)
+      .lte('tanggal', to)
+      .order('tanggal')
+      .order('jam')
+      .order('product_id')
+      .order('is_dummy');
     query = applyDummyFilter(query, includeDummy);
     return query.range(start, end);
   });

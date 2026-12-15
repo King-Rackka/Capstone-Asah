@@ -884,7 +884,7 @@ export default function ReportsPage() {
                   <EmptyState icon={<ShoppingBag size={20} />} title="Belum ada produk terjual" text="Belum ada penjualan pada periode ini." />
                 )}
                 <p className="mt-5 border-t border-gray-100 pt-3.5 text-xs text-gray-500">
-                  Total item terjual selama periode: <strong className="text-gray-700">{number(totalItems)}</strong>
+                  Total potong ayam terjual: <strong className="text-gray-700">{number(totalItems)}</strong>
                 </p>
               </section>
             </div>
