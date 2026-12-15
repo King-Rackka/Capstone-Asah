@@ -75,7 +75,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Statistik, pencarian, filter kategori/status dan pagination.
 - Validasi input dan feedback aksi.
 
-Stock opname merupakan cakupan FS-09 dan belum dinyatakan selesai. Dashboard operasional dan chatbot juga belum dinyatakan selesai dalam cakupan ini.
+Stock opname merupakan cakupan FS-09. Dashboard operasional dan chatbot memiliki tugas tersendiri. Asisten Madani AI tersedia untuk Owner melalui tombol robot bulat di pojok kanan bawah; panel percakapan dapat ditutup dari tombol X atau dengan menekan area di luar panel.
 
 ### FS-07 — POS dan transaksi
 

@@ -72,7 +72,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     `flex min-h-[clamp(2.25rem,5.6dvh,2.75rem)] items-center gap-3
      rounded-xl px-3 py-[clamp(0.25rem,1dvh,0.625rem)]
      text-sm font-medium transition-colors
-     md:justify-center xl:justify-start
+     xl:justify-start
      focus-visible:outline-2 focus-visible:outline-[#F9DB48]
      ${
        isActive
@@ -80,18 +80,18 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
          : 'text-white/90 hover:bg-white/10 hover:text-white'
      }`;
 
-  const labelClass = 'md:hidden xl:block';
+  const labelClass = 'xl:block';
 
   const sectionLabel =
     'mb-[clamp(0.25rem,1.2dvh,0.75rem)] px-3 text-[10px] ' +
-    'font-semibold tracking-widest text-white/60 md:hidden xl:block';
+    'font-semibold tracking-widest text-white/60';
 
   return (
     <>
       {isOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          className="fixed inset-0 z-[45] bg-black/40 xl:hidden"
           onClick={onClose}
           aria-label="Tutup navigasi"
         />
@@ -103,8 +103,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           flex h-dvh w-[248px] max-w-[85vw] flex-col
           bg-[#A0251B] text-white
           transition-transform duration-300
-          md:visible md:w-[76px] md:translate-x-0
-          xl:w-[248px]
+          xl:visible xl:w-[248px] xl:translate-x-0
           ${
             isOpen
               ? 'visible translate-x-0'
@@ -116,7 +115,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div
           className="flex shrink-0 items-center gap-3 px-5
                      py-[clamp(0.625rem,2.8dvh,1.5rem)]
-                     md:justify-center md:px-2
                      xl:justify-start xl:px-5"
         >
           <img
@@ -136,7 +134,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             type="button"
             onClick={onClose}
             className="ml-auto shrink-0 rounded-lg p-1.5
-                       hover:bg-white/10 md:hidden"
+                       hover:bg-white/10 xl:hidden"
             aria-label="Tutup navigasi"
           >
             <X size={21} />
@@ -199,7 +197,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         >
           <div
             className="flex items-center gap-3 px-1
-                       md:flex-col md:gap-1.5 xl:flex-row xl:gap-3"
+                       xl:flex-row xl:gap-3"
           >
             <div
               className="flex h-10 w-10 shrink-0 items-center
@@ -210,7 +208,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               {user.nama.charAt(0).toUpperCase()}
             </div>
 
-            <div className="min-w-0 flex-1 md:hidden xl:block">
+            <div className="min-w-0 flex-1 xl:block">
               <p className="truncate text-sm font-semibold">{user.nama}</p>
               <p className="mt-0.5 truncate text-xs text-white/70">
                 {ROLE_LABELS[user.role]}

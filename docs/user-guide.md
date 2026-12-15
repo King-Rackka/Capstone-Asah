@@ -78,7 +78,11 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 - **Buka kembali:** masukkan alasan minimal lima karakter untuk membuka sesi baru pada tanggal yang sama.
 - Jika sesi lama tertunda, gunakan penutupan sesi tersebut sebelum memulai penjualan hari ini.
 
-## 8. Penanganan kendala
+## 8. Asisten Madani AI (Owner)
+
+Owner dapat membuka asisten dari tombol robot bertanda **AI** di pojok kanan bawah pada layar HP, tablet, maupun desktop. Tekan tombol tersebut untuk membuka panel percakapan; tutup panel dengan tombol **X** atau tekan area di luar panel. Tanyakan stok, omzet, prosedur operasional, atau sampaikan keluhan. Riwayat dapat dilihat berdasarkan tanggal pada panel yang sama.
+
+## 9. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |

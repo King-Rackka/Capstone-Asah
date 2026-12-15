@@ -5,7 +5,8 @@ import {
   Menu,
   Bell,
   BellOff,
-  MessageSquareText,
+  Bot,
+  Sparkles,
   X,
 } from 'lucide-react';
 
@@ -94,7 +95,7 @@ export default function Navbar({
                        items-center justify-center
                        rounded-xl text-brand
                        transition-colors hover:bg-brand-soft
-                       md:hidden"
+                       xl:hidden"
           >
             <Menu size={23} />
           </button>
@@ -111,38 +112,6 @@ export default function Navbar({
 
         {/* Right section */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-
-          {/* AI Assistant */}
-          {user?.role === 'owner' && (
-            <button
-              type="button"
-              onClick={() => togglePanel('assistant')}
-              aria-label="Buka Asisten Madani AI"
-              title="Asisten Madani AI"
-              aria-expanded={activePanel === 'assistant'}
-              aria-controls="madani-assistant-panel"
-              className={`
-                flex h-10 items-center justify-center
-                gap-2 rounded-xl px-2.5
-                text-sm font-semibold
-                transition-all duration-200
-                active:scale-95
-                focus-visible:ring-2 focus-visible:ring-brand
-                xl:px-3
-                ${
-                  activePanel === 'assistant'
-                    ? 'bg-brand-accent text-brand-dark'
-                    : 'bg-accent-soft text-gray-800 hover:bg-brand-accent'
-                }
-              `}
-            >
-              <MessageSquareText size={19} />
-
-              <span className="hidden xl:inline">
-                Asisten Madani AI
-              </span>
-            </button>
-          )}
 
           {/* Notification */}
           <button
@@ -238,6 +207,39 @@ export default function Navbar({
         )}
 
       </header>
+
+      {user?.role === 'owner' && (
+        <button
+          type="button"
+          onClick={() => togglePanel('assistant')}
+          aria-label={activePanel === 'assistant' ? 'Asisten Madani AI terbuka' : 'Buka Asisten Madani AI'}
+          aria-expanded={activePanel === 'assistant'}
+          aria-controls="madani-assistant-panel"
+          title="Tanya Asisten Madani AI"
+          className="group fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-40
+                     grid h-16 w-16 place-items-center rounded-full
+                     border-4 border-white bg-gradient-to-br from-[#C43729] to-[#8F1E17]
+                     text-white shadow-[0_8px_28px_rgba(127,29,20,0.4)]
+                     ring-2 ring-[#F9DB48] transition duration-200
+                     hover:-translate-y-1 hover:shadow-[0_12px_32px_rgba(127,29,20,0.5)]
+                     active:scale-95 focus-visible:outline-none focus-visible:ring-4
+                     focus-visible:ring-[#F9DB48]/70 sm:bottom-6 sm:right-6"
+        >
+          <Bot size={28} strokeWidth={2.2} />
+          <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full
+                           border-2 border-white bg-[#F9DB48] px-1 text-[9px] font-extrabold
+                           tracking-wide text-[#6D2119] shadow-sm">
+            AI
+          </span>
+          <span className="absolute -left-36 top-1/2 hidden -translate-y-1/2 items-center gap-1.5
+                           whitespace-nowrap rounded-xl bg-white px-3 py-2 text-xs font-semibold
+                           text-gray-800 shadow-lg ring-1 ring-gray-200 transition
+                           group-hover:flex group-focus-visible:flex">
+            <Sparkles size={14} className="text-[#A0251B]" />
+            Tanya Asisten AI
+          </span>
+        </button>
+      )}
 
       {activePanel === 'assistant' && (
         <ChatbotPanel onClose={closePanel} />
