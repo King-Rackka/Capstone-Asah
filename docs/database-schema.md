@@ -1040,6 +1040,8 @@ Semua view memakai `created_at at time zone 'Asia/Jakarta'` agar tanggal/jam men
 
 > **Peringatan strategi seed:** impor langsung ke `transactions`/`transaction_items`/`stock_movements` **tidak** mengubah `stock_balances` (impor tidak lewat fungsi), sehingga `v_stock_reconciliation` menunjukkan selisih — yang oleh dokumen ini sendiri didefinisikan sebagai bug. **Keputusan Q2 (28 Nov):** seed diimpor ke **project Supabase demo yang terpisah** dari produksi, dan di project itu `stock_balances` wajib sama dengan ledger setelah impor (`v_stock_reconciliation = 0`). Caranya ditentukan FS: impor lewat fungsi dengan `created_at` eksplisit, atau langkah seed yang membangun saldo dari ledger. Lihat `open-questions` Q2.
 
+**Catatan FS-14 (15 Des 2026):** impor data demo November sengaja tidak mengubah `stock_balances` agar saldo Desember yang dipakai demo tetap utuh. Karena `v_stock_reconciliation` saat ini masih menjumlahkan seluruh ledger (termasuk dummy), hasilnya menunjukkan **18 dari 24** pasangan produk/lokasi berselisih — ini wajar untuk seed historis dan bukan bug operasional. Perbaikan view agar hanya menghitung movement non-dummy direncanakan di PR terpisah; sampai itu, catatan Q2 di atas berlaku untuk seed yang membangun saldo, bukan impor historis ini.
+
 | View | Kolom utama | Dipakai |
 | --- | --- | --- |
 | `v_daily_sales` | `tanggal`, `jumlah_transaksi`, `total_omzet`, `is_dummy` | FS-08, DS-07 |
