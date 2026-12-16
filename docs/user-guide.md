@@ -98,7 +98,11 @@ Setelah login, halaman **Dashboard** menampilkan ringkasan sesuai role:
 
 Data mengikuti setelan backend; label **Data contoh** muncul bila laporan owner memuat data dummy. Tekan **Muat ulang** untuk mengambil data terbaru.
 
-## 10. Penanganan kendala
+## 10. Asisten Madani AI (Owner)
+
+Tekan tombol robot bertanda **AI** di pojok kanan bawah untuk membuka panel Asisten Madani AI. Tombol tersedia untuk Owner di HP, tablet, dan desktop. Tutup panel dengan tombol **X** atau tekan area di luar panel. Tanyakan stok, omzet, prosedur operasional, atau sampaikan keluhan. Riwayat percakapan dapat dilihat dan diperbarui berdasarkan tanggal WIB di panel yang sama.
+
+## 11. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |

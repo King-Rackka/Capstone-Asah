@@ -17,7 +17,7 @@ export default function DashboardLayout() {
 
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col
-                   md:ml-[76px] xl:ml-[248px]"
+                   xl:ml-[248px]"
       >
         <Navbar
           onMenuClick={() => setSidebarOpen(true)}
