@@ -16,7 +16,19 @@ Timeout khusus chat 35 detik memberi ruang di atas budget backend 25 detik. Fron
 
 ## Bukti tampilan
 
-Lampirkan screenshot aktual dari aplikasi pada lebar 375 px untuk tiga keadaan: tombol AI terlihat, panel terbuka, dan panel dengan keyboard terbuka. Jangan tampilkan kredensial atau data sensitif.
+Screenshot berikut diambil dari aplikasi pada viewport HP 375 px. Screenshot menunjukkan launcher chatbot, panel percakapan, dan panel ketika keyboard terbuka.
+
+### Launcher chatbot
+
+![Launcher Asisten Madani AI pada viewport HP 375 px](launcher-mobile-375.png)
+
+### Panel chatbot terbuka
+
+![Panel Asisten Madani AI pada viewport HP 375 px](panel-mobile-375.png)
+
+### Panel chatbot saat keyboard terbuka
+
+![Panel Asisten Madani AI saat keyboard terbuka pada viewport HP 375 px](panel-keyboard-mobile-375.png)
 
 ## Batas verifikasi
 
