@@ -16,11 +16,13 @@ type Entry = {
   id: string;
   question: string;
   answer: string | null;
+  confidence: number | null;
   source: string;
   created_at: string;
 };
 type Answer = {
   answer: string;
+  confidence: number | null;
   source: string;
   fallback: boolean;
   chat_log_id: string;
@@ -56,6 +58,15 @@ function timeLabel(value: string) {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
+}
+
+function sourceLabel(source: string, fallback: boolean) {
+  if (fallback || source === 'fallback') return 'Jawaban cadangan';
+  if (source === 'database') return 'Data toko';
+  if (source === 'rag') return 'SOP';
+  if (source === 'out_of_scope') return 'Di luar topik';
+  if (source === 'keluhan') return 'Keluhan';
+  return source;
 }
 
 export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
@@ -129,6 +140,7 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
           id: answer.chat_log_id,
           question,
           answer: answer.answer,
+          confidence: answer.confidence,
           source: answer.fallback ? 'fallback' : answer.source,
           created_at: new Date().toISOString(),
         }]);
@@ -238,7 +250,14 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
           {historyError && (
             <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs leading-relaxed text-red-800">
               <p>{historyError}</p>
-              <button type="button" onClick={() => reload()} className="mt-2 font-semibold underline underline-offset-2">Coba muat ulang</button>
+              <button
+                type="button"
+                onClick={() => reload()}
+                disabled={busy || loading}
+                className="mt-2 font-semibold underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Coba muat ulang
+              </button>
             </div>
           )}
 
@@ -250,9 +269,14 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
               </div>
               <div className="mr-7 max-w-[92%] break-words rounded-2xl rounded-tl-md border border-gray-100 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-gray-800 shadow-sm">
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#A0251B]">
-                  Asisten · {entry.source === 'fallback' ? 'Jawaban cadangan' : entry.source}
+                  Asisten · {sourceLabel(entry.source, false)}
                 </p>
                 <p className="whitespace-pre-wrap">{entry.answer || 'Jawaban tidak tersedia.'}</p>
+                {typeof entry.confidence === 'number' && (
+                  <p className="mt-1 text-[10px] text-gray-500">
+                    Confidence {Math.round(entry.confidence * 100)}%
+                  </p>
+                )}
                 <time className="mt-1.5 block text-right text-[10px] text-gray-400">{timeLabel(entry.created_at)} WIB</time>
               </div>
             </article>

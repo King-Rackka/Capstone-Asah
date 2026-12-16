@@ -1,19 +1,27 @@
-# FS-10 — Frontend asisten owner
+# FS-10 — Panel chatbot Owner
 
-Halaman `/owner/chatbot` menggunakan POST `/chat` dan GET `/chat-logs` melalui klien backend yang sudah ada. Timeout khusus chat 35 detik memberi ruang di atas budget backend 25 detik; tidak ada retry otomatis selain mekanisme autentikasi klien yang sudah ada. Jawaban dirender sebagai teks, bukan HTML. Kontrak API tidak diubah.
+Owner membuka Asisten Madani AI dari tombol robot bulat bertanda **AI** di pojok kanan bawah. Tombol tersedia di HP, tablet, dan desktop. Asisten tampil sebagai panel samping dan menggunakan backend untuk `POST /chat` serta `GET /chat-logs`; tidak ada akses frontend langsung ke AI service atau database.
 
-## Pemeriksaan manual sebelum PR
+Timeout khusus chat 35 detik memberi ruang di atas budget backend 25 detik. Frontend tidak mengirim ulang pertanyaan otomatis. Jawaban dirender sebagai teks. Nilai confidence ditampilkan sebagai persen bila berupa angka; jika `null`, label tidak ditampilkan.
 
-- Owner dapat membuka asisten dari navbar; kasir/staf dapur tidak dapat membuka route owner.
-- Input kosong ditolak, maksimal 2.000 karakter; selama pengiriman tombol dinonaktifkan.
-- Jawaban sukses tampil dan tersedia kembali melalui riwayat tanggal WIB.
-- Fallback diberi label; 429, AI tidak tersedia, dan timeout menampilkan error tanpa menghapus pertanyaan.
-- Periksa riwayat sebelum mengulang request timeout untuk menghindari catatan ganda.
-- Tanggal berbeda menampilkan riwayat terkait; kegagalan riwayat dapat dicoba ulang.
-- Uji lebar HP 375 px, navigasi keyboard, dan lampirkan screenshot sebelum PR.
+## Pemeriksaan manual
 
-Uji end-to-end AI/database serta screenshot browser belum dilakukan. Jangan menyatakan FS-10 selesai sebelum verifikasi tersebut.
+- Login sebagai Owner dan pastikan tombol AI terlihat di lebar 375 px, tablet, dan desktop. Kasir dan Staf Dapur tidak melihat tombol tersebut.
+- Tekan tombol robot untuk membuka panel; tutup dengan tombol **X** dan dengan menekan area di luar panel.
+- Muat riwayat tanggal WIB, ubah tanggal, dan coba muat ulang saat terjadi kegagalan. Tombol retry harus nonaktif selama chat atau pemuatan riwayat berlangsung.
+- Kirim pertanyaan valid; pastikan jawaban dan riwayat tampil. Periksa confidence angka (misalnya `98%`) dan pastikan confidence `null` tidak menampilkan label.
+- Coba input kosong, batas 2.000 karakter, fallback, layanan AI tidak tersedia, rate limit, dan timeout. Pastikan tidak ada kirim ulang otomatis.
+- Pada HP 375 px, periksa tombol bulat, panel terbuka, dan panel saat keyboard muncul.
+- Tablet menggunakan menu hamburger untuk membuka sidebar; pilihan menu menutup drawer setelah navigasi.
+
+## Bukti tampilan
+
+Lampirkan screenshot aktual dari aplikasi pada lebar 375 px untuk tiga keadaan: tombol AI terlihat, panel terbuka, dan panel dengan keyboard terbuka. Jangan tampilkan kredensial atau data sensitif.
+
+## Batas verifikasi
+
+Tes kontrak dengan mock tidak membuktikan AI service live. End-to-end dengan AI service dilakukan setelah deployment tersedia; tes tersebut tidak menghalangi merge, tetapi wajib sebelum FS-10 dinyatakan selesai.
 
 ## Usulan baris CHANGELOG untuk deskripsi PR
 
-- [FS-10] Halaman asisten owner dengan pengiriman pertanyaan melalui backend, riwayat tanggal WIB, penanda fallback, dan penanganan error/timeout · README, user-guide, docs/testing/FS-10
+- [FS-10] Panel Asisten Madani AI dengan riwayat WIB, confidence, launcher kanan bawah, serta sidebar tablet yang dapat dibuka-tutup · frontend, user-guide, docs/testing/FS-10
