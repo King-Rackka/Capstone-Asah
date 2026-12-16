@@ -13,7 +13,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 
 | Tautan | URL |
 | --- | --- |
-| Aplikasi web (mobile-first) | [TODO] |
+| Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
 | Dokumentasi API AI service (Swagger) | [TODO]/docs |
 | Dasbor analisis (Streamlit) | [TODO] |
 | Video demo (10 menit) | [TODO] |
@@ -61,7 +61,7 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
 
-Status per 7 Des 2026:
+Status per 14 Des 2026:
 
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
@@ -69,16 +69,16 @@ Status per 7 Des 2026:
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
-| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai, halaman menyusul |
-| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Berjalan: setup AI service selesai, model intent sedang direview, endpoint belum |
-| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI belum |
+| Dashboard penjualan | Wajib | FS | Selesai: aktif di `/owner/reports`: omzet, transaksi, kerugian, produk sepanjang periode, aktivitas per jam, dan label data contoh |
+| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
+| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12); AI service belum di-deploy |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Belum; ChromaDB sudah disiapkan |
-| Sentiment analysis ulasan | Tambahan | AI | Belum |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG, endpoint `/chat`, dan panel owner sedang direview dan belum tersambung |
+| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` selesai; tampilan di halaman laporan menyusul |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
-| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; integrasi web menyusul) |
+| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–31 Des, integrasi web menyusul) |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
-| Payment gateway (QR) | Tambahan | FS | Belum |
+| Payment gateway (QR) | Tambahan | FS | Berjalan: pembayaran QR dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal belum |
 
 **Alur utama:** input stok freezer → mutasi goreng ke etalase → transaksi kasir → stock opname terkunci → owner memantau lewat dashboard dan chatbot.
 
@@ -117,8 +117,8 @@ flowchart TD
 | Backend | Express 5, TypeScript, Joi, Vitest |
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.11, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
-| Data science | Python, [TODO] library, Streamlit |
-| Deployment | Vercel (frontend), [TODO] (backend), [TODO] (AI service) |
+| Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Streamlit, psycopg |
+| Deployment | Vercel (frontend + backend functions), AI service menyusul |
 
 ## 5. Struktur repo
 
@@ -154,6 +154,19 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 
 **Akun demo:** `owner-seed@madani.local` (owner), `kasir-seed@madani.local` (kasir), `staf_dapur-seed@madani.local` (staf dapur) — password = nilai `SEED_PASSWORD` yang dipakai saat menjalankan skrip; akun `@gmail.com` hasil signup tetap nonaktif sampai owner mengaktifkannya.
 
+### Deployment (Vercel)
+
+Aplikasi demo di-deploy di Vercel sebagai **dua project dari satu repo**:
+
+| Project | Root Directory | Isi |
+| --- | --- | --- |
+| `madani-backend` | `backend` | Express 5 dijalankan sebagai Vercel Functions; `backend/api/index.ts` menangani seluruh request `/api/v1/*` lewat rewrite `backend/vercel.json` yang membawa path asli di query `original`, dengan `maxDuration` 60 detik |
+| `madani-pos` | `frontend` | React + Vite (SPA); `frontend/vercel.json` mem-proxy `/api/*` ke domain backend agar cookie refresh HttpOnly tetap same-origin |
+
+**URL produksi:** frontend https://madani-pos-madanipos.vercel.app · backend https://madani-backend-madanipos.vercel.app/api/v1
+
+Environment project backend: `NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `CORS_ORIGIN` (domain frontend), `INTERNAL_SERVICE_TOKEN`, dan `INCLUDE_DUMMY_DATA=true` untuk demo. Project frontend hanya membutuhkan `VITE_API_BASE_URL=/api/v1`; tidak ada secret di frontend. AI service belum di-deploy sehingga `AI_SERVICE_URL` dikosongkan dan endpoint chatbot membalas error yang jelas (FS-12).
+
 ## 7. Data
 
 <!-- Diisi: DS-02, DS-03, DS-04 (Abdur, Anggun) · Checklist DS F15, F18, F20; risiko PP-E "label dan keterbatasan data dummy di README" -->
@@ -169,7 +182,7 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 | Dataset intent (`intent_train.csv`, `intent_val.csv`, `intent_test.csv`, `oos_dev.csv`, `oos_val.csv`, `oos_test.csv`) | Tim DS & AI (`scripts/generate_intent_dataset.py`, acuan `docs/intent-definition.md`) | **Manual / Sintetis** | 831 baris teks 4 intent (`cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`) split ~66/17/17 per `group_id` (~62/19/19 untuk `tanya_sop` dan `keluhan` karena minimum 30 per val/test) dengan stratifikasi sub-topik (train 560, val 135, test 136, test 100% manual) + 120 baris out-of-scope (dev 60 untuk menyusun aturan domain, val 25, test 35). Dilengkapi variasi formal, informal, typo, singkatan, Sunda, dan Jawa Serang. Bebas duplikat dan tanpa kebocoran data |
 | Dataset sentimen ulasan (`sentiment_train.csv`, `sentiment_val.csv`, `sentiment_test.csv`) | Tim DS (`scripts/generate_sentiment_dataset.py`, acuan `docs/intent-definition.md` §7) | **Manual / Sintetis** | 320 baris ulasan berbahasa Indonesia 2 label (`positif`: 160, `negatif`: 160, rasio 1,00x) split 70/15/15 (train 224, val 48, test 48, test 100% manual); variasi formal, informal, Sunda, dan Jawa Serang; bebas duplikat & identitas pribadi; 12 kalimat ambigu dibuang |
 
-Semua baris dummy di database ditandai `is_dummy = true`. Keterbatasan data dummy seed 22 Nov dijelaskan di [data-science/README.md](data-science/README.md). Data mentah dari UMKM tidak disimpan di repo.
+Semua baris dummy di database ditandai `is_dummy = true`. Impor data demo November dijalankan dengan `backend/supabase/seed/seed_demo_november.mjs` (lihat [README seed](backend/supabase/seed/README.md)); script tidak mengubah saldo stok Desember. Keterbatasan data dummy seed 22 Nov dijelaskan di [data-science/README.md](data-science/README.md). Data mentah dari UMKM tidak disimpan di repo.
 
 ### Pengolahan data
 
@@ -242,7 +255,7 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 - **Fitur & pengaruh feature engineering:** Penambahan fitur lag dan rata-rata bergulir (`lag_1`, `lag_7`, `rolling_mean_3`, `rolling_mean_7` yang dihitung memakai `shift(1)` tanpa kebocoran masa depan) memangkas **MAE Ridge Regression sebesar 50,5%** (dari 6,59 menjadi 3,26 potong/hari).
 - **Pembagian data:** berbasis waktu (train 8–23 Nov, test 24–30 Nov 2026) untuk mencegah kebocoran data masa depan.
 - **Model terpilih dan alasannya:** **Ridge Regression (Fitur Lengkap, `ridge-v1`)** dipilih sebagai model ML utama berdasarkan skor MAE terendah di test set (3,26 potong/hari; MAPE 2,97% untuk evaluasi 1 hari, dan **MAE 3,24 / RMSE 4,15 / MAPE 2,97%** pada evaluasi berantai 7 hari; pemilihan berdasarkan skor test masih wajar pada 80 baris latih). Model ini lebih tahan overfitting dibanding tree ensemble pada sampel kecil dan siap menggabungkan tren serta kalender ketika data riil UMKM bertambah. (`Baseline Lag-7` mencatat MAE 2,97 karena pola simulasi 30 hari sangat periodik mingguan.)
-- **Keterbatasan:** Dilatih pada data simulasi dummy 30 hari tanpa variasi hari libur/promo/cuaca; karena tabel `stock_forecasts` tidak memiliki kolom `is_dummy`, output `stock_forecasts_202612_w1.csv` hanya diimpor ke **project demo** (bukan produksi), dan proyeksi 7 hari ke depan memakai prediksi berantai yang berpotensi mengakumulasi galat pada horizon lebih panjang.
+- **Keterbatasan:** Dilatih pada data simulasi dummy 30 hari tanpa variasi hari libur/promo/cuaca; karena tabel `stock_forecasts` tidak memiliki kolom `is_dummy`, output `stock_forecasts_202612_w1.csv` (1–31 Des 2026, 155 baris) hanya diimpor ke **project demo** (bukan produksi). Proyeksi Desember memakai prediksi rekursif (`lag_1`, `lag_7`, `rolling_mean` diambil dari prediksi hari sebelumnya), sehingga **makin jauh tanggal prediksi dari data latih November, akurasinya makin berkurang** akibat akumulasi galat.
 
 ## 9. Model AI dan chatbot
 
@@ -264,17 +277,19 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 
 Dataset intent disediakan oleh tim Data Science melalui DS-05 dengan mengacu pada [Intent Definition v1.2](docs/intent-definition.md).
 
-Dataset terdiri dari 831 pesan intent dan 110 pesan out-of-scope, dengan variasi bahasa formal, informal, singkatan, typo, bahasa Sunda, dan Jawa Serang.
+Dataset terdiri dari 831 pesan intent dan 120 pesan out-of-scope, dengan variasi bahasa formal, informal, singkatan, typo, bahasa Sunda, dan Jawa Serang.
 
 | Dataset | Jumlah | Penggunaan |
 | --- | ---: | --- |
 | Intent Training | 560 | Pelatihan classifier |
 | Intent Validation | 135 | Evaluasi dan pemilihan model |
 | Intent Testing | 136 | Evaluasi akhir classifier |
-| OOS Development | 50 | Pengembangan guardrail |
+| OOS Development | 60 | Pengembangan guardrail |
 | OOS Validation | 25 | Evaluasi guardrail |
 | OOS Testing | 35 | Evaluasi akhir guardrail |
-| **Total** | **941** | |
+| **Total** | **951** | |
+
+OOS Development bertambah dari 50 menjadi 60 pesan pada 10 Desember 2026 melalui [PR #45](https://github.com/rachmankirin/Capstone-Asah/pull/45). Hasil Hybrid Guardrail V4 di bawah masih memakai versi 50 pesan.
 
 Distribusi kelas training:
 
@@ -554,7 +569,7 @@ Output notebook dipertahankan untuk mendukung pemeriksaan reviewer. Pemeriksaan 
 | Input kosong / Gemini mati / keduanya mati | 422 / jawaban dari Ollama / fallback tanpa crash | [TODO] |
 | Login per role | Hanya halaman sesuai hak akses | [TODO] |
 | Transaksi kasir | Stok berkurang sesuai jumlah, tidak negatif | [TODO] |
-| Dashboard penjualan | Grafik sama dengan transaksi tersimpan | [TODO] |
+| Dashboard penjualan | Grafik sama dengan transaksi tersimpan | Lulus di DB testing: 21 transaksi / Rp387.000 dan aktivitas per jam cocok dengan query langsung ([bukti FS-08](docs/testing/FS-08/README.md)) |
 | Validasi pipeline data | Omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | Lulus (10/10 uji `DS-12` lolos: stok negatif/null dan subtotal salah ditolak, 0 leakage, output loader + filter dasbor untuk omzet, sisa stok per potongan, dan jam sibuk 100% sama dengan hitungan manual) |
 | Dasbor & model prediksi | Filter akurat, file salah ditolak, metrik sesuai target | Lulus (6/6 uji dasbor & `AppTest` lolos: filter akurat, file kosong/kolom salah ditolak; Ridge MAE 3,26 / MAPE 2,97%) |
 
@@ -576,7 +591,12 @@ Log pengujian lengkap: [TODO tautan].
 
 | Item | Dipakai untuk | Sumber / lisensi |
 | --- | --- | --- |
-| [TODO] | | |
+| Rekapitulasi stok & penjualan 22 Nov 2026 | Acuan primer simulasi seed (`DS-03`), EDA (`DS-07`), & model prediksi (`DS-08`) | Data primer UMKM Madani Fried Chicken (internal, tanpa PII) |
+| Dataset teks intent, OOS, & sentimen (`DS-05`, `DS-06`) | Pelatihan & evaluasi classifier chatbot (`AI-04`, `AI-09`, `AI-10`) | Kurasi manual & semi-sintetis tim DS & AI (internal tim) |
+| Python (`pandas`, `numpy`, `scikit-learn`) | Data wrangling, EDA, validasi pipeline, & model prediksi Ridge/RF/GBR | PSF / BSD-3-Clause |
+| `matplotlib`, `seaborn`, `streamlit` | Visualisasi grafik EDA/evaluasi & dasbor analitik interaktif (`DS-09`) | PSF / BSD-3-Clause / Apache-2.0 |
+| `psycopg` (`psycopg[binary]`) | Koneksi opsional dasbor Streamlit ke PostgreSQL/Supabase (`DS_DATABASE_URL`) | LGPL-3.0 |
+| [TODO path FS & AI] | Backend, Frontend, & AI Service | |
 
 ## 14. Tim
 

@@ -34,8 +34,8 @@ Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hany
 | Frontend | React JS v19.3.1, Vite v8.1.4, Tailwind v4.3.3, Axios v1.21.0 | Laravel 13, Webpack, Bootstrap v5.3.8 | FS |
 | Backend | Express.js + Joi (keputusan D1) | — | FS |
 | Database & auth | Supabase (PostgreSQL + Supabase Auth) | Firebase | FS |
-| Hosting frontend | Vercel | Netlify | FS |
-| Hosting backend | Free tier, belum dipilih (contoh di checklist B31: Render, Neon, Cloudflare Pages) | — | FS |
+| Hosting frontend | Vercel (Hobby), satu project Vite dari `frontend/` | Netlify | FS |
+| Hosting backend | Vercel Functions (Hobby), satu project Express dari `backend/` dengan `api/index.ts` dan rewrite di `vercel.json` | Render/Fly/Cloud Run | FS |
 | AI service | FastAPI, Python 3.11, validasi Pydantic, Swagger di /docs | Flask | AI |
 | Generation (utama) | Gemini API (Google); kuota gratis terbatas | Ollama SLM | AI |
 | SLM cadangan | Ollama: Qwen3 4B (utama), Llama 3.2 3B, Gemma 2 2B; batas RAM laptop ~12 GB | Model kandidat lain yang lolos evaluasi | AI |
@@ -209,10 +209,10 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | POST | /store/reopen | Kasir, owner | Buka ulang setelah tutup; alasan wajib, tercatat sebagai sesi baru (`session_no` naik) | FS-06 |
 | GET | /store/current | Kasir, owner | Status buka/tutup hari ini dan informasi sesi tertunda | FS-06 |
 | GET | /reports/daily?date= | Owner | Omzet, jumlah transaksi, item terlaris, kerugian | FS-08 |
-| GET | /reports/hourly?from=&to= | Owner | Penjualan dan penggorengan per jam | FS-08, DS-07 |
+| GET | /reports/hourly?from=&to= | Owner | Penjualan/penggorengan per jam dan peringkat produk sepanjang periode | FS-08, DS-07 |
 | GET | /reports/losses?from=&to= | Owner | Kerugian kasir vs kerugian toko, dipecah per kode alasan | FS-08 |
 | GET | /reports/cancellations?from=&to= | Kasir (hari ini), owner | Buku kas pembatalan: transaksi, alasan, penanggung, status lunas | FS-07, FS-08 |
-| POST, PUT | /opname, /opname/:id | Owner | Buka sesi (hanya di luar jam layanan), isi jumlah fisik | FS-09 |
+| POST, PUT | /opname, /opname/:id | Owner | Buka sesi (hanya di luar jam layanan), simpan jumlah fisik per batch secara atomik | FS-09 |
 | GET | /opname/:id | Owner | Hasil opname per sesi: selisih per item + akurasi per kategori | FS-09 |
 | POST | /opname/:id/lock | Owner | Kunci sesi; selisih otomatis menjadi movement `koreksi` | FS-09 |
 | POST | /chat | Owner | Teruskan ke AI service, simpan chat_logs | FS-10 |
@@ -243,7 +243,7 @@ Semua endpoint berikut memerlukan `Authorization: Bearer <access_token>` dan mem
 
 **Endpoint internal backend (dipanggil AI Service, bukan frontend)**
 
-Keduanya memakai token internal dan envelope `{success, data}`. Penanganan 401/403/404/5xx ada di bagian error.
+Keduanya memakai token internal dan envelope `{success, data}`. Tanpa token atau token salah → `401 UNAUTHORIZED`; bila `INTERNAL_SERVICE_TOKEN` belum diset di server → `503 AI_UNAVAILABLE` (bukan 500). Penanganan 403/404/5xx ada di bagian error. Token hanya dipegang backend dan AI service, tidak pernah dikirim ke frontend.
 
 `GET /internal/stock-summary`
 
@@ -258,6 +258,8 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 - Pencocokan nama paket juga dilakukan terhadap `paket_availability[].paket_nama`. Jika `paket_availability[].available` bernilai `null`, artinya ketersediaan paket tidak dibatasi stok dan harus ditampilkan sebagai tersedia, bukan 0.
 - Jika produk tidak ditemukan dalam `items` maupun `paket_availability`, AI Service menjawab "Produk itu belum terdaftar di sistem".
 - Jika produk ditemukan dalam `items` dengan `track_stock: false`, AI Service menjawab "Stok produk ini tidak dicatat di sistem". AI Service tidak boleh mengarang atau memperkirakan angka stok.
+- **Isolasi stok (F47-04):** jika lokasi saldo tidak sesuai kategori produk, seluruh saldo produk terdampak ditahan. Produk valid lain tetap dapat dijawab. Identitas katalog dipertahankan untuk domain checking dan pencocokan nama.
+- Ketersediaan paket ditahan selama terdapat produk terisolasi karena snapshot tidak memuat komposisi paket lengkap. Data yang ditahan bukan stok nol. Prinsip ini diterima pada review PR #47; perbaikan konsistensi kategori dan lokasi di backend ditangani terpisah oleh FS.
 
 ```json
 {
@@ -368,12 +370,81 @@ Chatbot hanya dipakai owner, jadi keluhan dicatat, bukan diteruskan. Generation 
   "status": "ok",
   "gemini": "up",
   "slm": "down",
-  "model": "<nama model generasi>",
+  "model": "<nama model Gemini yang dikonfigurasi>",
   "version": "0.1.0"
 }
 ```
 
-`gemini` dan `slm` bernilai `up` | `down` | `unknown`; keduanya diperlukan karena Gemini adalah engine utama dan Ollama cadangan. Usul: HTTP `200` selama service hidup, status engine ada di body (C6).
+
+`GET /health` diimplementasikan pada AI-08 sebagai
+endpoint diagnostik AI Service dan generation engine.
+
+Ketentuan implementasi C6 yang telah diuji secara lokal:
+
+- Endpoint tidak membutuhkan request body atau parameter.
+- HTTP `200` selama AI Service berhasil menyelesaikan
+  health check, termasuk ketika kedua engine berstatus
+  `down`.
+- `status`: bernilai `ok` sebagai indikator bahwa AI
+  Service berhasil merespons.
+- `gemini` dan `slm`: bernilai `up` | `down` | `unknown`.
+- `up`: pemeriksaan akses dan ketersediaan model berhasil.
+- `down`: pemeriksaan gagal, timeout, respons tidak valid,
+  atau model tidak tersedia.
+- `unknown`: konfigurasi engine belum lengkap.
+- `model`: nama model Gemini yang dikonfigurasi atau
+  `unknown` jika belum tersedia.
+- `version`: versi aplikasi FastAPI.
+
+Pemeriksaan Gemini menggunakan model metadata.
+Pemeriksaan Ollama menggunakan endpoint `/api/tags`
+dan memeriksa ketersediaan model yang dikonfigurasi.
+
+Kedua pemeriksaan dijalankan secara asynchronous
+dan paralel dengan application timeout 3 detik
+per engine, tanpa menjalankan generation.
+
+Status `up` tidak menjamin keberhasilan generation
+atau pemenuhan budget latency chatbot.
+
+Health check tidak mencakup pemeriksaan ChromaDB,
+classifier intent, atau konektivitas backend.
+
+**Keputusan C6 — Disepakati Ulya (AI) dan Fawwaz (FS)**
+
+Kebijakan health check dan autentikasi C6 telah disepakati melalui koordinasi WhatsApp antara Ulya dan Fawwaz.
+Hasil kesepakatan didokumentasikan pada 14 Desember 2026.
+
+- `GET /health` menggunakan autentikasi Bearer
+  `AI_SERVICE_TOKEN` melalui dependency bersama
+  `require_service_token` dari AI-05.
+- `GET /` tetap terbuka untuk pemeriksaan dasar aplikasi
+  dan deployment health probe.
+- Request tanpa token atau dengan token tidak valid
+  menghasilkan HTTP `401`.
+- Konfigurasi service token yang tidak tersedia pada
+  server menghasilkan HTTP `503`.
+- Request yang gagal autentikasi tidak menjalankan
+  pemeriksaan Gemini maupun Ollama.
+- HTTP `200` dikembalikan untuk health check yang
+  berhasil diselesaikan dengan autentikasi valid,
+  termasuk ketika kedua engine berstatus `down`.
+- Service token hanya digunakan pada komunikasi
+  antar-service dan tidak diteruskan ke frontend.
+
+Kebijakan akses tersebut telah diimplementasikan
+dan diverifikasi secara lokal berdasarkan review
+PR #43 serta disepakati oleh Ulya (AI) dan Fawwaz (FS)
+melalui koordinasi WhatsApp.
+
+Konfirmasi tertulis C6 telah diberikan oleh Fawwaz
+pada thread PR #43.
+
+Hasil pengujian tersedia pada
+[QA Report AI-08](testing/AI-08/README.md).
+
+Spesifikasi OpenAPI tersedia pada
+[OpenAPI AI Service](openapi-ai-service.json).
 
 `POST /predict-intent`
 
@@ -407,7 +478,7 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92 }`
 | 422 | Request gagal validasi Pydantic |
 | 503 | Konfigurasi `AI_SERVICE_TOKEN` pada server tidak tersedia |
 
-Perilaku respons autentikasi `401` dan `503` perlu dikonfirmasi dalam review kontrak bersama FS.
+Perilaku respons autentikasi `401` dan `503` mengikuti keputusan review kontrak AI-05 (PR #40) bersama Raditya (Full Stack). Respons tersebut berasal dari AI Service dan dipetakan oleh backend menjadi `502 AI_ERROR` sesuai kontrak komunikasi antar-service. `503 AI_UNAVAILABLE` pada backend digunakan apabila AI Service tidak dapat dihubungi atau mengalami timeout.
 
 Spesifikasi OpenAPI aktual tersedia di
 [openapi-ai-service.json](openapi-ai-service.json)
@@ -424,7 +495,7 @@ dan Swagger UI tersedia melalui `/docs` pada AI Service.
 
 Pengujian latency dilakukan pada localhost menggunakan Uvicorn dan HTTPX, secara berurutan setelah warm-up. Hasil tersebut bukan jaminan performa production, concurrent requests, atau cold start.
 
-**Status C2:** implementasi AI-05 saat ini hanya menjalankan classifier dan mengembalikan empat label intent beserta confidence. Usulan Ulya pada 9 Desember 2026 adalah mempertahankan guardrail `out_of_scope` pada `/chat` dan melanjutkan pengembangannya pada AI-09. Usulan masih menunggu konfirmasi FS (Fawwaz dan Raditya), sehingga C2 belum dinyatakan selesai.
+**Status C2:** **Disepakati:** Raditya pada 9 Des 2026 melalui PR #40; Ulya dan Fawwaz pada 13 Des 2026 melalui review PR #47. `/predict-intent` tetap classifier-only; guardrail hanya pada `/chat`. Evaluasi guardrail aktual dilanjutkan pada AI-09.
 
 `POST /chat`
 
@@ -433,16 +504,16 @@ Request: `{ "text": "<pertanyaan owner>", "user_role": "owner" }`
 Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92, "answer": "Paha Atas di freezer tersisa 12 potong.", "source": "database", "fallback": false }`
 
 - `user_role` berasal dari token terverifikasi backend (enum `profiles.role`), bukan input bebas klien. MVP: hanya `owner` yang boleh memanggil `/chat`; perluasan role butuh perubahan kontrak.
-- Input tidak valid → `422`. Pesan valid yang ditolak guardrail → `200` dengan `intent: out_of_scope` dan `source: out_of_scope`. Respons normal → `200`.
+- Input tidak valid menghasilkan `422`. Pesan valid yang secara eksplisit ditolak guardrail menghasilkan `200` dengan `intent: out_of_scope`, `confidence: null`, `source: out_of_scope`, dan `fallback: false`. Guardrail unavailable menghasilkan error service, bukan OOS. Respons normal menghasilkan `200`.
 - Klasifikasi intent, guardrail, dan routing dilakukan di dalam AI Service; backend tidak memanggil `/predict-intent` lebih dulu.
 - Classifier menentukan label berdasarkan teks pesan pengguna, tanpa mengakses dokumen SOP atau data aktual backend.
 - Pemeriksaan domain mempertimbangkan maksud pesan, variasi bahasa, dan konteks produk dinamis bila diperlukan. Nama produk dan paket mengikuti respons `/internal/stock-summary`; ketiadaan nama produk tidak otomatis menyebabkan penolakan OOS.
 - Retrieval dokumen SOP dilakukan setelah klasifikasi dan pemeriksaan guardrail pada jalur `tanya_sop`. Ketiadaan informasi SOP tidak mengubah intent menjadi `out_of_scope`.
 - Pengembangan dan evaluasi guardrail mengikuti `intent-definition.md` §6.2 dan §8.4. Confidence > 80% pada PRD AI-04 merupakan kriteria pelaporan evaluasi, bukan threshold penolakan wajib.
 - **Siapa menyusun jawaban:** untuk jalur database (`cek_stok_potongan`, `cek_omzet`), backend mengirim data terstruktur dari endpoint internal dan AI Service menyusun kalimatnya dengan **template**, tanpa LLM. Template wajib memakai angka, satuan, lokasi, dan periode persis dari data backend. Ini syarat AI-06 dan menjaga target < 5 detik. Generation (Gemini, cadangan Ollama) hanya untuk `tanya_sop`.
-- **`fallback`:** `false` selama jawaban masih berasal dari dokumen, termasuk saat Gemini gagal dan Ollama mengambil alih. `true` hanya bila Gemini dan Ollama sama-sama gagal sehingga dipakai jawaban cadangan.
+- **`fallback`:** `false` untuk jawaban RAG normal, termasuk saat Ollama berhasil mengambil alih Gemini dan ketika retrieval tidak menemukan informasi. `true` untuk jawaban cadangan SOP ketika kedua engine gagal, budget generation habis, terminal provider timeout, atau RAG provider tidak tersedia (F47-02/F47-03). Respons fallback yang ditangani tetap HTTP `200`, `intent: tanya_sop`, dan `source: fallback`. Unexpected provider errors tidak disamarkan sebagai fallback.
 - **`latency_ms`:** backend mengukur total waktu request `/chat` dan menyimpannya ke `chat_logs`. AI Service boleh mencatat latency internal untuk debugging.
-- **`confidence`:** selalu confidence klasifikasi intent, bukan keyakinan atas angka database, dan tidak boleh diisi `1.0` hanya karena jawaban berasal dari database. Apakah nilainya `null` untuk `out_of_scope`/`keluhan` masih terbuka (C3).
+- **`confidence` (C3):** field wajib hadir pada setiap respons sukses `/chat`. Empat intent valid, termasuk `keluhan` dan fallback SOP, menggunakan confidence classifier numerik pada rentang 0-1, dibulatkan maksimal empat angka desimal. Confidence bukan ukuran ketepatan angka database atau kualitas jawaban. Khusus `out_of_scope`, confidence wajib `null`. Raw classifier confidence tetap digunakan secara internal oleh guardrail. Aturan kondisional ditegakkan oleh `ChatResponse`.
 
 `POST /analyze-sentiment`
 
@@ -452,8 +523,89 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 
 - `text` wajib, di-trim, 1–2000 karakter setelah trim; kosong → `422`.
 - `label`: `positif` | `negatif`; label `netral` belum ada karena enum database baru dua nilai.
-- Alur: backend menyimpan `reviews` lebih dulu, lalu memanggil endpoint ini. Bila AI gagal, review tetap tersimpan dengan `sentiment = null` dan dapat dicoba ulang.
-- Sinkron/asinkron dan cara update `sentiment` masih terbuka (C5).
+
+- **Keputusan C5 (disepakati Ulya dan Fawwaz, 10 Desember 2026):** analisis sentimen menggunakan alur sinkron.
+- Backend menyimpan review ke tabel `reviews` terlebih dahulu, kemudian memanggil `POST /analyze-sentiment` dan menunggu hasil analisis.
+- Jika analisis berhasil, backend memperbarui `sentiment` dan `confidence` pada review yang telah disimpan.
+- Jika analisis gagal, review tetap tersimpan dengan `sentiment = null` dan `confidence = null`. Respons backend menyertakan informasi `analisis_gagal`.
+- Frontend menampilkan pesan "Gagal memuat" apabila analisis sentimen gagal.
+- Implementasi saat ini belum menyediakan retry otomatis maupun mekanisme analisis ulang terhadap review yang sama. Pengiriman ulang melalui `POST /reviews` merupakan pembuatan review baru, bukan retry terhadap review sebelumnya.
+- Mekanisme retry khusus tidak menjadi bagian dari lingkup integrasi saat ini dan dapat dibahas terpisah apabila diperlukan.
+
+**Keterbatasan dan kebijakan penggunaan model sentimen T09**
+
+Berdasarkan keputusan ketua/DS pada 10 Desember 2026 (PR #41), model T09 dipertahankan sebagai baseline integrasi sentiment analysis.
+
+**1. Hasil Evaluasi Model**
+
+| Metrik | Final Test Resmi | Diagnostic Testing |
+| --- | ---: | ---: |
+| Total sampel | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Tidak dilaporkan |
+| Negative recall | 83.33% | 0.00% |
+| Positive recall | 91.67% | 100.00% |
+
+Diagnostic testing menggunakan sampel manual tambahan dan bukan pengganti final test resmi.
+
+**2. Keterbatasan Model**
+
+- Belum konsisten dalam memahami negasi.
+- Kesulitan mengklasifikasikan ulasan pendek dan informal.
+- Belum optimal dalam menangani sentimen campuran.
+- Beberapa keluhan eksplisit terkait kualitas produk dan pelayanan masih diprediksi positif.
+- Model terindikasi mempelajari korelasi karakter yang kurang representatif terhadap makna sentimen.
+- Confidence model belum dikalibrasi.
+
+Contoh kesalahan prediksi: "Pelayanannya buruk dan sangat lama" diklasifikasikan sebagai positif dengan confidence 78.59%.
+
+**3. Kebijakan Penggunaan Operasional**
+
+- T09 digunakan sebagai baseline untuk integrasi `POST /analyze-sentiment`.
+- T09 digunakan untuk pengujian alur ulasan end-to-end.
+- Hasil analisis sentimen dapat ditampilkan untuk kebutuhan integrasi dan demonstrasi sistem.
+- **Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar pengambilan keputusan operasional** sampai tersedia kandidat model baru yang telah dievaluasi secara memadai.
+- Confidence tidak boleh dianggap sebagai jaminan kebenaran prediksi model.
+
+**4. Tindak Lanjut Pengembangan**
+
+Perbaikan kualitas model dilanjutkan melalui kandidat T10 sebagai tugas terpisah bersama tim AI dan DS, meliputi:
+
+- Penambahan data ulasan pendek, informal, negasi, dan keluhan eksplisit.
+- Eksplorasi kombinasi fitur word n-gram dan character n-gram.
+- Pemilihan kandidat menggunakan train dan development data.
+- Evaluasi akhir menggunakan test set independen baru.
+
+**5. Konsistensi Kontrak dan Artefak**
+
+- Artefak resmi model T09 tetap dipertahankan.
+- Configuration lock dan model manifest tidak diubah.
+- Tidak dilakukan retraining maupun pengulangan final test T09.
+- Kontrak request dan response `POST /analyze-sentiment` tetap dipertahankan.
+- Keputusan C5 mengenai analisis sentimen sinkron dan penanganan kegagalan tetap berlaku.
+
+Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-service/README.md).
+
+**Implementasi endpoint sentimen (AI-10):**
+
+- Autentikasi menggunakan header `Authorization: Bearer <AI_SERVICE_TOKEN>`.
+- Request divalidasi menggunakan Pydantic.
+- Confidence diperoleh dari probabilitas kelas hasil prediksi model.
+- Token tidak valid atau tidak tersedia pada request menghasilkan HTTP 401, mengikuti shared authentication AI-05.
+- Input tidak valid menghasilkan HTTP 422.
+- Kegagalan inference atau output model tidak valid menghasilkan HTTP 500.
+- Model tidak tersedia, gagal dimuat, atau gagal dalam pemeriksaan integritas menghasilkan HTTP 503.
+- Konfigurasi `AI_SERVICE_TOKEN` pada server yang tidak tersedia juga menghasilkan HTTP 503, mengikuti shared authentication AI-05.
+- Respons autentikasi HTTP 401 dan 503 mengikuti keputusan kontrak AI-05 bersama Raditya (Full Stack) pada PR #40, bukan keputusan autentikasi baru pada AI-10.
+- AI Service tidak mengakses database secara langsung.
+- Model tidak melakukan fitting ulang saat inference.
+- Mekanisme penyimpanan dan pembaruan review di backend mengikuti alur C5. AI Service hanya mengembalikan label dan confidence, tanpa mengelola ID review atau melakukan operasi database.
+- Kegagalan AI pada alur review tidak boleh menghapus review yang sudah tersimpan. Penanganan hasil analisis gagal mengikuti C5.
+- Implementasi endpoint dan error handling telah diuji menggunakan mock model dan artefak T09 asli.
+- Model T09 menggunakan lazy loading dengan verifikasi SHA-256 sebelum deserialisasi artefak model dan caching service.
+- Combined runtime verification E13 dan T09 telah dilakukan melalui temporary model path menuju worktree review PR #41. Hasil prediksi langsung model dan respons HTTP menunjukkan agreement 8/8 pada diagnostic samples.
+- Artefak resmi T09 sudah ada di `main` sejak PR #41 dan dimuat lewat default model path. Pengujian end-to-end bersama backend dan dashboard owner belum diselesaikan.
+- T09 dipertahankan sebagai baseline integrasi dan demonstrasi sesuai keputusan ketua/DS pada PR #41. Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar pengambilan keputusan operasional.
 
 **Format respons backend**
 
@@ -472,7 +624,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 - **Bahan dan produksi perkedel (owner, staf dapur)** — `GET /stock/production-balance` mengembalikan `data: {alokasi_perkedel, sisa_ke_perkedel, since}` dari ledger non-dummy. `since` adalah waktu mulai ledger. `GET /stock/production-allocations` mengembalikan `data: {date, alokasi_perkedel, sisa_ke_perkedel}` dari alokasi hari itu (WIB). `POST /stock/perkedel-production` menerima `{client_ref, used_cut, used_left, items:[{product_id, qty}], note?}` dengan dua jumlah bahan integer nonnegatif dan total 1–999. `items` berisi satu perkedel aktif yang melacak stok dengan `qty` hasil 1–999. Respons 201 berisi `data: {diproduksi, used_cut, used_left}`. Saldo bahan kurang ditolak dengan 409 `STOCK_INSUFFICIENT`.
 - **Idempotensi operasi 0022** — Koreksi batch dan produksi menerima UUID `client_ref` baru per operasi. Pengulangan dengan actor, operasi, dan payload identik menambahkan `deduplicated: true` ke hasil tersimpan. Ref yang dipakai untuk data berbeda ditolak dengan 400 `VALIDATION_ERROR`.
 - **Toko** — `POST /store/open` `{ "note"? }`; `POST /store/close` `{ "sisa_etalase": [ { "product_id", "qty_sisa" } ], "hasil_perkedel": [], "note"? }` → `{ "session", "warnings" }`; `POST /store/reopen` `{ "note" }` (≥5 karakter); `GET /store/current` → `{ "business_date", "sesi" }` dengan informasi sesi tertunda jika ada. Untuk strict closing, `hasil_perkedel` wajib kosong; `sisa_etalase` hanya memuat saldo ayam positif yang cocok dengan fisik.
-- **Laporan (owner)** — `GET /reports/daily?date=` → `{ "tanggal", "penjualan", "item_terlaris", "kerugian" }`; `/reports/hourly?from=&to=` → `{ "penjualan_per_jam", "penggorengan_per_jam" }`; `/reports/losses`; `/reports/cancellations` → `{ "pembatalan" }`; `include_dummy` owner menimpa env.
+- **Laporan (owner)** — `GET /reports/daily?date=` → `{ "tanggal", "penjualan", "item_terlaris", "kerugian", "data_contoh" }`; `/reports/hourly?from=&to=` → `{ "dari", "sampai", "penjualan_per_jam": [{"jam", "qty", "omzet"}], "penggorengan_per_jam": [{"jam", "qty_goreng"}], "peringkat_produk": [{"product_id", "nama", "qty"}], "data_contoh" }`. `peringkat_produk` menjumlah seluruh kategori produk aktif pada rentang tanggal yang diminta dan menyertakan produk tanpa penjualan dengan `qty: 0`; data aktivitas per jam dijumlahkan backend per jam WIB dan hanya untuk kategori `potongan_ayam`. Baris view dipaginasi agar batas 1.000 baris PostgREST tidak memotong hasil. `/reports/cancellations` mengembalikan `{ "pembatalan", "data_contoh" }`. `data_contoh` bernilai `true` hanya jika baris hasil laporan yang dikembalikan mengandung `is_dummy = true`; filter dummy tetap mengikuti `include_dummy` owner atau konfigurasi `INCLUDE_DUMMY_DATA`, dan parameter opsional `include_dummy` owner menimpa env.
 - **Opname (owner)** — `POST /opname` → `{ "session_id" }`; `GET /opname/:id` → `{ "sesi", "items", "akurasi_per_kategori" }`; `PUT /opname/:id` `{ "items": [ { "product_id", "location", "physical_qty" } ] }`; `POST /opname/:id/lock` → detail akhir.
 - **Chatbot & sentimen** — `POST /chat` `{ "text" }` → `{ "intent", "confidence", "answer", "source", "fallback", "latency_ms", "chat_log_id" }` (tersimpan di `chat_logs`); `GET /chat-logs?from=&to=&source=&intent=`; `POST /reviews` `{ "isi" }` → review (`sentiment: null` + `analisis_gagal` bila AI gagal — C5); `GET /reviews?from=&to=&sentiment=` (kasir hari ini).
 - **Prediksi (owner)** — `GET /forecasts?date=` → `{ "tanggal", "prediksi": [ { "product_id", "nama", "predicted_qty", "model_version" } ] }`.
@@ -525,35 +677,56 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
 | 429 | RATE_LIMITED | Terlalu banyak permintaan login/refresh/ubah password dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
-| 502 | AI_ERROR | AI Service membalas 5xx, JSON rusak, atau respons tidak sesuai kontrak |
-| 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi atau timeout; frontend menampilkan pesan jelas |
+| 502 | AI_ERROR | AI Service membalas error autentikasi 401 atau 503, error 5xx lainnya yang tidak dipetakan secara khusus, JSON rusak, atau respons tidak sesuai kontrak |
+| 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi, timeout/network failure, atau mengembalikan 503 dengan detail.code BACKEND_UNAVAILABLE atau CHAT_UNAVAILABLE pada /chat |
+
+**Kontrak error `/chat` (C4, review PR #47):**
+
+AI Service mengembalikan error layanan terstruktur dengan
+`detail.code` dan `detail.message`.
+
+| Kondisi | HTTP AI Service | detail.code | Mapping backend |
+| --- | --- | --- | --- |
+| Data internal backend yang diperlukan tidak tersedia | 503 | BACKEND_UNAVAILABLE | 503 AI_UNAVAILABLE |
+| Chat runtime atau keputusan guardrail tidak tersedia | 503 | CHAT_UNAVAILABLE | 503 AI_UNAVAILABLE |
+| Timeout/network failure backend ke AI Service | Tidak ada respons yang dapat digunakan | - | 503 AI_UNAVAILABLE |
+
+Mapping awal dibahas Ulya dan Fawwaz pada 13 Desember 2026 melalui review PR #47.
+Penyelarasan 14 Desember 2026 mengikuti implementasi PR #61 dan rekomendasi ketua:
+kedua kode layanan terstruktur pada /chat dipetakan menjadi 503 AI_UNAVAILABLE.
+Konfirmasi final bersama FS dan acceptance lintas service masih diperlukan.
+Error autentikasi dan 5xx lain yang tidak dipetakan secara khusus tetap menjadi 502 AI_ERROR.
+Error terstruktur AI Service telah diimplementasikan.
+Implementasi mapping backend ditangani FS melalui PR #61.
+Kompatibilitas AI-10, UI FS-12, dan acceptance lintas service
+masih perlu diverifikasi.
 
 **Timeout dan retry (usulan awal, diuji ulang):**
 
 | Arah / batas | Nilai awal | Catatan |
 | --- | --- | --- |
 | Backend → AI Service `/chat` | `AI_REQUEST_TIMEOUT_MS = 25000` | Safety net; harus lebih besar dari total budget generation di AI service |
-| AI Service → Backend internal | `INTERNAL_REQUEST_TIMEOUT_MS = 2000` | Jalur database harus < 5 detik; retry 1x hanya untuk 5xx, **tidak** untuk timeout |
+| AI Service → Backend internal | `INTERNAL_REQUEST_TIMEOUT_MS = 2000` | Target jalur database < 5 detik; implementasi AI-06 menggunakan application-level deadline 2 detik per request tanpa retry. Usulan retry 5xx belum diaktifkan |
 | Gemini API | `GEMINI_TIMEOUT_SECONDS = 8` | Engine utama generation (D4) |
 | Ollama cadangan | `SLM_TIMEOUT_SECONDS = 8` | Mulai hanya setelah Gemini gagal (D4) |
 | Total budget generation di AI Service | 20 detik | Gemini 8 + Ollama 8 + retrieval/overhead 4; saat budget habis → `200` `fallback: true` |
 
-- **Jalur database** (`cek_stok_potongan`, `cek_omzet`, guardrail, `keluhan`) tidak memakai generation: batas AI→backend 2 detik, tanpa retry timeout, sehingga total tetap < 5 detik.
-- **Jalur generation** (`tanya_sop`): backend timeout 25 detik > budget AI 20 detik, sehingga jawaban fallback masih sampai ke user sebelum backend memutus. Backend hanya membalas `503 AI_UNAVAILABLE` bila AI service tidak terjangkau atau melewati 25 detik.
+- **Jalur database**: Stock Service dan Sales Service menggunakan deadline internal maksimal 2 detik per request tanpa retry. Jalur non-generation menargetkan latency di bawah 5 detik; pencapaian aktual harus diverifikasi melalui acceptance testing.
+- **Jalur generation** (`tanya_sop`): backend timeout 25 detik lebih besar daripada budget generation 20 detik agar fallback memiliki kesempatan sampai sebelum backend memutus request. Mapping `503 AI_UNAVAILABLE` mengikuti C4, termasuk `BACKEND_UNAVAILABLE`, `CHAT_UNAVAILABLE`, timeout, dan network failure. Latency aktual masih perlu diverifikasi.
 - Backend **tidak** melakukan retry otomatis pada `/chat` agar `chat_logs` tidak tercatat ganda. Bila nanti ditambahkan, wajib memakai idempotency key (`client_ref`).
-- Kegagalan generation tidak menjadi error. Gemini gagal (error, timeout, kuota habis) → AI service mencoba Ollama, dan `fallback` tetap `false` karena jawaban masih berasal dari dokumen. Ollama juga gagal atau budget 20 detik habis → `200` dengan `fallback: true` dan jawaban cadangan (Project Plan revisi bagian F). Target waktu: `/predict-intent` < 2 detik (Project Plan F), jawaban stok/omzet lewat chatbot < 5 detik (indikator interview).
-- Untuk `cek_stok_potongan` dan `cek_omzet`, kegagalan endpoint internal **bukan** fallback generation: AI tidak boleh mengarang angka dan harus mengembalikan error yang jelas ke backend (bentuk responsnya C4).
+- Kegagalan generation yang ditangani menghasilkan failover atau fallback. Gemini gagal dapat dilanjutkan ke Ollama; jika Ollama berhasil, `fallback: false`. Kedua engine gagal, budget habis, terminal provider timeout, atau RAG provider tidak tersedia menghasilkan HTTP 200 dengan `source: fallback` dan `fallback: true`. Unexpected provider errors tidak disamarkan sebagai fallback. Target `/predict-intent` tetap < 2 detik dan jalur stok/omzet < 5 detik.
+- Untuk `cek_stok_potongan` dan `cek_omzet`, kegagalan endpoint internal yang diperlukan bukan fallback generation. AI tidak boleh mengarang angka dan mengembalikan error terstruktur sesuai C4. Kegagalan katalog tidak otomatis menyebabkan OOS.
 
-**Butir kontrak yang masih terbuka:**
+**Status keputusan kontrak (C1-C7):**
 
 | # | Butir | Kondisi sekarang | Pemilik | Target |
 | --- | --- | --- | --- | --- |
 | C1 | Timeout dan budget generation | **Disepakati FS dan AI, 28 Nov:** jalur database < 5 detik (internal 2 detik, tanpa retry timeout, jawaban pakai template); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 detik; backend 25 detik | Ulya + Fawwaz | selesai |
-| C2 | Guardrail di `/predict-intent` | **Usulan AI, 9 Des 2026:** implementasi AI-05 saat ini bersifat classifier-only dengan empat label intent dan confidence. Guardrail `out_of_scope` diusulkan tetap pada `/chat` dan dikembangkan pada AI-09. Keputusan belum final, menunggu konfirmasi FS (Fawwaz dan Raditya). | Ulya | sebelum AI-05 (pending review) |
-| C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
-| C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
-| C5 | Sinkron/asinkron sentimen | Usulan backend simpan review lalu panggil `/analyze-sentiment`; mekanisme update `sentiment` belum final | Ulya + Fawwaz | sebelum AI-10 |
-| C6 | Bentuk `/health` dan status HTTP | Usulan `{status, gemini, slm, model, version}` dengan `200` | Ulya | sebelum AI-08 |
+| C2 | Guardrail di `/predict-intent` | **Disepakati:** Raditya pada 9 Des 2026 melalui PR #40; Ulya dan Fawwaz pada 13 Des 2026 melalui review PR #47. `/predict-intent` tetap classifier-only; guardrail hanya pada `/chat`. Evaluasi guardrail aktual dilanjutkan pada AI-09. | Ulya + Fawwaz | keputusan selesai |
+| C3 | `confidence` untuk jawaban non-model | **Disepakati Ulya dan Fawwaz, 13 Des 2026:** `confidence` wajib hadir; `null` khusus `out_of_scope`, numerik 0-1 untuk empat intent valid termasuk keluhan. Implementasi dan OpenAPI diperbarui pada 14 Des 2026. | Ulya + Fawwaz | keputusan selesai |
+| C4 | Respons `/chat` saat endpoint internal gagal | **Penyelarasan 14 Des 2026:** mengikuti implementasi PR #61 dan rekomendasi ketua, `503 BACKEND_UNAVAILABLE` dan `503 CHAT_UNAVAILABLE` sama-sama dipetakan menjadi `503 AI_UNAVAILABLE`, termasuk timeout/network failure. Error autentikasi dan 5xx lain tetap `502 AI_ERROR`. Konfirmasi final FS dan acceptance lintas service masih diperlukan. | Ulya + Fawwaz | mapping diselaraskan; konfirmasi FS dan integrasi pending |
+| C5 | Sinkron/asinkron sentimen | **Disepakati Ulya (AI) dan Fawwaz (FS), 10 Des 2026:** alur sinkron; backend menyimpan review terlebih dahulu, lalu memanggil `/analyze-sentiment` dan memperbarui `sentiment` serta `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`. Frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
+| C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | **Disepakati Ulya (AI) dan Fawwaz (FS) melalui WhatsApp:** `GET /health` menggunakan Bearer `AI_SERVICE_TOKEN`; `GET /` tetap public untuk deployment health probe. Format `{status, gemini, slm, model, version}` dengan status engine `up`, `down`, atau `unknown`. HTTP `200` untuk health check yang berhasil diselesaikan, termasuk ketika kedua engine down; `401` untuk token request tidak tersedia atau tidak valid; `503` jika konfigurasi token server tidak tersedia. Service token tidak diteruskan ke frontend. Implementasi dan pengujian lokal telah selesai. | Ulya + Fawwaz | Disepakati; dikonfirmasi Fawwaz pada PR #43 |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
 
 ## Alur data Data Science
@@ -615,9 +788,12 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | Input salah atau kosong | Joi di backend (400), Pydantic di AI service (422) | Pesan per kolom yang salah |
 | Stok tidak cukup | Fungsi Postgres → 409 STOCK_INSUFFICIENT | "Stok Paha Atas di etalase tidak cukup" |
 | Gemini error, timeout, atau kuota habis | AI service → beralih ke Ollama | Jawaban tetap muncul, mungkin lebih lambat |
-| Gemini dan Ollama sama-sama gagal | AI service → 200 dengan `fallback: true` | Jawaban cadangan, aplikasi tidak crash |
+| Gemini dan Ollama sama-sama gagal, budget habis, terminal provider timeout, atau RAG provider tidak tersedia | AI Service: 200, source fallback, fallback true | Jawaban cadangan SOP |
+| Data backend yang diperlukan tidak tersedia | AI Service: 503 BACKEND_UNAVAILABLE; mapping sesuai C4 | Data belum tersedia, tanpa angka buatan |
+| Chat runtime atau guardrail unavailable | AI Service: 503 CHAT_UNAVAILABLE; mapping sesuai C4 | Asisten sementara tidak tersedia, bukan OOS |
+| Lokasi saldo tidak sesuai kategori | Isolasi produk dan penahanan ketersediaan paket F47-04 | Informasi stok terdampak belum tersedia |
 | AI service mati | Backend → 503 AI_UNAVAILABLE | Pesan bahwa asisten sedang tidak tersedia; fitur lain tetap jalan |
-| Pertanyaan di luar topik | Guardrail AI service | Penolakan sopan, hanya melayani operasional toko |
+| Pertanyaan di luar topik | Guardrail AI Service: HTTP 200, out_of_scope, confidence null | Penolakan sopan |
 | Jawaban tidak ada di dokumen SOP | Pipeline RAG | "Informasi belum tersedia" dan arahan ke manager |
 | Data grafik bermasalah | Backend / dashboard | Laporan ditampilkan sebagai tabel |
 | Stok sistem tidak sesuai fisik | Riwayat ledger + koreksi beralasan | Selisih terlihat di sesi opname; cadangan sementara spreadsheet |

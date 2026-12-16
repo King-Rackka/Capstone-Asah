@@ -34,9 +34,9 @@ const createSchema = Joi.object({
   isi: Joi.string().trim().min(1).max(1000).required(),
 });
 
-const listQuery = Joi.object({
-  from: dateField.default(wibToday()),
-  to: dateField.default(wibToday()),
+export const listQuery = Joi.object({
+  from: dateField.default(() => wibToday()),
+  to: dateField.default(() => wibToday()),
   sentiment: Joi.string().valid('positif', 'negatif'),
 });
 

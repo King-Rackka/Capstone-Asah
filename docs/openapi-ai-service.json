@@ -59,6 +59,148 @@
         ]
       }
     },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Check AI Service health",
+        "description": "Memeriksa status AI Service, Gemini, dan Ollama menggunakan autentikasi antar-service.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token"
+          },
+          "503": {
+            "description": "Service authentication unavailable"
+          }
+        },
+        "security": [
+          {
+            "AIServiceBearer": []
+          }
+        ]
+      }
+    },
+    "/analyze-sentiment": {
+      "post": {
+        "tags": [
+          "Sentiment Analysis"
+        ],
+        "summary": "Analyze customer review sentiment",
+        "description": "Classify a customer review into positive or negative sentiment and return model confidence.",
+        "operationId": "analyze_sentiment_analyze_sentiment_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentimentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentimentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token"
+          },
+          "500": {
+            "description": "Sentiment analysis failed"
+          },
+          "503": {
+            "description": "Sentiment service unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AIServiceBearer": []
+          }
+        ]
+      }
+    },
+    "/chat": {
+      "post": {
+        "tags": [
+          "Chatbot"
+        ],
+        "summary": "Chat with Madani Fried Chicken assistant",
+        "description": "Delegate an authenticated owner request to the routing service.",
+        "operationId": "chat_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token"
+          },
+          "503": {
+            "description": "Chat, authentication, or backend unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AIServiceBearer": []
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -78,6 +220,115 @@
   },
   "components": {
     "schemas": {
+      "ChatRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Pertanyaan atau pesan owner kepada chatbot.",
+            "examples": [
+              "Paha atas di freezer sisa berapa?"
+            ]
+          },
+          "user_role": {
+            "type": "string",
+            "const": "owner",
+            "title": "User Role",
+            "description": "Role pengguna yang telah diverifikasi backend. Chatbot MVP hanya dapat digunakan oleh owner.",
+            "examples": [
+              "owner"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "user_role"
+        ],
+        "title": "ChatRequest",
+        "description": "Request schema for POST /chat."
+      },
+      "ChatResponse": {
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "cek_stok_potongan",
+              "cek_omzet",
+              "tanya_sop",
+              "keluhan",
+              "out_of_scope"
+            ],
+            "title": "Intent",
+            "description": "Intent yang digunakan untuk routing chatbot, termasuk out_of_scope dari guardrail.",
+            "examples": [
+              "cek_stok_potongan"
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence",
+            "description": "Confidence klasifikasi intent pada skala 0 sampai 1 untuk empat intent yang didukung. Dibulatkan menjadi maksimal empat angka desimal pada response API. Bernilai null khusus untuk intent out_of_scope.",
+            "examples": [
+              0.9801,
+              null
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Answer",
+            "description": "Jawaban chatbot kepada owner.",
+            "examples": [
+              "Paha Atas di freezer tersisa 12 potong."
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "database",
+              "rag",
+              "keluhan",
+              "out_of_scope",
+              "fallback"
+            ],
+            "title": "Source",
+            "description": "Sumber atau jalur penyusunan jawaban.",
+            "examples": [
+              "database"
+            ]
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback",
+            "description": "Bernilai true hanya ketika jawaban cadangan generation digunakan pada jalur SOP.",
+            "examples": [
+              false
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent",
+          "confidence",
+          "answer",
+          "source",
+          "fallback"
+        ],
+        "title": "ChatResponse",
+        "description": "Response schema for POST /chat."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -90,6 +341,71 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "description": "Status AI Service.",
+            "examples": [
+              "ok"
+            ]
+          },
+          "gemini": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "unknown"
+            ],
+            "title": "Gemini",
+            "description": "Status pemeriksaan Gemini API.",
+            "examples": [
+              "up"
+            ]
+          },
+          "slm": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "unknown"
+            ],
+            "title": "Slm",
+            "description": "Status pemeriksaan Ollama SLM.",
+            "examples": [
+              "down"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "Model Gemini yang dikonfigurasi.",
+            "examples": [
+              "gemini-3.5-flash-lite"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Versi AI Service.",
+            "examples": [
+              "0.1.0"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "gemini",
+          "slm",
+          "model",
+          "version"
+        ],
+        "title": "HealthResponse",
+        "description": "AI Service health response based on contract C6."
       },
       "PredictIntentRequest": {
         "properties": {
@@ -145,6 +461,45 @@
         ],
         "title": "PredictIntentResponse",
         "description": "Response schema for POST /predict-intent."
+      },
+      "SentimentRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SentimentRequest"
+      },
+      "SentimentResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "enum": [
+              "positif",
+              "negatif"
+            ],
+            "title": "Label"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "confidence"
+        ],
+        "title": "SentimentResponse"
       },
       "ValidationError": {
         "properties": {

@@ -34,6 +34,7 @@ def require_service_token(
 
     if (
         credentials is None
+        or credentials.scheme.lower() != "bearer"
         or not compare_digest(
             credentials.credentials.encode("utf-8"),
             expected_token.encode("utf-8"),

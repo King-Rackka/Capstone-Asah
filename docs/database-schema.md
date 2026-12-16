@@ -600,6 +600,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0021_post_close_guard_and_batch_idempotency.sql` | `STORE_CLOSED` untuk void/cancel-ojol milik sesi tanggal tertutup; tabel `stock_batch_refs` (idempotensi batch, §5.15); duplikat produk ditolak di fry/produksi |
 | `0022_inventory_enhancement.sql` | Ledger dan saldo bahan perkedel, koreksi stok batch, serta saldo awal dan penyesuaian bahan melalui RPC owner |
 | `0023_ds_reader_perkedel.sql` | Akses baca DS ke ledger bahan perkedel: view `v_perkedel_material_movements` + grant `ds_reader`/`ds_writer` (§9.1.1, §FS-06) |
+| `0024_opname_batch_fill.sql` | RPC `fn_fill_opname_batch` untuk menyimpan jumlah fisik opname sekaligus dalam satu transaksi (§7.4) |
 
 Contoh bentuk tabel inti:
 
@@ -889,6 +890,7 @@ Hanya menulis movement bertipe `koreksi` dengan `reason` wajib. **Hanya owner** 
 Belum ada di system design, diusulkan di sini karena penyalinan saldo dan penguncian harus atomik.
 
 - `fn_open_opname(p_actor uuid) returns uuid` — menolak bila sudah ada sesi `draft` (`OPNAME_ALREADY_OPEN`); menyalin semua baris `stock_balances` ke `opname_items.system_qty`.
+- `fn_fill_opname_batch(p_session_id uuid, p_actor uuid, p_items jsonb) returns integer` — memvalidasi Owner aktif dan sesi `draft`, lalu memperbarui seluruh item yang dikirim dengan satu statement. Bila ada produk/lokasi yang tidak cocok atau jumlah tidak valid, seluruh batch dibatalkan. RPC ini menggantikan update satu item per request agar penyimpanan sesi besar tidak timeout atau tersimpan sebagian.
 - `fn_lock_opname(p_session_id uuid, p_actor uuid) returns void` — `draft` → `locked`, isi `locked_by`/`locked_at`; sesi `locked` tidak bisa diubah (`OPNAME_LOCKED`).
 
 **Opname hanya boleh dibuka saat toko tidak melayani.** `system_qty` adalah foto saldo pada detik sesi dibuka; kalau penjualan dan penggorengan tetap jalan selama owner menghitung, angkanya sudah bergeser dan selisihnya palsu — target akurasi ≥ 95% jadi tidak mungkin dicapai. Karena itu `fn_open_opname` menolak bila ada sesi toko `open` (`STORE_OPEN`), dan pesannya mengarahkan owner membuka opname sebelum toko buka atau setelah tutup.
@@ -1037,6 +1039,8 @@ Semua view memakai `created_at at time zone 'Asia/Jakarta'` agar tanggal/jam men
 2. `/internal/sales-summary` **tidak menerima** parameter `include_dummy` dan selalu mengikuti env, supaya AI service tidak bisa ikut menghitung data seed di project produksi. Tanpa aturan ini, data seed DS dan data asli bercampur di laporan yang dilihat Mas Fawad, dan angka omzet demo tidak bisa dibedakan dari data karangan.
 
 > **Peringatan strategi seed:** impor langsung ke `transactions`/`transaction_items`/`stock_movements` **tidak** mengubah `stock_balances` (impor tidak lewat fungsi), sehingga `v_stock_reconciliation` menunjukkan selisih — yang oleh dokumen ini sendiri didefinisikan sebagai bug. **Keputusan Q2 (28 Nov):** seed diimpor ke **project Supabase demo yang terpisah** dari produksi, dan di project itu `stock_balances` wajib sama dengan ledger setelah impor (`v_stock_reconciliation = 0`). Caranya ditentukan FS: impor lewat fungsi dengan `created_at` eksplisit, atau langkah seed yang membangun saldo dari ledger. Lihat `open-questions` Q2.
+
+**Catatan FS-14 (15 Des 2026):** impor data demo November sengaja tidak mengubah `stock_balances` agar saldo Desember yang dipakai demo tetap utuh. Karena `v_stock_reconciliation` saat ini masih menjumlahkan seluruh ledger (termasuk dummy), hasilnya menunjukkan **18 dari 24** pasangan produk/lokasi berselisih — ini wajar untuk seed historis dan bukan bug operasional. Perbaikan view agar hanya menghitung movement non-dummy direncanakan di PR terpisah; sampai itu, catatan Q2 di atas berlaku untuk seed yang membangun saldo, bukan impor historis ini.
 
 | View | Kolom utama | Dipakai |
 | --- | --- | --- |
@@ -1409,7 +1413,7 @@ Semua baris di bawah adalah **keputusan Radit & Fawwaz** sebagai pemilik H-02, d
 
 ## FS-06 — Ledger bahan perkedel dan koreksi persediaan
 
-Migrasi `0022_inventory_enhancement.sql` menambahkan dua tabel dan satu view. Migrasi `0023_ds_reader_perkedel.sql` menambahkan satu view baca untuk DS dan membuka akses `ds_reader`/`ds_writer` (pola §9.1.1 — tabel dasar tetap terkunci RLS tanpa policy).
+Migrasi `0022_inventory_enhancement.sql` menambahkan dua tabel dan satu view. Migrasi `0023_ds_reader_perkedel.sql` menambahkan satu view baca untuk DS dan membuka akses `ds_reader`/`ds_writer` (pola §9.1.1 — tabel dasar tetap terkunci RLS tanpa policy). Migrasi `0024_opname_batch_fill.sql` menambahkan RPC untuk menyimpan item opname secara batch dan atomik.
 
 | Objek | Isi dan akses |
 | --- | --- |

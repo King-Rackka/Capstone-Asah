@@ -66,4 +66,4 @@ for (const user of users) {
   console.log(`Siap: ${user.email} (${user.role})`);
 }
 
-console.log('Selesai. Ingat: nonaktifkan atau hapus akun seed sebelum demo ke mitra.');
+console.log('Selesai. Ingat: nonaktifkan akun seed sebelum demo ke mitra; akun yang sudah punya riwayat tidak bisa dihapus.');

@@ -14,6 +14,28 @@ describe('config/env', () => {
     expect(env.NODE_ENV).toBe('test');
   });
 
+  it('memberi default kosong untuk token service opsional', () => {
+    const saved = {
+      ai: process.env.AI_SERVICE_TOKEN,
+      internal: process.env.INTERNAL_SERVICE_TOKEN,
+    };
+    delete process.env.AI_SERVICE_TOKEN;
+    delete process.env.INTERNAL_SERVICE_TOKEN;
+    resetEnvCache();
+
+    try {
+      const env = getEnv();
+      expect(env.AI_SERVICE_TOKEN).toBe('');
+      expect(env.INTERNAL_SERVICE_TOKEN).toBe('');
+    } finally {
+      if (saved.ai === undefined) delete process.env.AI_SERVICE_TOKEN;
+      else process.env.AI_SERVICE_TOKEN = saved.ai;
+      if (saved.internal === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+      else process.env.INTERNAL_SERVICE_TOKEN = saved.internal;
+      resetEnvCache();
+    }
+  });
+
   it('menolak env tanpa kredensial Supabase', () => {
     const saved = {
       url: process.env.SUPABASE_URL,

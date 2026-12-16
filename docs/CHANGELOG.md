@@ -4,7 +4,45 @@ Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Proje
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
+## Minggu 4 · 11–20 Des 2026
+
+- 2026-12-15 · [AI-08] Status keputusan C6 (`/health` pakai Bearer `AI_SERVICE_TOKEN`, `/` tetap public) diselaraskan jadi sudah dikonfirmasi tertulis oleh Fawwaz di PR #43, di 12 referensi; tanpa perubahan kode maupun kontrak API · ai-service/README, open-questions, system-design, docs/testing/AI-08
+
+- 2026-12-15 · [FS-12] Backend memetakan `detail.code` `CHAT_UNAVAILABLE`/`BACKEND_UNAVAILABLE` dari AI service menjadi 503 `AI_UNAVAILABLE` (C4); error 5xx lain memakai pesan umum tanpa meneruskan pesan mentah AI service · api-contract
+
+- 2026-12-15 · [FS-14] Impor data demo November sekali jalan (menolak duplikat, tanpa `--force`); saldo stok Desember tidak berubah dan selisih rekonsiliasi seed historis didokumentasikan · README, seed README, docs/testing/FS-14, database-schema
+
+- 2026-12-15 · [FS-08] Halaman laporan penjualan owner di `/owner/reports`: omzet, transaksi, kerugian, tren harian, aktivitas per jam khusus potongan ayam, peringkat produk sepanjang periode, label data contoh, dan pagination berurutan untuk data lebih dari 1.000 baris; angka dicocokkan dengan transaksi di DB testing · README, user-guide, system-design, frontend/README, docs/testing/FS-08
+
+- 2026-12-15 · [docs] Target internal video demo 10 menit dipindah dari 16 ke 18 Des (keputusan ketua) · PRD
+
+- 2026-12-15 · [AI-06] Endpoint `POST /chat`: routing intent E13 ke stok, omzet, SOP, keluhan, dan penolakan di luar topik; jawaban stok dan omzet pakai template dari data backend, `confidence` null khusus `out_of_scope` (C3), error terstruktur `BACKEND_UNAVAILABLE`/`CHAT_UNAVAILABLE` (C4); guardrail dan RAG dipasang di PR terpisah · ai-service/README, system-design, open-questions, openapi-ai-service.json, docs/testing/AI-06
+
+- 2026-12-14 · [FS-12] Tanggal bawaan WIB dihitung per request pada laporan, stok, ulasan, riwayat chat, endpoint internal, dan prediksi; sebelumnya tanggal tetap sejak server menyala · tanpa perubahan dokumen
+
+- 2026-12-14 · [FS-14] Token internal dan klien AI aman saat environment kosong: balasan 401/503 yang jelas, bukan 500 · system-design
+
+- 2026-12-14 · [FS-04] Konfigurasi deploy Vercel frontend dan backend: Express sebagai fungsi dengan rewrite path, parameter query (`date`, `from`, `to`, `location`) tetap diteruskan, dan proxy `/api/*` satu domain agar cookie refresh tetap terkirim · README, system-design
+
+- 2026-12-14 · [DS-08] Prediksi stok diperpanjang ke 1–31 Des 2026 (155 baris) dengan catatan bahwa akurasi menurun pada horizon jauh, serta library DS dan sumber data dilengkapi di README · README, data-science/README, data-dictionary, notebook DS-08
+
+- 2026-12-14 · [AI-08] Failover generation Gemini → Ollama asinkron dengan fallback statis, health check berautentikasi, dan validasi jawaban untuk RAG AI-07; keputusan C6 dicatat, dengan 296 tes regresi dan 10 smoke test endpoint lulus · ai-service/README, system-design, open-questions, openapi-ai-service.json, docs/testing/AI-08
+
+- 2026-12-14 · [FS-09] Stock opname disimpan sekaligus dalam satu transaksi (`fn_fill_opname_batch`, migrasi 0024): hitungan boleh disimpan bertahap, sesi tersimpan yang sudah tidak ada dibersihkan, dan ada konfirmasi sebelum menutup dengan perubahan yang belum disimpan · database-schema, system-design, user-guide, frontend/README, docs/testing/FS-09
+
+- 2026-12-14 · [AI-10] Endpoint analisis sentimen `/analyze-sentiment` dengan integrasi model T09 (verifikasi SHA-256), autentikasi antar-service yang sama dengan AI-05, OpenAPI, dan pengujian API · ai-service/README, system-design, openapi-ai-service.json, docs/testing/AI-10
+
+- 2026-12-14 · [docs] Status fitur README per 14 Des dan jumlah dataset OOS disamakan dengan data terbaru (OOS 120, total 951) · README
+
+- 2026-12-13 · [AI-10] Model sentimen T09 (Character TF-IDF + Logistic Regression) dengan final test Macro-F1 87,48%, export pipeline Joblib, configuration lock, dan verifikasi artefak; diterima ketua/DS sebagai baseline dengan keterbatasan terdokumentasi; C5 (analisis sentimen sinkron, review tetap tersimpan dengan `sentiment = null` saat gagal) dikonfirmasi tertulis oleh Fawwaz (FS) 13 Des · ai-service/README, system-design, open-questions
+
+- 2026-12-11 · [AI-07] Draf v0 SOP operasional (`ai-service/sop_docs/sop-operasional-madani.md`) sebagai sumber RAG `tanya_sop`: 17 bagian (peran + 16 prosedur) dari user guide, wawancara mitra 18 Okt, dan keputusan FS 19 Nov, satu bagian per prosedur, daftar topik yang sengaja tidak dimuat; belum dikonfirmasi Mas Fawad (7 bagian ditandai) · ai-service/README, PRD
+
 ## Minggu 3 · 4–10 Des 2026
+
+- 2026-12-10 · [DS-05] Tambah 10 OOS bernegasi buatan ketua/DS ke `oos_dev` (60 baris) untuk penyusunan aturan guardrail AI-09 · data-science/README, README
+
+- 2026-12-10 · [AI-05] Integrasi classifier E13 ke endpoint `/predict-intent` dengan validasi Pydantic, autentikasi antar-service, automated testing, Swagger, dan HTTP latency testing · ai-service/README, system-design, open-questions, openapi-ai-service.json, docs/testing/AI-05
 
 - 2026-12-09 · [AI-04] Classifier intent E13 (char_wb TF-IDF 3–5 + Logistic Regression, bobot kelas keluhan ×4) dikunci (`intent_e13_lock.json`) dan diexport (`intent_e13.joblib`, SHA-256 tercatat di README); final test satu kali di `intent_test`: Macro-F1 90,64%, recall keluhan 88,57%, FRR 1,47%; recall keluhan dan confidence skenario keluhan (57,21%) belum mencapai target dan diterima ketua sebagai keterbatasan tanpa tuning ulang; guardrail Hybrid V4 masih sementara (final dan `oos_test` di AI-09); `backend_client` dan `product_context_service` untuk konteks produk dinamis dari `/internal/stock-summary` · README, ai-service/README, ai-service/models, ai-service/notebooks
 

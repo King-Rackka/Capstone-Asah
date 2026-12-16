@@ -1,6 +1,6 @@
 # Panduan Pengguna — Madani Fried Chicken
 
-Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06), serta POS dan transaksi (FS-07).
+Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06), POS dan transaksi (FS-07).
 
 ## 1. Login dan logout
 
@@ -52,12 +52,12 @@ Buka **Persediaan** untuk melihat stok freezer, etalase dan gudang. Gunakan penc
 
 Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut.
 
-**Stock Opname (Owner)** dipakai untuk mencocokkan stok fisik dengan saldo sistem. Opname hanya bisa dimulai sebelum toko dibuka atau setelah toko ditutup.
+**Hitung Stok Fisik (Owner)** membantu mencocokkan jumlah barang yang benar-benar tersedia dengan catatan stok di sistem (stock opname). Lakukan sebelum toko buka atau setelah toko tutup agar stok tidak berubah saat sedang dihitung. Tekan ikon bantuan di samping judul untuk membaca penjelasan fitur.
 
-1. Di **Persediaan**, tekan **Stock Opname**, lalu **Mulai sesi baru**. Sistem menyalin saldo semua produk ke sesi opname.
-2. Catat ID sesi yang tampil. Menutup jendela tidak membatalkan sesi draft, dan sesi bisa dilanjutkan dengan memasukkan ID sesi lalu menekan **Buka sesi**. Tombol **Muat ulang sesi** di dalam sesi yang sedang terbuka hanya memuat ulang datanya.
-3. Isi jumlah fisik setiap produk per lokasi. Kolom **Selisih** menunjukkan beda dengan saldo sistem. Tekan **Simpan draft** untuk menyimpan sementara.
-4. Setelah semua terisi, tekan **Kunci hasil** dan konfirmasi. Penguncian menerapkan selisih sebagai koreksi stok dan tidak dapat dibatalkan. Hasil yang terkunci tidak bisa diubah lagi.
+1. Di **Persediaan**, tekan **Stock Opname**. Jika ada hitungan yang belum selesai di perangkat ini, tekan **Lanjutkan hitungan**. Jika belum ada, tekan **Mulai hitung**; sistem menampilkan jumlah stok saat ini sebagai pembanding.
+2. Untuk melanjutkan hitungan dari perangkat lain, buka pilihan **Lanjutkan dengan ID dari perangkat lain**, masukkan ID hitungan, lalu tekan **Buka sesi**. ID hitungan tersimpan otomatis di perangkat tempat sesi dimulai.
+3. Isi **Jumlah fisik** produk yang sudah selesai dihitung. **Selisih** akan dihitung otomatis. Tekan **Simpan sementara** untuk menyimpan sebagian atau seluruh hitungan tanpa menerapkannya; baris yang masih kosong tidak menghapus hasil yang sudah tersimpan.
+4. Setelah semua produk dihitung, tekan **Selesaikan hitung**, lalu konfirmasi. Selisih akan diterapkan ke stok sistem dan tidak dapat dibatalkan. Jika ada perubahan yang belum disimpan, dialog aplikasi meminta konfirmasi sebelum hitungan dimuat ulang atau jendela ditutup. Jika draf di perangkat tidak ditemukan, mulai sesi baru atau masukkan ID sesi lain.
 
 Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemukan selisih bahan, Owner menghitung bahan fisik per sumber dan mengoordinasikan pencatatan koreksi beralasan dengan tim FS.
 
@@ -78,11 +78,21 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 - **Buka kembali:** masukkan alasan minimal lima karakter untuk membuka sesi baru pada tanggal yang sama.
 - Jika sesi lama tertunda, gunakan penutupan sesi tersebut sebelum memulai penjualan hari ini.
 
-## 8. Asisten Madani AI (Owner)
+## 8. Laporan penjualan (Owner)
 
-Owner dapat membuka asisten dari tombol robot bertanda **AI** di pojok kanan bawah pada layar HP, tablet, maupun desktop. Tekan tombol tersebut untuk membuka panel percakapan; tutup panel dengan tombol **X** atau tekan area di luar panel. Tanyakan stok, omzet, prosedur operasional, atau sampaikan keluhan. Riwayat dapat dilihat berdasarkan tanggal pada panel yang sama.
+1. Buka **Laporan** dari navigasi Owner. Pilih periode **7 hari** atau **30 hari**.
+2. Kartu ringkasan menampilkan omzet, jumlah transaksi terkonfirmasi, rata-rata nilai transaksi, kerugian pembatalan (termasuk bagian yang ditanggung kasir dan toko), dan jumlah pembatalan. Transaksi yang belum terkonfirmasi tidak masuk omzet.
+3. Gunakan grafik tren untuk melihat omzet per tanggal. Bagian **Aktivitas per jam** membandingkan jumlah potongan ayam terjual dengan jumlah yang digoreng; produk kategori lain tidak dihitung dalam grafik ini.
+4. Bagian **Produk terlaris** menjumlahkan penjualan seluruh produk aktif selama periode terpilih. Buka tab **Produk** untuk berpindah antara peringkat **Paling laris** dan **Kurang diminati**; daftar menampilkan lima produk per halaman dan produk aktif tanpa penjualan tetap terlihat dengan jumlah nol. Rincian harian dapat dibuka untuk melihat omzet dan transaksi setiap tanggal.
+5. Tekan **Unduh CSV** untuk menyimpan rincian omzet harian. Tekan tombol perbarui untuk memuat ulang data.
+6. Label **Data contoh** berarti laporan menyertakan data demonstrasi sesuai konfigurasi backend. Angka dapat berbeda dari transaksi operasional.
+7. Tab Prediksi, Ulasan, Stok, dan Riwayat Asisten belum tersedia pada cakupan laporan ini; integrasinya mengikuti tugas terkait.
 
-## 9. Penanganan kendala
+## 9. Asisten Madani AI (Owner)
+
+Tekan tombol robot bertanda **AI** di pojok kanan bawah untuk membuka panel Asisten Madani AI. Tombol tersedia untuk Owner di HP, tablet, dan desktop. Tutup panel dengan tombol **X** atau tekan area di luar panel. Tanyakan stok, omzet, prosedur operasional, atau sampaikan keluhan. Riwayat percakapan dapat dilihat dan diperbarui berdasarkan tanggal WIB di panel yang sama.
+
+## 10. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |
