@@ -1,0 +1,11 @@
+# AI-07: RAG SOP runtime dependencies
+# Includes the existing AI Service dependencies.
+-r requirements.txt
+
+# R4C multilingual E5 embedding runtime
+torch==2.15.0
+sentence-transformers==6.3.0
+transformers==5.27.1
+huggingface-hub==2.7.0
+safetensors==0.8.0
+tokenizers==0.23.3
