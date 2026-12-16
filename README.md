@@ -61,7 +61,7 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
 
-Status per 14 Des 2026:
+Status per 16 Des 2026:
 
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
@@ -69,14 +69,14 @@ Status per 14 Des 2026:
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
-| Dashboard penjualan | Wajib | FS | Selesai: aktif di `/owner/reports`: omzet, transaksi, kerugian, produk sepanjang periode, aktivitas per jam, dan label data contoh |
+| Dashboard penjualan | Wajib | FS | Selesai: `/owner/reports` menampilkan omzet, transaksi, kerugian, produk, aktivitas per jam, dan label data contoh; tab DS-08, sentimen ulasan, serta riwayat chatbot memakai endpoint backend yang tersedia |
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
 | Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12); AI service belum di-deploy |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG, endpoint `/chat`, dan panel owner sedang direview dan belum tersambung |
-| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` selesai; tampilan di halaman laporan menyusul |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Pipeline RAG, endpoint `/chat`, dan panel owner tersedia; layanan AI belum di-deploy sehingga jawaban langsung belum tersedia |
+| Sentiment analysis ulasan | Tambahan | AI | Model T09 dan endpoint `/analyze-sentiment` tersedia; halaman laporan merangkum ulasan yang tersimpan dan status analisisnya |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
-| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–31 Des, integrasi web menyusul) |
+| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai: model Ridge dievaluasi pada data simulasi; tab Prediksi laporan menampilkan hasil tersimpan per tanggal dengan batasan sumbernya |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Payment gateway (QR) | Tambahan | FS | Berjalan: pembayaran QR dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal belum |
 

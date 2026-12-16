@@ -103,7 +103,14 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Empat kartu ringkasan, tren omzet harian, aktivitas penjualan/penggorengan per jam, rincian harian, buku pembatalan, dan ekspor CSV.
 - Peringkat semua produk aktif sepanjang periode dengan tab **Paling laris** / **Kurang diminati** dan pagination lima produk per halaman.
 - Label **Data contoh** mengikuti metadata sumber API; data laporan tetap dimuat melalui backend.
-- Tab Prediksi, Ulasan, Stok, dan Riwayat Asisten masih menunggu integrasi tugas terkait.
+
+### FS-11 — Hasil Data Science dan ringkasan Owner
+
+- Tab Prediksi membaca keluaran model DS-08 per tanggal dari backend. Hasil `ridge-v1` diberi penanda sumber data simulasi dan bukan saldo aktual.
+- Rekomendasi jadwal goreng merangkum EDA DS-07 dan diberi konteks bahwa hasilnya berbasis simulasi.
+- Tab Ulasan merangkum sentimen positif/negatif dan menampilkan ulasan yang tersimpan di backend, termasuk ulasan yang belum berhasil dianalisis.
+- Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
+- Tab Stok tetap menunggu integrasi ringkasan mutasi.
 
 ## Struktur frontend
 

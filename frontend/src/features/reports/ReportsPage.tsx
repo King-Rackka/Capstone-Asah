@@ -21,6 +21,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import api from '../../services/api';
+import { AssistantHistoryPanel, ForecastPanel, ReviewsPanel } from './ReportsInsightsPanels';
 
 type ApiResponse<T> = { success: true; data: T };
 type DailySales = { tanggal: string; jumlah_transaksi: number; total_omzet: number | string };
@@ -39,9 +40,9 @@ const tabs: { id: TabId; label: string; icon: typeof BarChart3; ready: boolean; 
   { id: 'sales', label: 'Penjualan', icon: TrendingUp, ready: true },
   { id: 'products', label: 'Produk', icon: ShoppingBag, ready: true },
   { id: 'stock', label: 'Stok', icon: Package, ready: false, hint: 'Ringkasan stok dan pergerakan stok per periode.' },
-  { id: 'forecast', label: 'Prediksi', icon: Sparkles, ready: false, hint: 'Perkiraan kebutuhan stok harian dari model prediksi.' },
-  { id: 'reviews', label: 'Ulasan', icon: Star, ready: false, hint: 'Rangkuman sentimen dan ulasan pelanggan.' },
-  { id: 'assistant', label: 'Riwayat Asisten', icon: MessageSquareText, ready: false, hint: 'Riwayat pertanyaan yang diajukan ke Asisten Madani AI.' },
+  { id: 'forecast', label: 'Prediksi', icon: Sparkles, ready: true },
+  { id: 'reviews', label: 'Ulasan', icon: Star, ready: true },
+  { id: 'assistant', label: 'Riwayat Asisten', icon: MessageSquareText, ready: true },
 ];
 
 const card = 'min-w-0 rounded-2xl border border-gray-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6';
@@ -548,6 +549,7 @@ export default function ReportsPage() {
   const [hourlyFrying, setHourlyFrying] = useState<HourlyFrying[]>([]);
   const [cancelled, setCancelled] = useState<CancelledTransaction[]>([]);
   const [dataContoh, setDataContoh] = useState(false);
+  const [auxRefresh, setAuxRefresh] = useState(0);
   const requestId = useRef(0);
 
   const load = useCallback(async () => {
@@ -646,6 +648,7 @@ export default function ReportsPage() {
   const visibleDayRows = showAllDays ? dayRows : dayRows.slice(0, 7);
   const visibleCancelled = showAllCancelled ? cancelled : cancelled.slice(0, 5);
   const activeTab = tabs.find((item) => item.id === tab) ?? tabs[0];
+  const usesSalesData = tab === 'sales' || tab === 'products';
 
   const exportCsv = () => {
     const rows = [['Tanggal', 'Transaksi', 'Omzet'], ...dailyChart.map((row) => [row.date, String(row.transactions), String(row.amount)])];
@@ -679,7 +682,7 @@ export default function ReportsPage() {
           </div>
           <p className="mt-1 text-xs leading-relaxed text-gray-500 sm:text-sm">
             Pantau penjualan & operasional · <span className="font-medium text-gray-700">{labelRange}</span>
-            {updatedAt && !loading && (
+            {usesSalesData && updatedAt && !loading && (
               <span className="block text-gray-400 sm:inline">
                 {' '}
                 · diperbarui {updatedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
@@ -713,8 +716,8 @@ export default function ReportsPage() {
           </div>
           <button
             type="button"
-            onClick={() => void load()}
-            disabled={loading}
+            onClick={() => (usesSalesData ? void load() : setAuxRefresh((key) => key + 1))}
+            disabled={!activeTab.ready || (usesSalesData && loading)}
             aria-label="Perbarui laporan"
             title="Perbarui laporan"
             className={iconButton}
@@ -813,7 +816,7 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <div id="report-panel" role="tabpanel" aria-labelledby={`report-tab-${tab}`} aria-busy={loading} className="space-y-5">
+      <div id="report-panel" role="tabpanel" aria-labelledby={`report-tab-${tab}`} aria-busy={usesSalesData && loading} className="space-y-5">
         {!activeTab.ready && (
           <section className={card}>
             <EmptyState
@@ -824,7 +827,7 @@ export default function ReportsPage() {
           </section>
         )}
 
-        {activeTab.ready && error && (
+        {activeTab.ready && usesSalesData && error && (
           <div
             role="alert"
             className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"
@@ -836,7 +839,7 @@ export default function ReportsPage() {
           </div>
         )}
 
-        {activeTab.ready && loading && !error && (
+        {activeTab.ready && usesSalesData && loading && !error && (
           <>
             <SkeletonCard height="h-72" />
             <div className={twoColumns}>
@@ -1064,6 +1067,10 @@ export default function ReportsPage() {
             )}
           </section>
         )}
+
+        {tab === 'forecast' && <ForecastPanel refreshKey={auxRefresh} />}
+        {tab === 'reviews' && <ReviewsPanel from={range.from} to={range.to} refreshKey={auxRefresh} />}
+        {tab === 'assistant' && <AssistantHistoryPanel from={range.from} to={range.to} refreshKey={auxRefresh} />}
       </div>
     </section>
   );
