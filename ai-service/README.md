@@ -5161,7 +5161,7 @@ Detailed evidence:
   tanpa akselerasi GPU belum dilakukan.
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
 - Model embedding belum dievaluasi menggunakan SOP asli.
-- Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual masih diperlukan.
+- Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual telah diverifikasi melalui pengujian HTTP lokal; production E2E masih pending.
 - Endpoint `/chat` telah tersedia dan lulus automated testing. Kontrak C2-C3 telah disepakati dan C4 diselaraskan dengan PR #61; konfirmasi final FS, integrasi dependency aktual, independent re-review, standard CI, dan acceptance testing masih diperlukan.
 - Konektivitas Ollama dari AI service online belum diuji.
 - Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
@@ -5255,7 +5255,7 @@ Dokumentasi internal proyek:
 
 ## AI-09 — Out-of-Scope Guardrails
 
-**Status per 16 Desember 2026:** C2-R4B diterima ketua sebagai baseline dengan keterbatasan. PRD AI-09: 10/10 PASS; kriteria internal dan overall agreed acceptance: FAIL. Configuration lock pada `d37b57b` tetap berlaku untuk hasil evaluasi resmi. Integrasi aktual ke `/chat` dan acceptance end-to-end masih pending. Status HOLD pada catatan historis AI-06 di atas merujuk pada checkpoint sebelum official blind run, bukan status evaluasi AI-09 saat ini.
+**Status per 16 Desember 2026:** C2-R4B diterima ketua sebagai baseline dengan keterbatasan. PRD AI-09: 10/10 PASS; kriteria internal dan overall agreed acceptance: FAIL. Configuration lock pada `d37b57b` tetap berlaku untuk hasil evaluasi resmi. Integrasi aktual ke `/chat` telah diverifikasi secara lokal dengan backend simulasi: 10/10 OOS HTTP acceptance dan 1356/1356 full automated regression PASS. Production E2E masih pending. Status HOLD pada catatan historis AI-06 di atas merujuk pada checkpoint sebelum official blind run, bukan status evaluasi AI-09 saat ini.
 
 ### Riwayat pengembangan C2-R3B (historis)
 
@@ -5392,7 +5392,10 @@ hanya dilakukan setelah persetujuan tim.
 | Fresh blind evaluation | Selesai, satu kali; internal FAIL |
 | PRD AI-09 offline blind cases | 10/10 PASS |
 | Baseline decision | Diterima dengan keterbatasan, 16 Desember 2026 |
-| Wiring ke `/chat` dan E2E | Pending |
+| Wiring aktual ke `/chat` | Local integration PASS |
+| OOS HTTP acceptance (manual smoke cases) | 10/10 PASS |
+| Full automated regression | 1356/1356 PASS |
+| Production E2E | Pending |
 
 - [Locked candidate manifest](../docs/testing/AI-09/guardrail_candidate.json)
 - [Configuration lock](models/guardrail_lock.json)
@@ -5490,17 +5493,70 @@ must be preserved. Post-blind tuning is not permitted.
 Only documentation changes and upstream main synchronization
 are authorized for PR finalization.
 
-Production guardrail wiring, user-facing rejection message
-improvement, and end-to-end acceptance are separate follow-up
-work. Final PR merge remains subject to re-review and chair
-approval.
+Production guardrail wiring and user-facing rejection message
+improvement are implemented in the integration follow-up.
+Local HTTP integration and regression testing have passed.
+Production E2E and final integration PR approval remain pending.
 
 Reference: PR #42, chair decision dated 16 December 2026.
 
 
+#### Production Guardrail Integration (AI-09)
 
+Status per 16 Desember 2026: local implementation and
+automated regression PASS; production E2E PENDING.
 
+GuardrailService C2-R4B is instantiated by default during
+FastAPI startup and used by POST /chat. Explicit dependency
+overrides remain supported, including None for fail-closed
+behavior.
 
+The locked E13 classifier, confidence threshold 0.39,
+domain rules, and intent evidence remain unchanged.
+
+Explicit OOS rejection returns HTTP 200 with:
+
+- intent: out_of_scope
+- source: out_of_scope
+- confidence: null
+- fallback: false
+
+The rejection message encourages users to rephrase their
+questions using supported store-operation topics.
+
+Guardrail unavailability remains a service error
+(HTTP 503 CHAT_UNAVAILABLE), not an OOS rejection.
+
+| Local verification | Result |
+|---|---|
+| OOS response regression | 3/3 PASS |
+| Startup and lifecycle regression | 8/8 PASS |
+| Actual E13 and guardrail HTTP integration | 9/9 PASS |
+| Manual OOS HTTP acceptance | 10/10 PASS |
+| Full automated regression | 1356/1356 PASS |
+| New automated tests | 30 |
+| Protected files | 6/6 unchanged |
+| Configuration tuning | Not performed |
+| Production E2E | Pending |
+
+HTTP integration uses the actual classifier, guardrail,
+FastAPI lifespan, and chat endpoint with simulated backend
+transport.
+
+RAG remains optional in this integration scope. SOP requests
+use a fallback response when the RAG provider is unavailable.
+
+The 10/10 manual OOS HTTP acceptance result does not replace
+the official fresh blind evaluation. The official internal
+acceptance remains FAIL, and the chair's decision to retain
+C2-R4B as a baseline with limitations remains unchanged.
+
+No official evaluation was repeated, and no blind dataset
+was accessed.
+
+See [AI-09 Guardrail Integration QA Report](../docs/testing/AI-09/guardrail-integration.md)
+for test evidence, latency observations, integrity checks,
+and remaining limitations.
 
 <!-- AI-07-RAG-SOP:BEGIN -->
 
@@ -5990,3 +6046,126 @@ or invalidate the historical R4C evaluation results.
 Production wiring through /chat, hosting resource
 measurement, actual latency, and human semantic
 evaluation remain follow-up integration work.
+
+---
+
+## AI-07 + AI-09 Combined Runtime Integration
+
+Status per 16 December 2026: local combined integration
+and automated regression PASS.
+
+FastAPI lifespan initializes the locked C2-R4B guardrail
+and the reviewed SOP provider by default.
+
+R3 BM25 is the default retrieval profile. Explicit R4C
+configuration and dependency overrides remain supported.
+
+The SOP provider uses the existing validator-aware AI-08
+failover and the AI-06 SopResult contract.
+
+| Verification | Result |
+|---|---|
+| Lifecycle regression | 18/18 PASS |
+| Related runtime regression | 93/93 PASS |
+| Combined HTTP integration | 10/10 PASS |
+| Simulated generation failover | 4/4 PASS, included above |
+| Full automated regression | 1538/1538 PASS |
+| Failed / errors / skipped | 0 / 0 / 0 |
+| Protected AI-09 files | 8/8 unchanged |
+| Reviewed dependencies | 12/12 unchanged |
+| E13 and SOP integrity | MATCH |
+
+Actual classifier, guardrail, R3 retrieval, grounding validator
+and failover orchestration were tested through the chat endpoint
+with simulated external backend and generation responses.
+
+Actual provider acceptance, human semantic evaluation,
+production E2E, hosting RAM and online latency remain pending.
+
+Official AI-09 internal acceptance remains FAIL.
+Configuration lock and baseline decision remain unchanged.
+
+The earlier standalone and guardrail-only sections are
+historical checkpoints. This section records the latest
+combined runtime verification.
+
+See [Combined Runtime Integration QA Report](../docs/testing/AI-07/combined-runtime-integration.md).
+
+### PR #72 Review Follow-up: RAG Startup Failure Isolation
+
+Status per 16 December 2026: local revision regression PASS.
+
+The optional SOP RAG provider is isolated from mandatory service
+startup. If `build_sop_rag_provider()` raises an initialization
+exception, the application logs a static warning and continues
+with `rag_provider=None`.
+
+This applies to failures such as missing optional R4C dependencies,
+invalid retrieval mode, missing index, and failed retrieval warmup.
+
+The application does not silently switch from R4C to R3 when
+initialization fails. SOP requests use the existing provider-unavailable
+static fallback, with `source="fallback"` and `fallback=true`,
+when the chat runtime and guardrail remain available.
+
+The warning is:
+
+```text
+SOP RAG initialization failed; continuing without SOP RAG provider.
+```
+
+The warning does not include raw exception messages, environment
+values, credentials, prompts, or exception traceback information.
+
+The failure handler surrounds only the optional RAG factory.
+Classifier and guardrail startup errors, chat runtime startup
+errors, and asynchronous cancellation retain their existing behavior.
+Explicit dependency overrides and lifecycle state cleanup are preserved.
+
+A new application lifespan attempts RAG initialization again.
+There is no automatic retry within the existing lifespan.
+
+| Verification | Result |
+|---|---|
+| Before-fix startup failure reproduction | 2/2 reproduced |
+| Targeted regression (8 test files) | 131/131 PASS |
+| Failure isolation acceptance | 6/6 PASS |
+| RAG and guardrail lifecycle tests | 20/20 PASS |
+| Failure isolation HTTP integration | 3/3 PASS |
+| Full AI Service regression | 1543/1543 PASS |
+| Sentiment-related regression | 97/97 PASS |
+| Failed / errors / skipped | 0 / 0 / 0 |
+| Full regression duration | 23.53 seconds |
+| Protected AI-09 files | 7/7 unchanged |
+| E13 and SOP SHA256 | MATCH |
+| Dependency integrity | PASS |
+
+The 1543-test result supersedes the earlier 1538-test combined
+runtime regression checkpoint. Five new cases were added and the
+existing LC-08 acceptance behavior was revised.
+
+Both reviewed failure scenarios were exercised through actual
+FastAPI lifespan, E13, and C2-R4B with threshold `0.39`.
+The missing optional dependency was simulated at the dense
+retrieval factory boundary. Invalid mode validation was actual.
+Backend responses were simulated and generation was not invoked
+during the degraded-startup scenarios.
+
+Sentiment-related regression passed, but a dedicated sentiment
+HTTP request under degraded RAG startup was not included in
+these new acceptance cases.
+
+This revision does not cover import-time failures outside the
+RAG factory, process-level resource exhaustion, or initialization
+that stalls without raising an exception. R4C partial-initialization
+resource cleanup remains outside the verified scope.
+
+Actual Gemini/Ollama acceptance, human semantic evaluation,
+production E2E, hosting RAM, and deployed latency remain pending.
+Official AI-09 evaluation results and the locked baseline remain
+unchanged.
+
+Independent re-review and merge approval are pending.
+
+See [Combined Runtime Integration QA Report](../docs/testing/AI-07/combined-runtime-integration.md)
+for the revision evidence and acceptance details.

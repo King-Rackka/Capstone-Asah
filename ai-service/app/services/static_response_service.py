@@ -10,8 +10,9 @@ COMPLAINT_ANSWER = (
 
 OUT_OF_SCOPE_ANSWER = (
     "Maaf, pertanyaan tersebut berada di luar cakupan chatbot. "
-    "Saya dapat membantu pengecekan stok, omzet per tanggal, "
-    "informasi SOP toko, dan pencatatan keluhan operasional."
+    "Coba tanyakan kembali dengan kata lain, misalnya mengenai "
+    "pengecekan stok, omzet per tanggal, informasi SOP toko, "
+    "atau keluhan operasional."
 )
 
 
