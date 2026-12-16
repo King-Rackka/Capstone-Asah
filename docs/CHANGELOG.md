@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-16 · [docs] Q3 void ditutup (keputusan ketua): untuk MVP stok tidak kembali saat void di semua kasus, `void_kembali` tidak ditambahkan, dan konfirmasi mitra tidak dilanjutkan · open-questions, database-schema
+
 - 2026-12-16 · [AI-07][AI-09] Guardrail C2-R4B dan RAG SOP R3 terpasang ke runtime `/chat`, dengan failover generasi yang memeriksa hasil validator, startup tetap jalan kalau RAG gagal dimuat, dan logging aman; regresi 1.543/1.543 lulus; uji provider asli dan acceptance produksi masih menunggu deploy · ai-service/README, docs/testing/AI-07, docs/testing/AI-09
 
 - 2026-12-16 · [docs] Payment gateway QR otomatis ditunda karena di luar MVP (keputusan ketua); konfirmasi QR manual tetap berjalan · README
