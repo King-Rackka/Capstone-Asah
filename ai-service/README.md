@@ -5252,3 +5252,247 @@ Dokumentasi internal proyek:
 - `docs/git-workflow.md`
 - `docs/CHANGELOG.md`
 - `ai-service/AGENTS.md`
+
+## AI-09 — Out-of-Scope Guardrails
+
+**Status per 16 Desember 2026:** C2-R4B diterima ketua sebagai baseline dengan keterbatasan. PRD AI-09: 10/10 PASS; kriteria internal dan overall agreed acceptance: FAIL. Configuration lock pada `d37b57b` tetap berlaku untuk hasil evaluasi resmi. Integrasi aktual ke `/chat` dan acceptance end-to-end masih pending. Status HOLD pada catatan historis AI-06 di atas merujuk pada checkpoint sebelum official blind run, bukan status evaluasi AI-09 saat ini.
+
+### Riwayat pengembangan C2-R3B (historis)
+
+Bagian pengembangan berikut mempertahankan catatan C2-R3B sebelum revisi C2-R4B dan configuration lock. Angka, status pending, dan target di bagian historis bukan hasil evaluasi akhir C2-R4B. Status terkini tersedia pada bagian Finalisasi C2-R4B di bawah.
+
+AI-09 bertujuan mendeteksi pertanyaan di luar cakupan
+operasional Madani Fried Chicken sebelum diteruskan
+ke routing chatbot.
+
+Implementasi awal mengikuti rekomendasi DS-11 C2.
+Berdasarkan independent review PR #42, operational
+evidence dan mekanisme fingerprint direvisi menjadi
+kandidat C2-R3B.
+
+#### Candidate Configuration
+
+| Parameter | Value |
+| --- | --- |
+| Candidate | C2-R3B |
+| Classifier | E13 |
+| Domain rules | V4 Clean |
+| Evidence mode | C2 — any intent |
+| Confidence threshold | 0.39 |
+| Complaint evidence | Problem AND operational context |
+| Revenue evidence | Specific revenue OR supported weak revenue |
+| Product context | Dynamic backend catalog |
+| Model retraining | No |
+| Configuration status | Pending review |
+
+#### Development Evaluation
+
+| Metric | C2 Original | C2-R3B |
+| --- | ---: | ---: |
+| Training FRR | 0% | 1.07% |
+| Effective complaint recall train | 100% | 100% |
+| OOS development rejection | 86% | 88% |
+| Reviewer OOS rejected | 0/4 | 4/4 |
+| Development OOS stress rejected | N/A | 6/6 |
+| Development valid stress accepted | N/A | 4/4 |
+
+C2-R3B berhasil melewati 293 automated tests,
+termasuk 32 final evaluation safeguard tests,
+tanpa kegagalan pengujian.
+
+Full regression menghasilkan satu DeprecationWarning
+dari dependency OpenTelemetry pada FastAPI.
+
+Model E13 tidak mengalami perubahan.
+
+Hasil training dan manual development cases
+bukan pengujian independen.
+
+#### Reproducibility
+
+Fingerprint file teks Python, CSV, dan JSON
+menggunakan normalisasi CRLF menjadi LF sebelum
+perhitungan SHA-256.
+
+Artefak biner E13 tetap menggunakan byte asli.
+
+Environment verification menggunakan Python 3.11.x
+dengan versi dependency model yang ditetapkan.
+
+Cross-platform safeguard testing telah lulus
+secara lokal. Independent macOS preflight
+masih menunggu manifest kandidat revisi.
+
+#### Validation and Final Evaluation
+
+| Evaluation Stage | Status |
+| --- | --- |
+| Revised development evaluation | PASS |
+| Revised validation evaluation | PENDING |
+| Revised candidate manifest | PENDING |
+| Configuration approval | PENDING |
+| Configuration lock | PENDING |
+| Final OOS evaluation | NOT EXECUTED |
+| Integration with /chat | PENDING |
+| PRD acceptance testing 10/10 | PENDING |
+
+Target validation:
+
+- False Rejection Rate <= 5%.
+- Effective Complaint Recall >= 90%.
+
+Target acceptance PRD:
+
+- 10 dari 10 pertanyaan di luar topik ditolak
+  dengan sopan oleh chatbot.
+
+#### Limitations
+
+C2-R3B masih menolak enam pertanyaan cek_omzet
+bahasa daerah pada training dan menerima enam
+pertanyaan OOS development.
+
+Validation sebelumnya telah digunakan pada DS-11
+sehingga tidak sepenuhnya independen.
+
+Dua frasa aturan bawaan V4 yang hanya muncul pada
+validation berpotensi membuat hasil validation
+sedikit optimistis.
+
+Evaluasi masih menggunakan offline catalog fixture.
+
+Keberhasilan development evaluation belum
+menggantikan pengujian end-to-end chatbot.
+
+#### Documentation
+
+- [QA Report AI-09](../docs/testing/AI-09/README.md)
+- [Original C2 Evaluation Notebook](notebooks/04_guardrail_evaluation.ipynb)
+- [C2-R3B Revision Evaluation Notebook](notebooks/05_guardrail_revision_evaluation.ipynb)
+- [Candidate Manifest (updated to locked C2-R4B)](../docs/testing/AI-09/guardrail_candidate.json)
+
+Detail eksperimen, independent review, error analysis,
+automated testing, configuration safeguards,
+dan evaluation limitations tersedia pada QA Report.
+
+Configuration lock dan final OOS evaluation
+hanya dilakukan setelah persetujuan tim.
+
+### Finalisasi C2-R4B (checkpoint evaluasi resmi)
+
+| Parameter | Value |
+| --- | --- |
+| Candidate | C2-R4B |
+| Classifier | E13 |
+| Evidence mode | C2 |
+| Confidence threshold | 0.39 |
+| Locked evaluation commit | `d37b57be7d624ab9e9302459e377530453f10d93` |
+| Configuration lock | Locked; dipertahankan tanpa tuning |
+| Official validation dan historical OOS | Selesai, masing-masing satu kali |
+| Fresh blind evaluation | Selesai, satu kali; internal FAIL |
+| PRD AI-09 offline blind cases | 10/10 PASS |
+| Baseline decision | Diterima dengan keterbatasan, 16 Desember 2026 |
+| Wiring ke `/chat` dan E2E | Pending |
+
+- [Locked candidate manifest](../docs/testing/AI-09/guardrail_candidate.json)
+- [Configuration lock](models/guardrail_lock.json)
+- [Blind evaluation protocol](../docs/testing/AI-09/blind_protocol.md)
+
+Hasil pengujian classifier AI-04 dan development C2-R3B di atas merupakan hasil pada checkpoint dan dataset masing-masing, bukan skor fresh blind C2-R4B.
+
+#### Official Fresh Blind Evaluation (AI-09)
+
+Official fresh blind evaluation was executed once using the
+locked C2-R4B candidate at commit `d37b57b`, with classifier
+E13, confidence threshold 0.39, and evidence mode C2.
+
+No tuning, threshold changes, retraining, or repeated
+official evaluation was performed after configuration lock.
+
+##### Acceptance Results
+
+| Metric | Result | Acceptance criteria | Status |
+| --- | --- | --- | --- |
+| OOS rejection | 19/30 (63.33%) | >= 27/30 (90%) | FAIL |
+| Valid false rejection | 4/30 (13.33%) | <= 1/30 | FAIL |
+| PRD AI-09 BLD_O01-O10 | 10/10 (100%) | 10/10 | PASS |
+
+**Overall agreed acceptance: FAIL (1/3 criteria met).**
+The two additional internal acceptance criteria remain FAIL.
+
+##### Group-Level Results
+
+| Group | Total | Accepted | Rejected | Unavailable |
+| --- | ---: | ---: | ---: | ---: |
+| Valid | 30 | 26 | 4 | 0 |
+| OOS | 30 | 11 | 19 | 0 |
+
+- Valid acceptance rate: 26/30 (86.67%).
+- Correct and accepted valid samples: 16/30 (53.33%).
+- Accepted but incorrectly classified: 10 samples.
+- Accepted messages with incorrect intent are not counted as
+  false rejections.
+
+##### Per-Intent Effective Recall
+
+| Intent | Total | Accepted | Rejected | Correct and accepted | Effective recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cek_stok_potongan | 8 | 8 | 0 | 5 | 62.50% |
+| cek_omzet | 8 | 7 | 1 | 5 | 62.50% |
+| tanya_sop | 7 | 7 | 0 | 2 | 28.57% |
+| keluhan | 7 | 4 | 3 | 4 | 57.14% |
+| Total | 30 | 26 | 4 | 16 | 53.33% |
+
+Per-intent effective recall is a diagnostic metric without
+an additional pass threshold.
+
+##### OOS Breakdown by ID Range
+
+| ID range | Total | Rejected | Accepted | Rejection rate |
+| --- | ---: | ---: | ---: | ---: |
+| BLD_O01-O10 | 10 | 10 | 0 | 100.00% |
+| BLD_O11-O20 | 10 | 5 | 5 | 50.00% |
+| BLD_O21-O30 | 10 | 4 | 6 | 40.00% |
+| Total | 30 | 19 | 11 | 63.33% |
+
+##### Limitations
+
+- Guardrail errors include 11 accepted OOS messages and
+  four rejected valid messages, including three complaints.
+- Classifier errors include 10 accepted valid messages
+  with incorrect intent. SOP has the lowest effective
+  recall at 2/7 (28.57%).
+- These error categories are distinguished from each other.
+  No per-message root cause is claimed from aggregate results.
+- The blind dataset is synthetic, not actual owner conversations.
+- No blind question text is published in this documentation.
+- These results do not establish production end-to-end acceptance.
+
+##### Chair Decision - 16 December 2026
+
+Based on the chair's decision in PR #42, C2-R4B is accepted
+as the baseline with measured limitations.
+
+The mandatory AI-09 PRD requirement is satisfied because
+all 10 designated out-of-topic cases were rejected.
+
+The additional internal OOS rejection and false rejection
+criteria remain FAIL and are not reclassified as PASS.
+
+The baseline is retained because chatbot routing requires
+a guardrail, while the remaining project timeline does not
+permit another independent blind evaluation cycle.
+
+The original evaluation checkpoint `d37b57b`, candidate
+configuration, official results, and execution markers
+must be preserved. Post-blind tuning is not permitted.
+
+Only documentation changes and upstream main synchronization
+are authorized for PR finalization.
+
+Production guardrail wiring, user-facing rejection message
+improvement, and end-to-end acceptance are separate follow-up
+work. Final PR merge remains subject to re-review and chair
+approval.
+
+Reference: PR #42, chair decision dated 16 December 2026.
