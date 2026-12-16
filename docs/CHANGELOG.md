@@ -6,6 +6,18 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-16 · [docs] Payment gateway QR otomatis ditunda karena di luar MVP (keputusan ketua); konfirmasi QR manual tetap berjalan · README
+
+- 2026-12-16 · [AI-11] Test integrasi backend chatbot dan riwayat chat (24 test, mock AI service dan Supabase), termasuk pemetaan error terstruktur C4 ke 503 `AI_UNAVAILABLE`; acceptance end-to-end di web masih menyusul · backend/tests, docs/testing/AI-11
+
+- 2026-12-16 · [AI-07] Pipeline RAG SOP: hybrid E5 + BM25 dengan index Chroma (R4C) untuk evaluasi dan demo lokal, serta mode BM25 ringan (R3) sebagai default untuk deploy online lewat `SOP_RETRIEVER_MODE`; grounding, validasi jawaban, evaluasi Gemini, dan profil RAM; belum dipasang ke `/chat` · ai-service/README, .env.example, docs/testing/AI-07
+
+- 2026-12-16 · [FS-10] Panel Asisten Madani AI untuk owner: riwayat percakapan per tanggal WIB, confidence (disembunyikan untuk `null`), tombol muat ulang, launcher kanan bawah, dan sidebar tablet yang bisa dibuka-tutup · frontend/README, user-guide, docs/testing/FS-10
+
+- 2026-12-16 · [AI-09] Guardrail out-of-scope C2-R4B (E13, threshold 0.39) dengan configuration lock dan evaluasi resmi: syarat PRD 10/10 lolos, kriteria internal blind gagal (OOS ditolak 19/30, valid salah ditolak 4/30) dan dipakai sebagai baseline dengan keterbatasan (keputusan ketua 16 Des); belum dipasang ke `/chat` · ai-service/README, docs/testing/AI-09
+
+- 2026-12-16 · [FS-08] Dashboard halaman awal per role: ringkasan penjualan, stok, pesanan, bahan perkedel, dan penanda data contoh di Owner dengan shortcut operasional · user-guide, docs/testing/FS-08
+
 - 2026-12-15 · [AI-08] Status keputusan C6 (`/health` pakai Bearer `AI_SERVICE_TOKEN`, `/` tetap public) diselaraskan jadi sudah dikonfirmasi tertulis oleh Fawwaz di PR #43, di 12 referensi; tanpa perubahan kode maupun kontrak API · ai-service/README, open-questions, system-design, docs/testing/AI-08
 
 - 2026-12-15 · [FS-12] Backend memetakan `detail.code` `CHAT_UNAVAILABLE`/`BACKEND_UNAVAILABLE` dari AI service menjadi 503 `AI_UNAVAILABLE` (C4); error 5xx lain memakai pesan umum tanpa meneruskan pesan mentah AI service · api-contract

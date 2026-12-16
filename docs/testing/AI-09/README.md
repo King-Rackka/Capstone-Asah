@@ -36,7 +36,7 @@ The baseline decision does not remove the documented
 limitations of the guardrail or the intent classifier.
 
 See the
-[official AI-09 final blind evaluation documentation](https://github.com/tungtungmei/Capstone-Asah/blob/1b23995876eae224fe7b9239a32204b54b7dae46/ai-service/README.md#L5403)
+[official AI-09 final blind evaluation documentation](../../../ai-service/README.md#official-fresh-blind-evaluation-ai-09)
 in `ai-service/README.md` for the full results,
 acceptance criteria, per-group outcomes, limitations,
 and baseline decision.
