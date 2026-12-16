@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-16 · [AI-07][AI-09] Guardrail C2-R4B dan RAG SOP R3 terpasang ke runtime `/chat`, dengan failover generasi yang memeriksa hasil validator, startup tetap jalan kalau RAG gagal dimuat, dan logging aman; regresi 1.543/1.543 lulus; uji provider asli dan acceptance produksi masih menunggu deploy · ai-service/README, docs/testing/AI-07, docs/testing/AI-09
+
 - 2026-12-16 · [docs] Payment gateway QR otomatis ditunda karena di luar MVP (keputusan ketua); konfirmasi QR manual tetap berjalan · README
 
 - 2026-12-16 · [AI-11] Test integrasi backend chatbot dan riwayat chat (24 test, mock AI service dan Supabase), termasuk pemetaan error terstruktur C4 ke 503 `AI_UNAVAILABLE`; acceptance end-to-end di web masih menyusul · backend/tests, docs/testing/AI-11
