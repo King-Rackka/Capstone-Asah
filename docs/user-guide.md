@@ -88,7 +88,17 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 6. Label **Data contoh** berarti laporan menyertakan data demonstrasi sesuai konfigurasi backend. Angka dapat berbeda dari transaksi operasional.
 7. Tab Prediksi, Ulasan, Stok, dan Riwayat Asisten belum tersedia pada cakupan laporan ini; integrasinya mengikuti tugas terkait.
 
-## 9. Penanganan kendala
+## 9. Dashboard per role
+
+Setelah login, halaman **Dashboard** menampilkan ringkasan sesuai role:
+
+- **Owner:** status toko, omzet/transaksi/kerugian hari ini, stok menipis, produk terlaris, serta tombol ke Pesanan/Persediaan/Laporan.
+- **Kasir:** status toko, transaksi selesai, omzet, pesanan yang perlu ditindaklanjuti, stok etalase menipis, dan tombol Buat pesanan.
+- **Staf dapur:** ayam di freezer/etalase, stok menipis, alokasi/sisa bahan perkedel hari ini, dan saldo bahan lintas hari.
+
+Data mengikuti setelan backend; label **Data contoh** muncul bila laporan owner memuat data dummy. Tekan **Muat ulang** untuk mengambil data terbaru.
+
+## 10. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |
