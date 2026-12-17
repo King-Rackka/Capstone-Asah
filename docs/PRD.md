@@ -174,6 +174,7 @@ AI membangun chatbot asisten owner: model klasifikasi 4 intent (cek stok, cek om
 | AI-10 | Model sentiment analysis 2 kelas (positif/negatif) + endpoint /analyze-sentiment | Meiza, Ulya | Tambahan | D15, D14 | H-07 | FS-08 (dasbor owner) | 3 | F1-score di data uji tertulis di README; hasil tampil di dasbor owner |
 | AI-11 | Integrasi chatbot ke website: kirim pertanyaan, tampilkan jawaban atau pesan error | Meiza + Raditya | Wajib | D9 | AI-05, H-12 | — | 3 | Dari halaman web owner, chatbot menjawab atau menampilkan pesan error yang jelas |
 | AI-12 | Evaluasi dan dokumentasi AI bersama DS: metrik, perbandingan model, uji out-of-scope, keterbatasan, cara menjalankan, sumber data/library | Meiza + Abdur, Anggun | Wajib | D6, D8, D14, D21 | AI-04, AI-09 | H-13 | 4 | Semua poin tersebut ada di README |
+| AI-13 | Chatbot bertanya balik dengan tombol pilihan saat pertanyaan stok/omzet kurang jelas (di luar MVP) | Abdur | Tambahan | — | AI-06, AI-09, FS-10 | — | Setelah tugas Wajib | Kasus di `intent-definition.md` §4.6 memunculkan pilihan, setiap pilihan bisa dijawab, dan pertanyaan di luar topik tetap ditolak |
 
 Checklist D26 (integrasi WhatsApp/Telegram) dan D7 (API proprietary) tidak diambil di Project Plan, jadi di luar rencana kecuali tim memutuskan lain.
 

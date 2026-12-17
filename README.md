@@ -74,6 +74,7 @@ Status per 16 Des 2026:
 | Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12); AI service belum di-deploy |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); AI service belum di-deploy, draf SOP v0 menunggu konfirmasi Mas Fawad |
+| Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Selesai (AI-13): tombol pilihan untuk pertanyaan stok atau omzet yang kurang jelas; ikut aktif setelah AI service di-deploy |
 | Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` selesai; tampilan di halaman laporan menyusul |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–31 Des, integrasi web menyusul) |

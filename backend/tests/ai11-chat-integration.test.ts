@@ -221,6 +221,8 @@ describe('AI-11 chatbot integration contract', () => {
 
       expect(result).toEqual({
         ...response,
+        // AI-13: AI service tanpa pilihan jawaban tetap diteruskan sebagai null.
+        clarification: null,
         latency_ms: expect.any(Number),
         chat_log_id: CHAT_LOG_ID,
       });

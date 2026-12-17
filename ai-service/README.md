@@ -5141,6 +5141,10 @@ remains pending at this checkpoint.
 Detailed evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md).
 
+## AI-13: Bertanya balik
+
+`app/services/clarification_service.py` memeriksa pertanyaan stok dan omzet setelah guardrail menerimanya. Jika belum ada jawaban yang berguna, `/chat` mengembalikan pertanyaan balik beserta `clarification.options`. Tidak memakai LLM, tidak menyimpan konteks, dan tidak menambah request ke backend. Aturan lengkap: [intent-definition.md](../docs/intent-definition.md) §4.6. Hasil uji: [docs/testing/AI-13](../docs/testing/AI-13/README.md).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

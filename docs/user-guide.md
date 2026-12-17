@@ -102,6 +102,15 @@ Data mengikuti setelan backend; label **Data contoh** muncul bila laporan owner 
 
 Tekan tombol robot bertanda **AI** di pojok kanan bawah untuk membuka panel Asisten Madani AI. Tombol tersedia untuk Owner di HP, tablet, dan desktop. Tutup panel dengan tombol **X** atau tekan area di luar panel. Tanyakan stok, omzet, prosedur operasional, atau sampaikan keluhan. Riwayat percakapan dapat dilihat dan diperbarui berdasarkan tanggal WIB di panel yang sama.
 
+### Saat Asisten bertanya balik
+
+Kalau pertanyaan stok atau omzet kurang jelas, Asisten bertanya balik dan menampilkan tombol pilihan. Contohnya, "cek stok dong" memunculkan pilihan **Ayam di freezer**, **Minuman**, dan lainnya.
+
+1. Pencet salah satu tombol, lalu jawabannya langsung muncul.
+2. Kalau tidak ada yang cocok, ketik pertanyaan baru yang lengkap, misalnya "stok paha atas di freezer".
+
+Jawaban pendek yang diketik sendiri, seperti "yang atas", belum dipahami. Tombol juga hilang setelah riwayat dimuat ulang; cukup kirim lagi pertanyaannya.
+
 ## 11. Penanganan kendala
 
 | Kendala | Tindakan |
