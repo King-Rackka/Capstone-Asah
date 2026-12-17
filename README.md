@@ -73,12 +73,13 @@ Status per 16 Des 2026:
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
 | Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12); AI service belum di-deploy |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Pipeline RAG, endpoint `/chat`, dan panel owner tersedia; layanan AI belum di-deploy sehingga jawaban langsung belum tersedia |
-| Sentiment analysis ulasan | Tambahan | AI | Model T09 dan endpoint `/analyze-sentiment` tersedia; halaman laporan merangkum ulasan yang tersimpan dan status analisisnya |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); AI service belum di-deploy, draf SOP v0 menunggu konfirmasi Mas Fawad |
+| Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Selesai (AI-13): tombol pilihan untuk pertanyaan stok atau omzet yang kurang jelas; ikut aktif setelah AI service di-deploy |
+| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` tersedia; tab Ulasan di `/owner/reports` menampilkan ringkasan sentimen dan ulasan yang sudah tersimpan |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai: model Ridge dievaluasi pada data simulasi; tab Prediksi laporan menampilkan hasil tersimpan per tanggal dengan batasan sumbernya |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
-| Payment gateway (QR) | Tambahan | FS | Berjalan: pembayaran QR dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal belum |
+| Payment gateway (QR) | Tambahan | FS | Ditunda (di luar MVP, keputusan ketua 16 Des): pembayaran QR tetap dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal tidak dikerjakan sebelum pengumpulan |
 
 **Alur utama:** input stok freezer → mutasi goreng ke etalase → transaksi kasir → stock opname terkunci → owner memantau lewat dashboard dan chatbot.
 
@@ -118,7 +119,7 @@ flowchart TD
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.11, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
 | Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Streamlit, psycopg |
-| Deployment | Vercel (frontend + backend functions), AI service menyusul |
+| Deployment | Vercel (frontend + backend functions), Render untuk AI service (keputusan ketua 17 Des, belum di-deploy) |
 
 ## 5. Struktur repo
 

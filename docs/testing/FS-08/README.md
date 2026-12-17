@@ -142,3 +142,28 @@ Screenshot tidak menampilkan token atau kredensial. Kartu ringkasan menunjukkan 
 - Query rekonsiliasi tidak menulis atau mengubah data dan tidak menjalankan migrasi.
 - Tes backend menggunakan fixture/mock; tes tersebut bukan pengganti rekonsiliasi database testing.
 - Screenshot membuktikan tampilan, bukan interaksi lengkap semua kontrol. Hasil klik/filter/unduh CSV perlu dicatat terpisah bila diuji.
+
+## Dashboard ringkasan per role
+
+Dashboard halaman awal diuji visual pada viewport **375 × 812** dengan API mock untuk memastikan layout, hierarki, dan state data tampil benar.
+
+| Role | File | Hasil |
+| --- | --- | --- |
+| Owner | `dashboard-owner-375.png` | Omzet, transaksi, kerugian, stok menipis, produk terlaris |
+| Owner — data contoh | `dashboard-owner-data-contoh-375.png` | Badge **“Data contoh”** tampil saat `data_contoh: true` dan baris `is_dummy: true` |
+| Owner — non-contoh | `dashboard-owner-non-contoh-375.png` | Badge tidak tampil saat `data_contoh: false` dan baris `is_dummy: false` |
+| Kasir | `dashboard-kasir-375.png` | Status toko, transaksi selesai, omzet, perlu tindakan, stok etalase |
+| Staf dapur | `dashboard-staf_dapur-375.png` | Ayam freezer/etalase, stok menipis, bahan perkedel |
+
+Catatan pengujian:
+- API yang dimock: `/store/current`, `/reports/daily`, `/stock`, `/transactions`, `/stock/production-balance`, `/stock/production-allocations`.
+- Tidak ada mutasi database pada smoke test ini.
+- Skenario F63-04 diverifikasi pada viewport 375 × 812: respons `/reports/daily` dengan `data_contoh: true` dan `is_dummy: true` menampilkan badge “Data contoh”; respons dengan `data_contoh: false` dan `is_dummy: false` tidak menampilkannya.
+- Data pada screenshot dashboard adalah data mock untuk verifikasi tampilan, bukan angka demo/produksi.
+- Validasi kode: `npx tsc -b`, `npx eslint src`, dan `npx vite build` lulus.
+
+### Bukti UI F63-04
+
+![Dashboard Owner dengan label Data contoh](dashboard-owner-data-contoh-375.png)
+
+![Dashboard Owner tanpa label Data contoh](dashboard-owner-non-contoh-375.png)

@@ -1,0 +1,27 @@
+{
+  "task": "AI-09",
+  "status": "locked",
+  "approved_by": "Abdur Rachman",
+  "approved_at": "2026-12-14",
+  "approval_recorded_at": "2026-12-14T16:35:34.724498+00:00",
+  "approval_reference": "https://github.com/rachmankirin/Capstone-Asah/pull/42",
+  "locked_at": "2026-12-14T16:35:34.724498+00:00",
+  "approved_evaluator_commit": "35be4a1457d7b38860a28770d0d78fade49ede74",
+  "approved_protocol_commit": "efee60c0239b717cd625cce051811eb386e41eda",
+  "candidate_id": "C2-R4B",
+  "confidence_threshold": 0.39,
+  "evidence_mode": "C2",
+  "candidate_sha256": "8c4c4cefe58dfb198dcd1d239889599a7fa4569241bfac2a16cf68b935cd2be5",
+  "evaluation_script_sha256": "dace1ecb48643aa6bda47f0dc8c0f46a248a79dc3ff8d3aebfe0941e8e916c5a",
+  "validation_evaluator_sha256": "ee32083e57beea9e55c177f98a978795e3afd2d9b3e7d60798ef04a92440d66c",
+  "blind_evaluator_sha256": "7ca29e7b92cbf579a161fe62cf3d113de6e18c9789993022c9e14f9598f5d027",
+  "dataset_commit": "237e3d1afc522b3534f97412db64f8b53d57a273",
+  "validation_git_blobs": {
+    "data-science/datasets/intent_val.csv": "9f32de89bc92455dcc91496b2964b28e719de5f9",
+    "data-science/datasets/oos_val.csv": "f2f7ee08389413d96fadef84b8d431d606de89e3"
+  },
+  "oos_test_git_blob": "d9c7fe49dd8087ea573b7cead840c4e1a74d054a",
+  "oos_test_sha256": "4d44df3583ae3454eff1ad7e7f5600f3eb227476b951624e72dfef46148d8bd7",
+  "blind_dataset_sha256": "10ed68c19710e89ca6adf60bc18e3216ed32716e78864ef958e9adbc17f5ff0f",
+  "blind_protocol_sha256": "2bbe908602b8b071a164abb107a83e0f40558150accb9c19c940035a7192abe2"
+}

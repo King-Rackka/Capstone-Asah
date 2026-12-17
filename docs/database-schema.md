@@ -769,7 +769,7 @@ Tiga lapis, karena satu lapis saja tidak cukup untuk kasir yang bekerja cepat di
 
 ### 7.2.2 `fn_void_transaction`
 
-**Keputusan Radit & Fawwaz (Full-Stack, pemilik H-02), 19 Nov — bukan jawaban mitra:** setelah dibayar dan ada kesalahan, kerugian ditanggung kasir dan stok tidak dikembalikan. Fungsi ini menerapkan itu. Konfirmasi ke Mas Fawad masih terbuka (`open-questions` Q3).
+**Keputusan Radit & Fawwaz (Full-Stack, pemilik H-02), 19 Nov — bukan jawaban mitra:** setelah dibayar dan ada kesalahan, kerugian ditanggung kasir dan stok tidak dikembalikan. Fungsi ini menerapkan itu. Q3 ditutup ketua 16 Des: aturan ini tetap dipakai untuk MVP, `void_kembali` tidak ditambahkan, dan konfirmasi ke Mas Fawad tidak dilanjutkan (`open-questions` Q3).
 
 ```sql
 fn_void_transaction(

@@ -147,7 +147,8 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 
 // POST /chat (owner)
 { "text": "Paha atas di freezer sisa berapa?" }
-// → { "success": true, "data": { "intent", "confidence", "answer", "source", "fallback", "latency_ms" } }
+// → { "success": true, "data": { "intent", "confidence", "answer", "source", "fallback", "latency_ms", "chat_log_id", "clarification" } }
+//   clarification: null, atau { "options": [{ "label", "text" }] } saat chatbot bertanya balik (AI-13)
 ```
 
 Bentuk lengkap endpoint internal dan skema AI service: `system-design.md` bagian

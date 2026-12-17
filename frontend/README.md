@@ -112,6 +112,12 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
 - Tab Stok tetap menunggu integrasi ringkasan mutasi.
 
+### FS-10 — Chatbot asisten Owner
+
+- Owner membuka Asisten Madani AI melalui tombol robot bulat bertanda **AI** di pojok kanan bawah pada HP, tablet, dan desktop.
+- Panel percakapan mengirim pertanyaan melalui backend, menampilkan jawaban atau pesan error, serta memuat riwayat berdasarkan tanggal WIB.
+- Tutup panel melalui tombol **X** atau area di luar panel. Sidebar pada layar tablet dapat dibuka dan ditutup melalui menu hamburger.
+
 ## Struktur frontend
 
 ```text

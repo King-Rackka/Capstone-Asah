@@ -2,7 +2,8 @@
 
 **Tanggal:** 24 November 2026
 **Tim:** A26-CS177
-**Revisi:** Versi 1.2 — 8 Desember 2026, berdasarkan review AI-04 (PR #21) dan kesepakatan AI yang dikonfirmasi ketua melalui koordinasi 8 Desember 2026.
+**Revisi terbaru:** Versi 1.3 — 13 Desember 2026, aturan bertanya balik (§4.6, AI-13) usulan Abdur (ketua); disetujui Fawwaz (FS) dan Ulya (AI) pada 14 Desember 2026 di PR #53.
+**Revisi sebelumnya:** Versi 1.2 — 8 Desember 2026, berdasarkan review AI-04 (PR #21) dan kesepakatan AI yang dikonfirmasi ketua melalui koordinasi 8 Desember 2026.
 
 ## 1. Tujuan
 
@@ -231,7 +232,7 @@ Model klasifikasi intent tidak cukup hanya mengenali kategori pesan. Sistem juga
 
 | Parameter | Keterangan                                | Nilai yang Didukung                                                                                              | Jika Tidak Disebut                                    |
 | --------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `produk`  | Nama produk yang ingin diperiksa stoknya. | Produk aktif pada database, termasuk potongan ayam, paket, nasi, perkedel, minuman, es krim, dan produk lainnya. | Menampilkan semua produk dalam cakupan yang tersedia. |
+| `produk`  | Nama produk yang ingin diperiksa stoknya. | Produk aktif pada database, termasuk potongan ayam, paket, nasi, perkedel, minuman, es krim, dan produk lainnya. | Menampilkan semua produk dalam cakupan yang tersedia; bertanya balik jika daftarnya panjang (§4.6). |
 | `lokasi`  | Tempat penyimpanan produk.                | Freezer, etalase, gudang sesuai kategori produk.                                                                 | Menampilkan stok dari seluruh lokasi yang tersedia.   |
 
 **Ketentuan:**
@@ -306,6 +307,27 @@ Untuk MVP, ekstraksi parameter dapat dilakukan menggunakan pendekatan rule-based
 Contoh kombinasi produk dan lokasi yang tidak sesuai skema database tetap boleh dimasukkan ke dataset untuk menguji ekstraksi parameter, tetapi harus diberi penanda bahwa kombinasi tersebut tidak valid.
 
 Ekstraksi parameter merupakan tahap terpisah dari klasifikasi. Kontrak `/predict-intent` saat ini tetap `{intent, confidence}` sesuai `system-design.md`. Usulan penambahan field `entities` belum disepakati dan tidak termasuk revisi ini; perubahan kontrak memerlukan persetujuan FS dan AI.
+
+### 4.6 Bertanya Balik (AI-13)
+
+Chatbot bertanya balik **hanya jika belum bisa memberi jawaban yang berguna**. Pemeriksaan dilakukan setelah guardrail menerima pesan, memakai aturan dan katalog produk, tanpa LLM.
+
+| Kondisi | Contoh | Pilihan yang ditawarkan |
+| --- | --- | --- |
+| Stok tanpa produk, kategori, lokasi, atau kata "semua", dan daftarnya lebih dari 10 baris | cek stok dong | Ayam di freezer, ayam di etalase, minuman, paket, semua produk (hanya yang ada di katalog) |
+| Nama produk tidak cocok, tetapi semua kata produknya mirip dengan nama di katalog | stok phaa atas | Maksimal 5 nama produk yang mirip; semua lokasi yang disebut dipertahankan |
+| Omzet menyebut tanggal tanpa bulan | omzet tanggal 5 | Dua tanggal terdekat yang sudah lewat |
+| Periode omzet belum didukung | omzet minggu ini | Total omzet pada tanggal yang disebut dalam pesan; jika tidak ada, hari ini dan kemarin |
+
+**Ketentuan:**
+
+- Teks setiap pilihan adalah pertanyaan lengkap, sehingga memilihnya sama dengan mengirim pertanyaan baru. Chatbot tidak menyimpan konteks percakapan.
+- Setiap pilihan wajib bisa dijawab dan tidak boleh memicu pertanyaan balik lagi.
+- Produk yang tidak mirip dengan katalog (mis. "stok minyak goreng") tidak diberi saran.
+- Pertanyaan yang sudah bisa dijawab (mis. "stok paha", "omzet") tetap langsung dijawab.
+- Filter omzet yang belum didukung tidak boleh dibuang diam-diam. Permintaan per metode bayar, kanal, shift/jam, kasir, kategori, atau produk (mis. "omzet QRIS minggu ini") tidak ditawari pilihan tanggal. Jika katalog tidak tersedia, pilihan untuk periode yang belum didukung juga tidak ditawarkan.
+- Pesan yang ditolak guardrail tetap `out_of_scope` dan tidak pernah ditanya balik.
+- Jawaban yang diketik sendiri, misalnya "yang atas", belum didukung karena membutuhkan konteks percakapan.
 
 ## 5. Format dan Ketentuan Dataset Intent
 
@@ -665,6 +687,7 @@ Dataset sentimen dapat memiliki keterbatasan apabila jumlah ulasan yang tersedia
 | 1.0   | 24 November 2026 | Penyusunan definisi intent, mekanisme routing, parameter, format dataset intent dan sentimen, guardrail, serta metrik evaluasi berdasarkan Project Plan A26-CS177 dan hasil review H-04 Putaran 2.                                       |
 | 1.1   | 24 November 2026 | Penyempurnaan contoh kombinasi produk dan lokasi, penegasan aturan deduplication, penambahan dataset OOS validation, spesifikasi dataset sentimen, penanganan kasus yang tidak didukung, dan penyelarasan keputusan Project Plan Revisi. |
 | 1.2 | 8 Desember 2026 | Klarifikasi batasan opname dan void, pemisahan classifier dari retrieval SOP, konteks produk dinamis, serta pemisahan data pengembangan aturan, validation, dan evaluasi final guardrail berdasarkan review AI-04 dan koordinasi AI dengan ketua. |
+| 1.3   | 13 Desember 2026 | Penambahan aturan bertanya balik untuk stok dan omzet (§4.6, AI-13), usulan Abdur (ketua). |
 
 ## 11. Ketentuan Integrasi dengan Backend dan AI Service
 

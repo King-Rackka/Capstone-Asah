@@ -316,6 +316,17 @@
             "examples": [
               false
             ]
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Clarification"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pilihan jawaban ketika chatbot bertanya balik. AI service tidak menyertakan field ini pada jawaban biasa; backend mengubahnya menjadi null untuk frontend. Hanya untuk intent stok dan omzet."
           }
         },
         "type": "object",
@@ -328,6 +339,56 @@
         ],
         "title": "ChatResponse",
         "description": "Response schema for POST /chat."
+      },
+      "Clarification": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ClarificationOption"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "options"
+        ],
+        "title": "Clarification",
+        "description": "Choices offered when the chatbot asks the owner back (AI-13)."
+      },
+      "ClarificationOption": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Label",
+            "description": "Teks pada tombol pilihan.",
+            "examples": [
+              "Ayam di freezer"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Pertanyaan lengkap yang dikirim ke POST /chat saat dipilih.",
+            "examples": [
+              "Berapa stok ayam di freezer?"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "text"
+        ],
+        "title": "ClarificationOption",
+        "description": "One choice. Its text is a complete question, ready to send (AI-13)."
       },
       "HTTPValidationError": {
         "properties": {

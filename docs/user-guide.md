@@ -92,7 +92,30 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 10. Tab **Riwayat Asisten** menampilkan pertanyaan dan jawaban chatbot Owner pada periode terpilih. Filter **Respons** menyaring jenis sumber jawaban. Verifikasi jawaban tentang stok dengan halaman **Persediaan**.
 11. Tab **Stok** belum menampilkan ringkasan mutasi; gunakan halaman **Persediaan** untuk melihat saldo dan riwayat stok.
 
-## 9. Penanganan kendala
+## 9. Dashboard per role
+
+Setelah login, halaman **Dashboard** menampilkan ringkasan sesuai role:
+
+- **Owner:** status toko, omzet/transaksi/kerugian hari ini, stok menipis, produk terlaris, serta tombol ke Pesanan/Persediaan/Laporan.
+- **Kasir:** status toko, transaksi selesai, omzet, pesanan yang perlu ditindaklanjuti, stok etalase menipis, dan tombol Buat pesanan.
+- **Staf dapur:** ayam di freezer/etalase, stok menipis, alokasi/sisa bahan perkedel hari ini, dan saldo bahan lintas hari.
+
+Data mengikuti setelan backend; label **Data contoh** muncul bila laporan owner memuat data dummy. Tekan **Muat ulang** untuk mengambil data terbaru.
+
+## 10. Asisten Madani AI (Owner)
+
+Tekan tombol robot bertanda **AI** di pojok kanan bawah untuk membuka panel Asisten Madani AI. Tombol tersedia untuk Owner di HP, tablet, dan desktop. Tutup panel dengan tombol **X** atau tekan area di luar panel. Tanyakan stok, omzet, prosedur operasional, atau sampaikan keluhan. Riwayat percakapan dapat dilihat dan diperbarui berdasarkan tanggal WIB di panel yang sama.
+
+### Saat Asisten bertanya balik
+
+Kalau pertanyaan stok atau omzet kurang jelas, Asisten bertanya balik dan menampilkan tombol pilihan. Contohnya, "cek stok dong" memunculkan pilihan **Ayam di freezer**, **Minuman**, dan lainnya.
+
+1. Pencet salah satu tombol, lalu jawabannya langsung muncul.
+2. Kalau tidak ada yang cocok, ketik pertanyaan baru yang lengkap, misalnya "stok paha atas di freezer".
+
+Jawaban pendek yang diketik sendiri, seperti "yang atas", belum dipahami. Tombol juga hilang setelah riwayat dimuat ulang; cukup kirim lagi pertanyaannya.
+
+## 11. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |
