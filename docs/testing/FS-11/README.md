@@ -36,32 +36,32 @@ Sesudah impor, pastikan tanggal yang dipilih punya baris di `stock_forecasts` se
 
 ## Hasil eksekusi
 
-Pemeriksaan baca langsung pada DB yang dikonfigurasi backend (17 Desember 2026): tabel `stock_forecasts`, `reviews`, dan `chat_logs` tersedia, masing-masing berisi 0 baris. Tabel `transactions` berisi 30 baris. Tidak ada migrasi maupun tindakan tulis pada pemeriksaan ini.
+Pemeriksaan awal, sebelum pengujian pengguna, pada DB testing yang dikonfigurasi backend (17 Desember 2026): tabel `stock_forecasts`, `reviews`, dan `chat_logs` tersedia, masing-masing berisi 0 baris. Tabel `transactions` berisi 30 baris. Tidak ada migrasi maupun tindakan tulis pada pemeriksaan ini.
 
-Dry-run `seed_forecasts_desember.mjs` berhasil memvalidasi 155 baris (5 produk × 31 tanggal, 1–31 Desember 2026, `ridge-v1`) dan menemukan pemetaan produk; baris forecast yang sudah tersimpan: 0. Importer belum dijalankan dengan `--apply`.
+Dry-run `seed_forecasts_desember.mjs` berhasil memvalidasi 155 baris (5 produk × 31 tanggal, 1–31 Desember 2026, `ridge-v1`) dan menemukan pemetaan produk; baris forecast yang sudah tersimpan: 0. Pada pemeriksaan awal tersebut assistant hanya menjalankan dry-run, tanpa `--apply`. Screenshot berikutnya sudah menunjukkan data forecast tersedia di DB testing; ini bukan bukti bahwa DB demo sudah diisi. Nama pelaksana dan tanggal eksekusi `--apply` belum dikonfirmasi, sehingga belum dicatat sebagai fakta.
 
 Konfigurasi backend lokal pada saat pemeriksaan belum mengisi `AI_SERVICE_URL`, `AI_SERVICE_TOKEN`, dan `INTERNAL_SERVICE_TOKEN`. Untuk menghasilkan riwayat melalui `POST /chat` dan analisis sentimen melalui `POST /reviews`, backend perlu dihubungkan ke AI service dengan pasangan token yang sesuai. Ulasan yang gagal dianalisis tetap bisa tersimpan dengan sentimen null sesuai alur C5. Dataset train/validation/test sentimen bukan data operasional untuk diimpor ke `reviews`.
 
 ## Bukti tampilan terbaru dari pengguna
 
-Screenshot berasal dari emulasi iPhone 16 Pro Max; belum dinyatakan memenuhi viewport 375 CSS px.
+Screenshot pengganti diambil pengguna pada 18 Desember 2026 menggunakan emulasi iPhone SE, viewport **375 x 667 CSS px**. Pengaturan viewport dikonfirmasi melalui screenshot DevTools dalam percakapan; berkas gambar hasil capture berukuran 750 x 1334 piksel. Pengguna menegaskan seluruh uji ini memakai **DB testing, bukan DB asli maupun Supabase demo**.
 
-- [Prediksi dengan data](prediksi-data-mobile.png): 17 Desember 2026, ridge-v1, 5 produk, total 611 potong (97 + 103 + 71 + 173 + 167), label Data simulasi terlihat.
-- [Jadwal goreng dengan data](jadwal-goreng-data-mobile.png): lima kloter dan keterangan sumber simulasi DS-07.
-- [Jadwal goreng awal](jadwal-goreng-mobile.png).
+- [Prediksi dengan data](prediksi-data-mobile.png): 18 Desember 2026, ridge-v1, 5 produk, total 659 potong (104 + 110 + 78 + 187 + 180), label Data simulasi terlihat.
+- [Jadwal goreng dengan data](jadwal-goreng-data-mobile.png): kloter 1-4 pada posisi gulir yang ditangkap dan keterangan sumber simulasi DS-07; bukan bukti bahwa kloter kelima hilang.
+- [Jadwal goreng awal](jadwal-goreng-mobile.png): arsip screenshot lama, bukan bukti viewport 375 px.
 - [Ulasan belum dianalisis](ulasan-belum-dianalisis-mobile.png): positif 0, negatif 0, menunggu analisis 1, teks uji tampil.
 - [Riwayat Asisten kosong](riwayat-asisten-kosong-mobile.png): bukti empty state; belum membuktikan pemuatan log.
 
-## Pengujian Postman oleh pengguna ? 17 Desember 2026
+## Pengujian Postman oleh pengguna - 17 Desember 2026
 
-Environment: backend lokal dengan DB testing menurut pengguna. Login sebagai Owner testing, lalu gunakan access token login di Authorization ? Bearer Token.
+Environment: backend lokal dengan DB testing menurut pengguna. Login sebagai Owner testing, lalu gunakan access token login di Authorization > Bearer Token.
 
 ```http
 POST http://localhost:3000/api/v1/reviews
 Content-Type: application/json
 ```
 
-Body ? raw ? JSON:
+Body > raw > JSON:
 
 ```json
 {
@@ -87,4 +87,11 @@ Respons aktual yang dibagikan pengguna:
 
 Hasil: penyimpanan ulasan dan penayangan status Belum dianalisis berhasil berdasarkan respons dan screenshot pengguna. Analisis sentimen belum diuji berhasil. Status HTTP tidak disertakan pada bukti respons yang dibagikan. Endpoint menyimpan is_dummy=false; teks diawali [UJI FS-11] dan hanya digunakan di DB testing.
 
-Pemeriksaan DB dan dry-run di atas adalah hasil awal sebelum pengujian pengguna; screenshot terbaru menunjukkan forecast dan ulasan sudah tampil. Belum ada bukti riwayat berisi data, uji log nullable, serta screenshot 375 CSS px. PR tetap Draft sampai verifikasi yang diminta reviewer lengkap.
+### Batasan dan tindak lanjut
+
+- Prediksi tanggal 18 Desember cocok dengan lima baris CSV DS-08: total 659 potong. Bukti sebelumnya 611 potong memakai tanggal 17 Desember; keduanya tidak mewakili tanggal yang sama.
+- Ulasan uji `2a2ddc1d-0d7d-497b-93d1-41d0111966b2` hanya dibuat di DB testing, bukan DB asli/demo. Tidak ada pembersihan atau perubahan data demo yang diperlukan untuk bukti ini.
+- Riwayat Asisten baru diverifikasi pada empty state. Log berisi data, kasus nullable melalui browser, dan analisis sentimen berhasil belum diuji; dilanjutkan setelah AI service terhubung. Ketua mengusulkan empty state cukup untuk merge pada review 17 Desember; persetujuan ulang FS tetap diperlukan.
+- Screenshot Prediksi memperlihatkan tombol chatbot menutupi sebagian angka pada posisi gulir tersebut. Screenshot tidak membuktikan seluruh posisi gulir bebas tumpang tindih; ini dicatat untuk tindak lanjut tampilan.
+- Screenshot merupakan bukti manual pengguna, bukan pengujian end-to-end otomatis. Perubahan pembaruan bukti ini hanya dokumen dan gambar; tidak menjalankan migrasi atau menulis database.
+- Catatan pelaksana dan tanggal impor masih menunggu konfirmasi. Setelah catatan ini lengkap, minta review ulang FS dan ketua sebelum merge.
