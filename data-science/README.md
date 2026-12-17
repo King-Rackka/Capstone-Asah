@@ -62,7 +62,7 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 - Dependensi Python: `requirements.txt` (`pandas`, `numpy`, `matplotlib`, `seaborn`, `scikit-learn >= 1.4`).
 - Pipeline & job prediksi: `scripts/predict_stock_daily.py`
 - Notebook eksperimen & evaluasi: `notebooks/DS-08_prediksi_stok_harian.ipynb` (eksekusi lengkap sel 1–3, menghasilkan `fig5_perbandingan_model_ds08.png` & `fig6_prediksi_vs_aktual_ds08.png` di `notebooks/figures/`).
-- Output prediksi 31 hari ke depan (1–31 Des 2026, mencakup periode demo, **155 baris**): `datasets/stock_forecasts_202612_w1.csv` (`model_version = ridge-v1`, kolom sesuai `0009_forecasts.sql`: `forecast_date`, `product_kode` → `product_id`, `predicted_qty`, `model_version`; tanpa `is_dummy`, hanya diimpor ke **project demo**).
+- Output prediksi 31 hari ke depan (1–31 Des 2026, mencakup periode demo, **155 baris**): `datasets/stock_forecasts_202612_w1.csv` (`model_version = ridge-v1`, kolom sesuai `0009_forecasts.sql`: `forecast_date`, `product_kode` → `product_id`, `predicted_qty`, `model_version`; tanpa `is_dummy`, hanya diimpor ke **project demo** lewat `backend/supabase/seed/seed_forecasts_desember.mjs`).
 - **Catatan akurasi horizon jauh:** Karena proyeksi 1–31 Des menggunakan prediksi rekursif (nilai prediksi sebelumnya dipakai kembali sebagai `lag_1`, `lag_7`, dan `rolling_mean`), **makin jauh tanggal prediksi dari data latih November, akurasinya makin menurun**.
 
 ### 2. Pembagian Data & Ringkasan Evaluasi (Test Set 24–30 Nov 2026)
