@@ -15,7 +15,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | --- | --- |
 | Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
 | Dokumentasi API AI service (Swagger) | [TODO]/docs |
-| Dasbor analisis (Streamlit) | [TODO] |
+| Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
 | Video demo (10 menit) | [TODO] |
 | Panduan pengguna | [docs/user-guide.md](docs/user-guide.md) |
 
@@ -119,7 +119,7 @@ flowchart TD
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.11, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
 | Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Streamlit, psycopg |
-| Deployment | Vercel (frontend + backend functions), Render untuk AI service (keputusan ketua 17 Des, belum di-deploy) |
+| Deployment | Vercel (frontend + backend functions), Render untuk AI service (keputusan ketua 17 Des, belum di-deploy), Streamlit Community Cloud (dasbor) |
 
 ## 5. Struktur repo
 
