@@ -36,4 +36,55 @@ Sesudah impor, pastikan tanggal yang dipilih punya baris di `stock_forecasts` se
 
 ## Hasil eksekusi
 
-Belum dijalankan di browser atau DB pada saat dokumen ini ditulis. Setelah verifikasi, catat tanggal, environment testing, jumlah baris yang dibandingkan, dan screenshot HP. Jangan menjalankan skenario yang menulis data pada DB asli.
+Pemeriksaan baca langsung pada DB yang dikonfigurasi backend (17 Desember 2026): tabel `stock_forecasts`, `reviews`, dan `chat_logs` tersedia, masing-masing berisi 0 baris. Tabel `transactions` berisi 30 baris. Tidak ada migrasi maupun tindakan tulis pada pemeriksaan ini.
+
+Dry-run `seed_forecasts_desember.mjs` berhasil memvalidasi 155 baris (5 produk × 31 tanggal, 1–31 Desember 2026, `ridge-v1`) dan menemukan pemetaan produk; baris forecast yang sudah tersimpan: 0. Importer belum dijalankan dengan `--apply`.
+
+Konfigurasi backend lokal pada saat pemeriksaan belum mengisi `AI_SERVICE_URL`, `AI_SERVICE_TOKEN`, dan `INTERNAL_SERVICE_TOKEN`. Untuk menghasilkan riwayat melalui `POST /chat` dan analisis sentimen melalui `POST /reviews`, backend perlu dihubungkan ke AI service dengan pasangan token yang sesuai. Ulasan yang gagal dianalisis tetap bisa tersimpan dengan sentimen null sesuai alur C5. Dataset train/validation/test sentimen bukan data operasional untuk diimpor ke `reviews`.
+
+## Bukti tampilan terbaru dari pengguna
+
+Screenshot berasal dari emulasi iPhone 16 Pro Max; belum dinyatakan memenuhi viewport 375 CSS px.
+
+- [Prediksi dengan data](prediksi-data-mobile.png): 17 Desember 2026, ridge-v1, 5 produk, total 611 potong (97 + 103 + 71 + 173 + 167), label Data simulasi terlihat.
+- [Jadwal goreng dengan data](jadwal-goreng-data-mobile.png): lima kloter dan keterangan sumber simulasi DS-07.
+- [Jadwal goreng awal](jadwal-goreng-mobile.png).
+- [Ulasan belum dianalisis](ulasan-belum-dianalisis-mobile.png): positif 0, negatif 0, menunggu analisis 1, teks uji tampil.
+- [Riwayat Asisten kosong](riwayat-asisten-kosong-mobile.png): bukti empty state; belum membuktikan pemuatan log.
+
+## Pengujian Postman oleh pengguna ? 17 Desember 2026
+
+Environment: backend lokal dengan DB testing menurut pengguna. Login sebagai Owner testing, lalu gunakan access token login di Authorization ? Bearer Token.
+
+```http
+POST http://localhost:3000/api/v1/reviews
+Content-Type: application/json
+```
+
+Body ? raw ? JSON:
+
+```json
+{
+  "isi": "[UJI FS-11] Pelayanan cepat dan ayamnya enak."
+}
+```
+
+Respons aktual yang dibagikan pengguna:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "2a2ddc1d-0d7d-497b-93d1-41d0111966b2",
+    "isi": "[UJI FS-11] Pelayanan cepat dan ayamnya enak.",
+    "sentiment": null,
+    "confidence": null,
+    "created_at": "2026-12-17T09:50:02.528028+00:00",
+    "analisis_gagal": "AI service belum dikonfigurasi di backend"
+  }
+}
+```
+
+Hasil: penyimpanan ulasan dan penayangan status Belum dianalisis berhasil berdasarkan respons dan screenshot pengguna. Analisis sentimen belum diuji berhasil. Status HTTP tidak disertakan pada bukti respons yang dibagikan. Endpoint menyimpan is_dummy=false; teks diawali [UJI FS-11] dan hanya digunakan di DB testing.
+
+Pemeriksaan DB dan dry-run di atas adalah hasil awal sebelum pengujian pengguna; screenshot terbaru menunjukkan forecast dan ulasan sudah tampil. Belum ada bukti riwayat berisi data, uji log nullable, serta screenshot 375 CSS px. PR tetap Draft sampai verifikasi yang diminta reviewer lengkap.
