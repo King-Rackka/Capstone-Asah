@@ -118,7 +118,7 @@ flowchart TD
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.11, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
 | Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Streamlit, psycopg |
-| Deployment | Vercel (frontend + backend functions), AI service menyusul |
+| Deployment | Vercel (frontend + backend functions), Render untuk AI service (keputusan ketua 17 Des, belum di-deploy) |
 
 ## 5. Struktur repo
 

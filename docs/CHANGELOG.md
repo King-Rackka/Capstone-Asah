@@ -6,6 +6,10 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-17 · [docs] Hosting AI service ditetapkan Render (Free) dengan mode R3 dan deploy dari branch `main` (keputusan ketua); cadangan Hugging Face Spaces · system-design, README
+
+- 2026-12-17 · [DS-10] Script impor prediksi DS-08 (`ridge-v1`, 1–31 Des) ke `stock_forecasts` untuk tab Prediksi FS-11 · backend/supabase/seed/README, data-science/README
+
 - 2026-12-16 · [docs] Q3 void ditutup (keputusan ketua): untuk MVP stok tidak kembali saat void di semua kasus, `void_kembali` tidak ditambahkan, dan konfirmasi mitra tidak dilanjutkan · open-questions, database-schema
 
 - 2026-12-16 · [AI-07][AI-09] Guardrail C2-R4B dan RAG SOP R3 terpasang ke runtime `/chat`, dengan failover generasi yang memeriksa hasil validator, startup tetap jalan kalau RAG gagal dimuat, dan logging aman; regresi 1.543/1.543 lulus; uji provider asli dan acceptance produksi masih menunggu deploy · ai-service/README, docs/testing/AI-07, docs/testing/AI-09

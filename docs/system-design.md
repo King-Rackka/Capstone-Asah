@@ -27,7 +27,7 @@ Panah menunjuk dari pemanggil ke yang dipanggil. Satu-satunya panggilan balik ad
 
 ## Tech stack
 
-Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hanya baris bertanda D1 dan hosting backend yang ditambahkan dokumen ini.
+Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hanya baris bertanda D1, hosting backend, dan hosting AI service yang ditambahkan dokumen ini.
 
 | Lapisan | Teknologi | Cadangan | Path |
 | --- | --- | --- | --- |
@@ -37,6 +37,7 @@ Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hany
 | Hosting frontend | Vercel (Hobby), satu project Vite dari `frontend/` | Netlify | FS |
 | Hosting backend | Vercel Functions (Hobby), satu project Express dari `backend/` dengan `api/index.ts` dan rewrite di `vercel.json` | Render/Fly/Cloud Run | FS |
 | AI service | FastAPI, Python 3.11, validasi Pydantic, Swagger di /docs | Flask | AI |
+| Hosting AI service | Render (Free), satu web service Python dari `ai-service/` dengan `SOP_RETRIEVER_MODE=R3`, deploy dari branch `main` (keputusan ketua 17 Des) | Hugging Face Spaces (Docker) | AI |
 | Generation (utama) | Gemini API (Google); kuota gratis terbatas | Ollama SLM | AI |
 | SLM cadangan | Ollama: Qwen3 4B (utama), Llama 3.2 3B, Gemma 2 2B; batas RAM laptop ~12 GB | Model kandidat lain yang lolos evaluasi | AI |
 | Vector database | ChromaDB (embedding dokumen SOP) | PostgreSQL | AI |
