@@ -22,9 +22,9 @@ type Review = {
 type ChatLog = {
   id: string;
   question: string;
-  intent: string;
+  intent: string | null;
   confidence: number | null;
-  answer: string;
+  answer: string | null;
   source: 'database' | 'rag' | 'fallback' | 'out_of_scope' | 'keluhan';
   latency_ms: number | null;
   created_at: string;
@@ -109,6 +109,7 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
   const activeModel = modelVersions.includes(selectedModel) ? selectedModel : modelVersions[0];
   const visibleRows = useMemo(() => rows.filter((row) => row.model_version === activeModel), [rows, activeModel]);
   const total = useMemo(() => visibleRows.reduce((sum, row) => sum + Number(row.predicted_qty), 0), [visibleRows]);
+  // DS-08 ridge-v1 dilatih dari data simulasi; model baru harus ditinjau sebelum label ini berubah.
   const isDemoModel = activeModel === 'ridge-v1';
 
   return (
@@ -144,6 +145,7 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
       <section className={card}>
         <PanelHeader title="Rekomendasi jadwal goreng" description="Ringkasan EDA DS-07. Jadwal ini bersumber dari simulasi, bukan instruksi operasional otomatis." icon={<Clock3 size={18} />} />
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {/* Jadwal ini menyalin rekomendasi EDA DS-07 di data-science/README.md §Q1. */}
           {[
             ['07.30', 'Kloter pembukaan'],
             ['10.30–10.45', 'Kloter terbesar (sekitar 28%)'],
@@ -220,7 +222,7 @@ export function ReviewsPanel({ from, to, refreshKey }: { from: string; to: strin
 const sourceNames: Record<ChatLog['source'], string> = {
   database: 'Data toko',
   rag: 'SOP',
-  fallback: 'Fallback',
+  fallback: 'Jawaban cadangan',
   out_of_scope: 'Di luar topik',
   keluhan: 'Keluhan',
 };
@@ -255,17 +257,17 @@ export function AssistantHistoryPanel({ from, to, refreshKey }: { from: string; 
 
   return (
     <section className={card}>
-      <PanelHeader title="Riwayat Asisten" description={`Pertanyaan dan jawaban chatbot pada ${dateLabel(from)}–${dateLabel(to)}. Riwayat ini hanya dapat dilihat Owner.`} icon={<MessageSquareText size={18} />} action={<label className="flex min-h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-xs text-gray-600"><span>Sumber jawaban</span><select aria-label="Filter sumber jawaban" value={source} onChange={(event) => setSource(event.target.value)} className={`max-w-36 bg-transparent text-sm text-gray-800 ${focusRing}`}><option value="">Semua sumber</option><option value="database">Data toko</option><option value="rag">SOP</option><option value="fallback">Fallback</option><option value="out_of_scope">Di luar topik</option><option value="keluhan">Keluhan</option></select></label>} />
+      <PanelHeader title="Riwayat Asisten" description={`Pertanyaan dan jawaban chatbot pada ${dateLabel(from)}–${dateLabel(to)}. Riwayat ini hanya dapat dilihat Owner.`} icon={<MessageSquareText size={18} />} action={<label className="flex min-h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-xs text-gray-600"><span>Sumber jawaban</span><select aria-label="Filter sumber jawaban" value={source} onChange={(event) => setSource(event.target.value)} className={`max-w-36 bg-transparent text-sm text-gray-800 ${focusRing}`}><option value="">Semua sumber</option><option value="database">Data toko</option><option value="rag">SOP</option><option value="fallback">Jawaban cadangan</option><option value="out_of_scope">Di luar topik</option><option value="keluhan">Keluhan</option></select></label>} />
       {error ? <PanelError text={error} onRetry={() => setRetryKey((key) => key + 1)} /> : loading ? <LoadingRows /> : rows.length ? (
         <ol className="space-y-3">
           {rows.slice(0, 20).map((row) => <li key={row.id} className="rounded-xl border border-gray-100 p-3.5 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{sourceNames[row.source] ?? row.source}</span><span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">{intentNames[row.intent] ?? row.intent}</span></div>
+              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{sourceNames[row.source] ?? row.source}</span>{row.intent && <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">{intentNames[row.intent] ?? row.intent}</span>}</div>
               <time className="text-xs text-gray-500" dateTime={row.created_at}>{dateTimeLabel(row.created_at)}</time>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div className="min-w-0 rounded-lg bg-gray-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Pertanyaan</p><p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-800">{row.question}</p></div>
-              <div className="min-w-0 rounded-lg bg-gray-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Jawaban</p><p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-800">{row.answer}</p></div>
+              <div className="min-w-0 rounded-lg bg-gray-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Jawaban</p><p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-800">{row.answer ?? 'Jawaban tidak tersedia.'}</p></div>
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
               {typeof row.confidence === 'number' && <span>Keyakinan {number(row.confidence * 100, 1)}%</span>}

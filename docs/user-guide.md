@@ -89,7 +89,7 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 7. Di tab **Prediksi**, pilih tanggal untuk melihat perkiraan kebutuhan per produk. Hasil model `ridge-v1` berasal dari data simulasi DS-08, bukan saldo stok aktual; periksa saldo sebenarnya di **Persediaan**. Jika tidak ada baris, hasil belum dimuat untuk tanggal itu.
 8. Bagian **Rekomendasi jadwal goreng** merangkum pola EDA DS-07 dari simulasi November. Gunakan sebagai bahan pertimbangan dan kalibrasikan dengan transaksi nyata sebelum menjadikannya jadwal operasional.
 9. Tab **Ulasan** merangkum jumlah sentimen positif, negatif, dan yang belum dianalisis, lalu menampilkan ulasan yang sudah tercatat pada periode laporan. Ulasan dengan status belum dianalisis tetap tersimpan meskipun layanan AI gagal. Dataset pelatihan bukan ulasan pelanggan operasional; sumber input ulasan mengikuti keputusan tim yang masih terbuka.
-10. Tab **Riwayat Asisten** menampilkan pertanyaan dan jawaban chatbot Owner pada periode terpilih. Filter **Respons** menyaring jenis sumber jawaban. Verifikasi jawaban tentang stok dengan halaman **Persediaan**.
+10. Tab **Riwayat Asisten** menampilkan pertanyaan dan jawaban chatbot Owner pada periode terpilih. Filter **Sumber jawaban** menyaring jenis sumber jawaban. Verifikasi jawaban tentang stok dengan halaman **Persediaan**.
 11. Tab **Stok** belum menampilkan ringkasan mutasi; gunakan halaman **Persediaan** untuk melihat saldo dan riwayat stok.
 
 ## 9. Dashboard per role
