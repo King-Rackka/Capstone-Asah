@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-17 · [AI-13] Chatbot bertanya balik dengan tombol pilihan saat pertanyaan stok atau omzet kurang jelas (field `clarification` di `/chat`), tanpa LLM, migrasi, atau perubahan guardrail · PRD, intent-definition, system-design, api-contract, openapi-ai-service.json, user-guide, README, ai-service/README, docs/testing/AI-13
+
 - 2026-12-17 · [docs] Hosting AI service ditetapkan Render (Free) dengan mode R3 dan deploy dari branch `main` (keputusan ketua); cadangan Hugging Face Spaces · system-design, README
 
 - 2026-12-17 · [DS-10] Script impor prediksi DS-08 (`ridge-v1`, 1–31 Des) ke `stock_forecasts` untuk tab Prediksi FS-11 · backend/supabase/seed/README, data-science/README

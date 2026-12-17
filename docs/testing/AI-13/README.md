@@ -1,14 +1,14 @@
 # AI-13 — Chatbot bertanya balik
 
-Diuji 13–14 Desember 2026 di macOS, Python 3.11. Angka di bawah adalah hasil uji ulang setelah digabung dengan AI-06 (#47 `3182c6b`), FS-10 (#51 `7596293`), dan `main` per 14 Desember 2026.
+Diuji 13–17 Desember 2026 di macOS, Python 3.11. Angka di bawah adalah hasil uji ulang di `main` setelah #53 di-merge (`e635f30`, 17 Desember 2026), jadi sudah termasuk guardrail dan RAG (#72) serta tes integrasi AI-11 (#66). Snapshot sebelumnya (14 Desember: 1.017 tes AI service, 85 tes backend) diganti angka ini.
 
 ## Uji otomatis
 
 | Bagian | Perintah | Hasil |
 | --- | --- | --- |
-| AI service | `python -m pytest` | 1.017 lulus (922 dari #47 + 95 AI-13) |
-| Backend | `npm run typecheck && npm test` | 85 lulus |
-| Frontend | `npx tsc -b && npx eslint src && npx vite build` | Lulus |
+| AI service | `python -m pytest` | 1.657 lulus |
+| Backend | `npm run typecheck && npm test` | 123 lulus (21 file tes) |
+| Frontend | `npx tsc -b && npx eslint src && npx vite build` | Lulus (CI `main` di `e635f30`) |
 
 `test_every_option_leads_to_an_answer` mengirim ulang teks setiap pilihan ke classifier E13 dan penyusun jawaban. Semua pilihan terjawab dan tidak ada yang ditanya balik lagi.
 
