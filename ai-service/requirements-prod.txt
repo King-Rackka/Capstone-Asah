@@ -1,0 +1,15 @@
+# Render R3 runtime candidate
+# Validation only - not approved for deployment
+# Versions inherited from requirements.txt
+fastapi==0.165.1
+uvicorn==0.55.0
+pydantic==2.14.4
+httpx==0.29.0
+python-dotenv==1.2.4
+google-genai==3.7.0
+pandas==3.1.2
+numpy==2.4.6
+scikit-learn==1.9.1
+scipy==1.17.1
+joblib==1.6.0
+threadpoolctl==3.8.0
