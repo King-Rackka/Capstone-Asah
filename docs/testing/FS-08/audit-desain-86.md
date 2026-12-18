@@ -73,9 +73,11 @@ Pengguna meminta melengkapi sisa catatan ketua. Satu transaksi tunai dibuat lewa
 
 - [Pembayaran berhasil 375 px](audit-86-screenshots/payment-success-375.png).
 - [Katalog selama pemuatan setelah pembayaran 375 px](audit-86-screenshots/orders-after-payment-loading-375.png).
-- [Katalog setelah transaksi tersimpan dan halaman dimuat kembali 375 px](audit-86-screenshots/orders-after-payment-375.png).
+- [Katalog setelah transaksi tersimpan dan halaman dimuat kembali, desktop 1920 x 948](audit-86-screenshots/orders-after-payment-desktop.png).
 
 Request GET ditahan lalu diteruskan untuk menangkap state, bukan respons pembayaran palsu. Pengujian membuat catatan operasional permanen hanya di DB testing; transaksi tidak dihapus atau di-void dan ditandai melalui catatan uji. Produk tidak melacak stok. Sesi testing ditutup kembali. DB asli/demo tidak digunakan. Screenshot Dashboard/angka stok sebelumnya berasal dari tahap sebelum pembayaran ini; angka omzet testing sekarang bertambah Rp5.000.
+
+- [Status final mobile setelah sesi ditutup, 375 px](audit-86-screenshots/orders-after-test-closed-375.png).
 
 ## Batasan yang masih perlu diuji
 - Belum menguji HP fisik, gestur sentuh nyata, atau keyboard virtual. Pemeriksaan grafik memakai pointer/keyboard pada browser desktop dengan viewport mobile.
