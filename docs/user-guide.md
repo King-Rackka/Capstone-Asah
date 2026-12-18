@@ -90,7 +90,7 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 8. Bagian **Rekomendasi jadwal goreng** merangkum pola EDA DS-07 dari simulasi November. Gunakan sebagai bahan pertimbangan dan kalibrasikan dengan transaksi nyata sebelum menjadikannya jadwal operasional.
 9. Tab **Ulasan** merangkum jumlah sentimen positif, negatif, dan yang belum dianalisis, lalu menampilkan ulasan yang sudah tercatat pada periode laporan. Ulasan dengan status belum dianalisis tetap tersimpan meskipun layanan AI gagal. Dataset pelatihan bukan ulasan pelanggan operasional; sumber input ulasan mengikuti keputusan tim yang masih terbuka.
 10. Tab **Riwayat Asisten** menampilkan pertanyaan dan jawaban chatbot Owner pada periode terpilih. Filter **Sumber jawaban** menyaring jenis sumber jawaban. Verifikasi jawaban tentang stok dengan halaman **Persediaan**.
-11. Tab **Stok** belum menampilkan ringkasan mutasi; gunakan halaman **Persediaan** untuk melihat saldo dan riwayat stok.
+11. Tab **Stok** menampilkan saldo saat dimuat untuk produk aktif yang melacak stok, status habis/menipis, serta riwayat mutasi pada periode terpilih. Cari produk, pilih lokasi, dan gunakan pagination lima baris. Filter jenis mutasi mengambil ulang riwayat. Saldo saat ini tidak mengikuti periode historis. Riwayat dibatasi maksimal 200 catatan terbaru per periode/jenis; pencarian dan lokasi hanya menyaring catatan yang dimuat. Riwayat dapat mencakup simulasi dan bukan rekap total operasional. Tekan **Perbarui laporan** untuk memuat ulang; CSV penjualan tidak tersedia pada tab Stok.
 
 ## 9. Dashboard per role
 
