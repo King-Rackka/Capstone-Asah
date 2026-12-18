@@ -6,6 +6,7 @@ from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.classification_service import ClassificationService
 from app.services.clarification_service import clarify_sales, clarify_stock
 from app.services import sales_service
+from app.services.routing_recovery import RECOVERED_REASON
 from app.services.sales_service import answer_sales
 from app.services.sop_service import SopService
 from app.services.static_response_service import (
@@ -15,6 +16,7 @@ from app.services.static_response_service import (
 from app.services.stock_service import (
     StockDataUnavailable,
     StockSnapshot,
+    build_low_stock_answer,
     build_stock_answer,
     fetch_stock_summary,
 )
@@ -65,7 +67,10 @@ class ChatService:
             if intent != "out_of_scope":
                 raise RuntimeError("Inconsistent guardrail rejection")
             return build_out_of_scope_response()
-        if result.accepted is not True or intent != result.predicted_intent:
+        if result.accepted is not True or (
+            intent != result.predicted_intent
+            and result.reason != RECOVERED_REASON
+        ):
             raise RuntimeError("Inconsistent classification result")
 
         # AI-13: ask back only when the question has no useful answer yet.
@@ -74,9 +79,11 @@ class ChatService:
         if intent == "cek_stok_potongan":
             if snapshot is None:
                 raise StockDataUnavailable("Data stok backend tidak tersedia") from stock_error
-            clarified = clarify_stock(request.text, snapshot)
-            if clarified is None:
-                answer = build_stock_answer(request.text, snapshot)
+            answer = build_low_stock_answer(request.text, snapshot)
+            if answer is None:
+                clarified = clarify_stock(request.text, snapshot)
+                if clarified is None:
+                    answer = build_stock_answer(request.text, snapshot)
         elif intent == "cek_omzet":
             # Lewat modul agar satu sumber tanggal WIB (dan bisa dipatok di tes).
             today = sales_service.wib_today()

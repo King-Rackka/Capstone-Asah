@@ -122,6 +122,12 @@ SALES_FILTER_PATTERN = re.compile(
     r")\b"
 )
 
+# Everyday wording for total daily sales. Profit is a different figure.
+INFORMAL_SALES_PATTERN = re.compile(
+    r"\b(?:laku|terjual|uang\s+(?:yang\s+)?masuk|(?:dapat|dapet|dpt)\s+uang)\b"
+)
+
+
 @dataclass(frozen=True)
 class SalesPeriod:
     business_date: date | None
@@ -217,6 +223,8 @@ def _sales_scope_rejection(
         " semua ",
         remaining,
     )
+
+    remaining = INFORMAL_SALES_PATTERN.sub(" penjualan ", remaining)
 
     remaining = remaining.strip()
 

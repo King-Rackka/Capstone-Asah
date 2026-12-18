@@ -2,7 +2,8 @@
 
 **Tanggal:** 24 November 2026
 **Tim:** A26-CS177
-**Revisi terbaru:** Versi 1.3 — 13 Desember 2026, aturan bertanya balik (§4.6, AI-13) usulan Abdur (ketua); disetujui Fawwaz (FS) dan Ulya (AI) pada 14 Desember 2026 di PR #53.
+**Revisi terbaru:** Versi 1.4 — 18 Desember 2026, pemulihan pertanyaan yang jelas setelah guardrail (§6.2.1) usulan Abdur (ketua); menunggu review Ulya dan Meiza (AI).
+**Revisi sebelumnya:** Versi 1.3 — 13 Desember 2026, aturan bertanya balik (§4.6, AI-13) usulan Abdur (ketua); disetujui Fawwaz (FS) dan Ulya (AI) pada 14 Desember 2026 di PR #53.
 **Revisi sebelumnya:** Versi 1.2 — 8 Desember 2026, berdasarkan review AI-04 (PR #21) dan kesepakatan AI yang dikonfirmasi ketua melalui koordinasi 8 Desember 2026.
 
 ## 1. Tujuan
@@ -249,6 +250,7 @@ Model klasifikasi intent tidak cukup hanya mengenali kategori pesan. Sistem juga
 - Informasi paket yang masih bisa dijual menggunakan `paket_availability` dari respons backend (bersumber dari `v_paket_availability`); paket tidak memiliki saldo lokasi sendiri. Nilai `available: null` berarti ketersediaan tidak dibatasi stok, bukan 0.
 - Produk terdaftar dengan `track_stock = false` dijawab bahwa stoknya tidak dicatat. Produk yang tidak ditemukan setelah backend berhasil diakses dijawab bahwa produk belum terdaftar.
 - Nugget dan lauk kategori `lainnya` mengikuti lokasi gudang sesuai keputusan 28 November pada `system-design.md`.
+- Pertanyaan stok yang menipis atau habis tanpa nama produk (mis. "stok yang menipis apa aja") dijawab dengan daftar saldo 0 dan saldo yang ditandai `is_below_min` oleh backend. Kategori dan lokasi yang disebut tetap dipakai sebagai filter. Jika yang ditanya stok habis tetapi tidak ada yang bersaldo 0, jawaban menyatakan itu dulu, baru daftar yang menipis. Jika sebagian atau seluruh saldo tidak bisa dibaca, jawaban tidak boleh menyimpulkan bahwa tidak ada stok yang habis.
 
 ### 4.2 Parameter `cek_omzet`
 
@@ -262,6 +264,7 @@ Model klasifikasi intent tidak cukup hanya mengenali kategori pesan. Sistem juga
 - Hanya transaksi dengan status `confirmed` yang dihitung.
 - Transaksi berstatus `draft` dan `cancelled` tidak dihitung.
 - Data dengan `is_dummy = true` mengikuti konfigurasi `INCLUDE_DUMMY_DATA` di backend: `false` (default produksi) tidak menghitung data dummy; `true` hanya pada project demo dengan seed DS. AI Service mengikuti hasil `/internal/sales-summary`, tanpa mengubah filter backend.
+- "Laku berapa", "uang masuk", dan "dapat uang berapa" dibaca sebagai total omzet harian. Pertanyaan untung atau laba tetap ditolak karena angkanya berbeda dari omzet.
 - Periode mingguan dan bulanan belum termasuk cakupan MVP karena endpoint saat ini hanya mendukung pencarian berdasarkan tanggal.
 - Jika owner menanyakan jumlah transaksi penjualan hari ini, jawaban harus mencakup `jumlah_transaksi` dan `total_omzet`.
 - Pengembangan periode mingguan dan bulanan memerlukan kesepakatan lebih lanjut dengan tim Full Stack.
@@ -486,6 +489,25 @@ Mekanisme guardrail yang diusulkan untuk MVP merupakan kombinasi:
 
 Jika model tidak yakin atau pesan tidak berkaitan dengan fungsi chatbot, sistem dapat menolak pesan atau meminta pengguna memperjelas maksudnya. Ukur pula dampak guardrail terhadap keluhan agar laporan masalah valid tidak hilang.
 
+#### 6.2.1 Pemulihan Pertanyaan yang Jelas
+
+Classifier E13 dan guardrail C2-R4B tetap seperti saat dievaluasi. Setelah keduanya berjalan, `routing_recovery.py` memeriksa ulang pesan **hanya** pada dua kondisi:
+
+1. guardrail menolak karena `no_operational_evidence` atau `low_confidence`; atau
+2. pesan diterima, tetapi tidak ada kata yang mendukung intent tebakan (mis. "jumlah ayam di freezer" ditebak `keluhan`). Pengecualiannya pertanyaan daya simpan (mis. "ayam di etalase tahan berapa jam"), yang selalu diarahkan ke `tanya_sop`.
+
+| Petunjuk dalam pesan | Intent | Contoh |
+| --- | --- | --- |
+| Kata jumlah atau cek + stok/nama produk | `cek_stok_potongan` | jumlah ayam ada berapa |
+| Pertanyaan stok menipis atau habis | `cek_stok_potongan` | barang apa yang mau habis |
+| "laku", "uang masuk", atau "dapat uang" + berapa | `cek_omzet` | hari ini laku berapa |
+| Cara, prosedur, atau kapan + istilah operasional | `tanya_sop` | cara opname stok |
+
+- Penolakan domain (gaji, prediksi, aksi void, sapaan, dan lainnya) tidak pernah diubah.
+- Pesan yang ditolak, serta semua pertanyaan stok dan omzet, hanya dipulihkan jika **setiap** katanya istilah toko atau nama produk di katalog. Satu kata asing membatalkan pemulihan, jadi "jumlah ayam di kebun binatang" tetap `out_of_scope`.
+- Pesan yang melaporkan masalah tetap `keluhan`, termasuk "jumlah ayam di freezer tidak sesuai" dan "minyak mau habis".
+- Tanpa petunjuk yang jelas, keputusan guardrail dipertahankan.
+
 ### 6.3 Dataset Out-of-Scope
 
 Dataset out-of-scope digunakan untuk menguji kemampuan guardrail menolak pesan yang tidak didukung oleh fungsi chatbot. Dataset pengembangan OOS digunakan secara terpisah untuk menyusun aturan pemeriksaan domain.
@@ -688,6 +710,7 @@ Dataset sentimen dapat memiliki keterbatasan apabila jumlah ulasan yang tersedia
 | 1.1   | 24 November 2026 | Penyempurnaan contoh kombinasi produk dan lokasi, penegasan aturan deduplication, penambahan dataset OOS validation, spesifikasi dataset sentimen, penanganan kasus yang tidak didukung, dan penyelarasan keputusan Project Plan Revisi. |
 | 1.2 | 8 Desember 2026 | Klarifikasi batasan opname dan void, pemisahan classifier dari retrieval SOP, konteks produk dinamis, serta pemisahan data pengembangan aturan, validation, dan evaluasi final guardrail berdasarkan review AI-04 dan koordinasi AI dengan ketua. |
 | 1.3   | 13 Desember 2026 | Penambahan aturan bertanya balik untuk stok dan omzet (§4.6, AI-13), usulan Abdur (ketua). |
+| 1.4   | 18 Desember 2026 | Pemulihan pertanyaan yang jelas setelah guardrail (§6.2.1), jawaban stok menipis (§4.1), dan istilah omzet sehari-hari (§4.2), usulan Abdur (ketua). |
 
 ## 11. Ketentuan Integrasi dengan Backend dan AI Service
 

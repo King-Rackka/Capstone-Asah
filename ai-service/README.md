@@ -5170,6 +5170,8 @@ Detailed evidence:
 
 `app/services/clarification_service.py` memeriksa pertanyaan stok dan omzet setelah guardrail menerimanya. Jika belum ada jawaban yang berguna, `/chat` mengembalikan pertanyaan balik beserta `clarification.options`. Tidak memakai LLM, tidak menyimpan konteks, dan tidak menambah request ke backend. Aturan lengkap: [intent-definition.md](../docs/intent-definition.md) §4.6. Hasil uji: [docs/testing/AI-13](../docs/testing/AI-13/README.md).
 
+`app/services/routing_recovery.py` berjalan setelah guardrail untuk pertanyaan yang jelas tetapi ditolak karena kurang bukti atau salah tebak (mis. "jumlah ayam ada berapa"). File classifier dan guardrail yang terkunci tidak berubah. Aturan: [intent-definition.md](../docs/intent-definition.md) §6.2.1. Hasil uji: [routing-recovery.md](../docs/testing/AI-09/routing-recovery.md).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

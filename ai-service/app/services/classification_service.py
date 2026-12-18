@@ -5,6 +5,7 @@ from numbers import Real
 from typing import Protocol
 
 from app.services.intent_service import SUPPORTED_INTENTS
+from app.services.routing_recovery import RECOVERED_REASON, recover_intent
 
 
 class IntentClassifier(Protocol):
@@ -155,6 +156,25 @@ class ClassificationService:
             raise RuntimeError(
                 "Guardrail returned an invalid reason."
             )
+
+        if accepted is True or accepted is False:
+            recovered = recover_intent(
+                text,
+                predicted_intent,
+                accepted,
+                reason,
+                product_names,
+            )
+
+            # predicted_intent keeps the raw classifier output.
+            if recovered is not None:
+                return ClassificationResult(
+                    predicted_intent=predicted_intent,
+                    confidence=confidence,
+                    accepted=True,
+                    routing_intent=recovered,
+                    reason=RECOVERED_REASON,
+                )
 
         if accepted is True:
             routing_intent = predicted_intent
