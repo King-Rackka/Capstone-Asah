@@ -30,7 +30,7 @@ export default function OrderStats({ rows, onFilter, active, unavailable }: {
       <p className={`mt-2 text-2xl font-bold tabular-nums sm:text-3xl ${color.split(' ')[1]}`}>
         {unavailable ? '—' : rows.filter(row => getOrderStatus(row) === status).length}
       </p>
-      <p className="text-xs text-gray-500">Klik untuk filter daftar</p>
+      <p className="text-xs text-gray-500">Pilih untuk menyaring daftar</p>
     </button>)}
   </div>;
 }

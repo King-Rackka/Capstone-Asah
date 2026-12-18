@@ -3,7 +3,7 @@ import Pagination from '../../components/ui/Pagination';
 import { getMenuStatus } from '../menu/types/menu.types';
 import { formatRupiah, validateCart } from './orders.utils';
 import type { CartItem, OrderProduct } from './types/orders.types';
-export default function ProductCatalog({ products, catalog, cart, page, size, onPage, onSize, onAdd, disabled }: {
+export default function ProductCatalog({ products, catalog, cart, page, size, onPage, onSize, onAdd, disabled, loading, failed }: {
   products: OrderProduct[];
   catalog: OrderProduct[];
   cart: CartItem[];
@@ -13,7 +13,11 @@ export default function ProductCatalog({ products, catalog, cart, page, size, on
   onSize: (n: number) => void;
   onAdd: (id: string) => void;
   disabled: boolean;
+  loading: boolean;
+  failed: boolean;
 }) {
+  if (loading) return <p role="status" className="py-8 text-center text-sm text-gray-600">Memuat menu...</p>;
+  if (failed) return <p className="py-8 text-center text-sm text-gray-600">Menu belum dapat ditampilkan. Gunakan tombol Muat ulang untuk mencoba lagi.</p>;
   const current = Math.min(page, Math.max(1, Math.ceil(products.length / size)));
   return <>
     <div className="grid gap-3 @min-[420px]:grid-cols-2 @min-[680px]:grid-cols-3">

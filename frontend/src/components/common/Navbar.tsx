@@ -24,7 +24,7 @@ type ActivePanel = 'notification' | 'assistant' | null;
 const PAGE_LABELS: Record<string, string> = {
   dashboard: 'Dashboard',
   orders: 'Pesanan',
-  menu: 'Menu makanan',
+  menu: 'Menu Makanan',
   inventory: 'Persediaan',
   reports: 'Laporan',
   settings: 'Pengaturan',

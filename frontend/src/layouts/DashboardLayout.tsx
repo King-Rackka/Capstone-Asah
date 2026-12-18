@@ -2,10 +2,13 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 
+import { useAuth } from '../hooks/useAuth';
+
 import Sidebar from '../components/common/Sidebar';
 import Navbar from '../components/common/Navbar';
 
 export default function DashboardLayout() {
+  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -23,9 +26,9 @@ export default function DashboardLayout() {
           onMenuClick={() => setSidebarOpen(true)}
         />
 
+        {/* Reserve a separate bottom area so the owner launcher never covers scrollable content. */}
         <main
-          className="min-h-0 min-w-0 flex-1
-                     overflow-y-auto overflow-x-hidden"
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden ${user?.role === 'owner' ? 'mb-[calc(6rem+env(safe-area-inset-bottom))]' : ''}`}
         >
           <div
             className="mx-auto w-full max-w-[1600px]

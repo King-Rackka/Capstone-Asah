@@ -336,7 +336,7 @@ export function StoreActivityHint({ store }: { store: StoreCurrent | null }) {
   }
   return (
     <p className="flex items-center gap-1.5 text-xs text-gray-500">
-      <Store size={14} /> Tanggal operasional {store.business_date}
+      <Store size={14} /> Tanggal operasional {new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' }).format(new Date(`${store.business_date}T00:00:00+07:00`))}
     </p>
   );
 }

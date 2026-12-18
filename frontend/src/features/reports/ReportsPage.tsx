@@ -47,7 +47,7 @@ const tabs: { id: TabId; label: string; icon: typeof BarChart3; ready: boolean; 
 
 const card = 'min-w-0 rounded-2xl border border-gray-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6';
 const iconButton = 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-45';
-const zoomButton = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40';
+const zoomButton = 'inline-flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40';
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand';
 
 const money = (value: number) => new Intl.NumberFormat('id-ID', {
@@ -122,7 +122,7 @@ function EmptyState({ icon, title, text }: { icon: ReactNode; title: string; tex
   return (
     <div className="grid min-h-44 place-items-center rounded-xl bg-gray-50/80 px-5 py-10 text-center">
       <div>
-        <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white text-gray-400 shadow-sm">{icon}</span>
+        <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white text-gray-600 shadow-sm">{icon}</span>
         <p className="mt-3.5 text-sm font-medium text-gray-700">{title}</p>
         {text && <p className="mx-auto mt-1.5 max-w-sm text-xs leading-5 text-gray-500">{text}</p>}
       </div>
@@ -435,7 +435,7 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
       </div>
 
       <div className="w-full overflow-x-auto pb-1">
-        <div style={{ width: `${zoom * 100}%`, minWidth: '100%' }}>
+        <div style={{ width: `${zoom * 100}%`, minWidth: `${1160 * zoom}px` }}>
           <div
             className="flex h-44 select-none items-end gap-1 border-b border-gray-200 px-1"
             role="group"
@@ -484,7 +484,7 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
       </div>
 
       <p className="mt-2.5 text-xs leading-relaxed text-gray-500">
-        Geser atau sentuh batang untuk melihat detail per jam. Perbesar grafik jika batang terasa rapat di layar kecil.
+        Geser grafik ke samping untuk memilih jam. Sentuh batang untuk melihat detail penjualan dan penggorengan.
       </p>
     </div>
   );
@@ -683,7 +683,7 @@ export default function ReportsPage() {
           <p className="mt-1 text-xs leading-relaxed text-gray-500 sm:text-sm">
             Pantau penjualan & operasional · <span className="font-medium text-gray-700">{labelRange}</span>
             {usesSalesData && updatedAt && !loading && (
-              <span className="block text-gray-400 sm:inline">
+              <span className="block text-gray-600 sm:inline">
                 {' '}
                 · diperbarui {updatedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
               </span>
@@ -881,8 +881,8 @@ export default function ReportsPage() {
 
               <section className={card}>
                 <CardHeader title="Produk terlaris" note={`Pada ${labelRange}`} icon={<ShoppingBag size={18} className="text-brand" />} />
-                {periodItems.length ? (
-                  <ProductList items={periodItems} limit={5} />
+                {periodItems.some((item) => Number(item.qty) > 0) ? (
+                  <ProductList items={periodItems.filter((item) => Number(item.qty) > 0)} limit={5} />
                 ) : (
                   <EmptyState icon={<ShoppingBag size={20} />} title="Belum ada produk terjual" text="Belum ada penjualan pada periode ini." />
                 )}
@@ -913,7 +913,7 @@ export default function ReportsPage() {
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {visibleDayRows.map((row) => (
-                        <tr key={row.date} className={row.amount === 0 ? 'text-gray-400' : 'text-gray-700'}>
+                        <tr key={row.date} className={row.amount === 0 ? 'text-gray-600' : 'text-gray-700'}>
                           <td className="px-4 py-3.5 sm:px-6">
                             <span className="whitespace-nowrap">{parseDate(row.date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
                             {row.date === bestDate && (

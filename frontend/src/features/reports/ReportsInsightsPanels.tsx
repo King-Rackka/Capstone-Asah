@@ -41,7 +41,7 @@ const wibToday = () => {
 const dateLabel = (value: string) => new Date(`${value}T00:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
 const dateTimeLabel = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
 const messages = {
-  connection: 'Tidak dapat terhubung ke backend. Periksa koneksi lalu coba lagi.',
+  connection: 'Tidak dapat terhubung ke layanan. Periksa koneksi lalu coba lagi.',
   failed: 'Data gagal dimuat. Coba perbarui kembali.',
 };
 
@@ -124,7 +124,7 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
         {error ? <PanelError text={error} onRetry={() => setRetryKey((key) => key + 1)} /> : loading ? <LoadingRows /> : rows.length ? (
           <>
             <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-xs leading-relaxed ${isDemoModel ? 'border border-amber-200 bg-amber-50 text-amber-900' : 'border border-blue-100 bg-blue-50 text-blue-900'}`}>
-              <p className="min-w-0 flex-1">{isDemoModel ? <> <span className="mr-2 rounded-full bg-amber-100 px-2.5 py-1 font-semibold">Data simulasi</span>Output DS-08 {activeModel} dilatih dari data simulasi November 2026; gunakan sebagai referensi, lalu cek saldo aktual di Persediaan.</> : <>Model {activeModel} menghasilkan perkiraan, bukan saldo aktual. Verifikasi saldo di Persediaan.</>}</p>
+              <p className="min-w-0 flex-1">{isDemoModel ? <> <span className="mr-2 rounded-full bg-amber-100 px-2.5 py-1 font-semibold">Data simulasi</span>Perkiraan ini menggunakan model yang dilatih dari data simulasi November 2026; gunakan sebagai referensi, lalu cek saldo aktual di Persediaan.</> : <>Model {activeModel} menghasilkan perkiraan, bukan saldo aktual. Verifikasi saldo di Persediaan.</>}</p>
               {modelVersions.length > 1 && <label className="flex min-h-10 items-center gap-2 rounded-lg border border-white/80 bg-white/80 px-2.5 text-xs"><span>Model</span><select aria-label="Pilih versi model prediksi" value={activeModel} onChange={(event) => setSelectedModel(event.target.value)} className={`max-w-36 bg-transparent text-sm ${focusRing}`}>{modelVersions.map((version) => <option key={version} value={version}>{version}</option>)}</select></label>}
             </div>
             <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -139,11 +139,11 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
               </ul>
             </div>
           </>
-        ) : <Empty title="Belum ada prediksi untuk tanggal ini" detail="Output DS-08 perlu dimuat ke tabel stock_forecasts agar dapat dibaca halaman ini. Pilih tanggal lain atau konfirmasi pemuatan data kepada tim DS." />}
+        ) : <Empty title="Belum ada prediksi untuk tanggal ini" detail="Prediksi belum tersedia. Pilih tanggal lain atau coba lagi nanti." />}
       </section>
 
       <section className={card}>
-        <PanelHeader title="Rekomendasi jadwal goreng" description="Ringkasan EDA DS-07. Jadwal ini bersumber dari simulasi, bukan instruksi operasional otomatis." icon={<Clock3 size={18} />} />
+        <PanelHeader title="Rekomendasi jadwal goreng" description="Jadwal ini berdasarkan analisis data simulasi. Sesuaikan dengan kebutuhan toko." icon={<Clock3 size={18} />} />
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           {/* Jadwal ini menyalin rekomendasi EDA DS-07 di data-science/README.md §Q1. */}
           {[
@@ -152,9 +152,9 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
             ['12.45', 'Persiapan jam makan siang'],
             ['16.15', 'Persiapan sore'],
             ['18.15', 'Persiapan jam makan malam'],
-          ].map(([time, note], index) => <article key={time} className="rounded-xl border border-gray-100 bg-gray-50 p-3.5"><span className="text-[11px] font-medium text-gray-400">Kloter {index + 1}</span><p className="mt-1 text-sm font-semibold tabular-nums text-gray-900">{time} WIB</p><p className="mt-1 text-xs leading-relaxed text-gray-500">{note}</p></article>)}
+          ].map(([time, note], index) => <article key={time} className="rounded-xl border border-gray-100 bg-gray-50 p-3.5"><span className="text-[11px] font-medium text-gray-600">Kloter {index + 1}</span><p className="mt-1 text-sm font-semibold tabular-nums text-gray-900">{time} WIB</p><p className="mt-1 text-xs leading-relaxed text-gray-500">{note}</p></article>)}
         </div>
-        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900">EDA simulasi menunjukkan puncak penjualan sekitar 11.00–12.30 dan 18.15–20.00 WIB. Porsi kloter terakhir disarankan lebih kecil pada Senin–Kamis. Kalibrasikan kembali dengan transaksi nyata sebelum dipakai sebagai jadwal tetap.</p>
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900">Analisis data simulasi menunjukkan puncak penjualan sekitar 11.00–12.30 dan 18.15–20.00 WIB. Porsi kloter terakhir disarankan lebih kecil pada Senin–Kamis. Kalibrasikan kembali dengan transaksi nyata sebelum dipakai sebagai jadwal tetap.</p>
       </section>
     </div>
   );
@@ -214,7 +214,7 @@ export function ReviewsPanel({ from, to, refreshKey }: { from: string; to: strin
           </ul>
           {rows.length > 20 && <p className="mt-4 text-center text-xs text-gray-500">Menampilkan 20 dari {number(rows.length)} ulasan terbaru (maksimal 200 dari API).</p>}
         </>
-      ) : <Empty title="Belum ada ulasan pada periode ini" detail="Tab ini menampilkan ulasan yang sudah dikirim ke backend. Dataset pelatihan sentimen bukan ulasan pelanggan operasional." />}
+      ) : <Empty title="Belum ada ulasan pada periode ini" detail="Belum ada ulasan pelanggan yang tercatat. Coba pilih periode lain." />}
     </section>
   );
 }
@@ -275,7 +275,7 @@ export function AssistantHistoryPanel({ from, to, refreshKey }: { from: string; 
             </div>
           </li>)}
         </ol>
-      ) : <Empty title="Belum ada riwayat pada periode ini" detail="Pertanyaan dan jawaban baru muncul setelah chatbot berhasil memproses permintaan dan backend menyimpannya." />}
+      ) : <Empty title="Belum ada riwayat pada periode ini" detail="Riwayat akan muncul setelah percakapan dengan Asisten berhasil diproses dan tersimpan." />}
       {!loading && !error && rows.length > 20 && <p className="mt-4 text-center text-xs text-gray-500">Menampilkan 20 dari {number(rows.length)} riwayat terbaru (maksimal 200 dari API).</p>}
       {!loading && !error && rows.length > 0 && <p className="mt-4 flex items-center gap-1.5 border-t border-gray-100 pt-3 text-xs text-gray-500"><Bot size={14} />Jangan jadikan jawaban chatbot pengganti verifikasi saldo di halaman Persediaan.</p>}
     </section>

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ProductCatalog from '../src/features/orders/ProductCatalog';
+import Pagination from '../src/components/ui/Pagination';
+const props = {products: [], catalog: [], cart: [], page: 1, size: 6, onPage: () => {}, onSize: () => {}, onAdd: () => {}, disabled: true, loading: false, failed: false};
+const render = (changes: Partial<typeof props>) => renderToStaticMarkup(createElement(ProductCatalog, {...props, ...changes}));
+const loading = render({loading: true});
+assert.match(loading, /Memuat menu/); assert.doesNotMatch(loading, /Menu tidak ditemukan|Menampilkan/);
+const failed = render({failed: true}); assert.match(failed, /Menu belum dapat ditampilkan/); assert.doesNotMatch(failed, /Menu tidak ditemukan|Menampilkan/);
+const empty = render({}); assert.match(empty, /Menu tidak ditemukan/); assert.match(empty, /Menampilkan/);
+const paging = renderToStaticMarkup(createElement(Pagination, {page:1,total:12,size:6,onPage:()=>{}})); assert.equal((paging.match(/h-11 w-11/g) ?? []).length, 2);
+console.log('PASS: loading, failure, empty state, pagination (7 assertions)');

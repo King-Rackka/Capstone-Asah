@@ -278,6 +278,8 @@ export default function OrdersPage() {
             }}
           />
           <ProductCatalog
+            loading={loading}
+            failed={!!error}
             products={filtered}
             catalog={catalog}
             cart={cart}
