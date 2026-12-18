@@ -33,4 +33,4 @@ Saldo bukan saldo historis. Riwayat maksimal 200 catatan; filter lokasi/pencaria
 
 ## Tindak lanjut review PR #89
 
-Arah lokasi yang tidak tercatat pada ledger kini ditampilkan sebagai `?`, selaras dengan tabel mutasi Persediaan. Contoh alokasi perkedel: `? ? ?`; produksi perkedel: `? ? Gudang`. Ini verifikasi berdasarkan bentuk data pada kontrak/constraint dan kode tampilan, bukan uji transaksi baru pada DB testing. Kalimat README yang menyebut tab Stok masih menunggu integrasi telah dihapus.
+Arah lokasi yang tidak tercatat pada ledger kini ditampilkan sebagai `—`, selaras dengan tabel mutasi Persediaan. Contoh alokasi perkedel: `— → —`; produksi perkedel: `— → Gudang`. Ini verifikasi berdasarkan bentuk data pada kontrak/constraint dan kode tampilan, bukan uji transaksi baru pada DB testing. Kalimat README yang menyebut tab Stok masih menunggu integrasi telah dihapus.

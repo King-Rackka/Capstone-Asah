@@ -1,4 +1,4 @@
-# Madani POS â€” Frontend
+# Madani POS — Frontend
 
 Frontend aplikasi POS dan manajemen persediaan Madani Fried Chicken. Aplikasi dirancang mobile-first untuk Owner, Kasir, dan Staf Dapur.
 
@@ -38,12 +38,12 @@ Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan mem
 
 ## Fitur
 
-### FS-04 â€” Setup Frontend
+### FS-04 — Setup Frontend
 
 - Konfigurasi React, TypeScript, Vite, Tailwind CSS, dan ESLint.
 - Struktur folder berbasis fitur, routing, dan klien Axios.
 
-### FS-05 â€” Authentication
+### FS-05 — Authentication
 
 - Login dan logout melalui aplikasi.
 - Pengelolaan sesi dan proteksi halaman berdasarkan role.
@@ -53,20 +53,20 @@ Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan mem
 - Manajemen pengguna oleh Owner: tambah, edit, nonaktifkan, reset kata sandi, dan hapus akun yang memenuhi aturan keamanan.
 - Konfirmasi penghapusan serta feedback proses, sukses, atau gagal.
 
-### FS-06 â€” Menu Makanan
+### FS-06 — Menu Makanan
 
 - Katalog menu dan paket pada `/owner/menu`.
 - Tambah, edit, dan hapus menu serta paket beserta komposisinya.
 - Statistik ketersediaan, pencarian, filter kategori dan status.
 - Pengaturan minimum stok jual.
-- Sorting nama Aâ€“Z (default), Zâ€“A, harga terendah dan tertinggi.
+- Sorting nama A–Z (default), Z–A, harga terendah dan tertinggi.
 - Pagination menu (5/10/20) dan paket (3/5/10).
 - Konfirmasi penghapusan dan feedback aksi.
 - Tampilan desktop dan mobile.
 
 Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat ditolak penghapusannya oleh backend. Nonaktifkan produk jika penghapusan tidak diizinkan.
 
-### FS-06 â€” Persediaan
+### FS-06 — Persediaan
 
 - Halaman Persediaan untuk Owner dan Staf Dapur.
 - Stok ayam freezer dan etalase, serta produk lain yang dilacak di gudang.
@@ -75,7 +75,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Statistik, pencarian, filter kategori/status dan pagination.
 - Validasi input dan feedback aksi.
 
-### FS-09 â€” Stock Opname (Owner)
+### FS-09 — Stock Opname (Owner)
 
 - Mulai hitung baru atau lanjutkan draf yang tersimpan dengan pilihan yang terpisah dan jelas.
 - ID dari perangkat lain dimasukkan melalui bagian lanjutan agar tidak tercampur dengan tombol mulai.
@@ -86,7 +86,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Dialog aplikasi mengonfirmasi sebelum muat ulang atau menutup modal jika ada perubahan yang belum disimpan.
 - Jika draf tersimpan tidak lagi ditemukan di server, ID lama dibersihkan dan Owner dapat memulai sesi baru.
 
-### FS-07 â€” POS dan transaksi
+### FS-07 — POS dan transaksi
 
 - Halaman Pesanan untuk Owner dan Kasir (`/owner/orders` dan `/kasir/orders`).
 - Katalog menu dan paket, pencarian, keranjang, jumlah item, catatan dan konfirmasi total.
@@ -97,21 +97,21 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Sisa ayam dicatat sebagai bahan perkedel; hasil produksi aktual dicatat terpisah oleh Owner atau Staf Dapur. Ringkasan alokasi berdasarkan tanggal WIB bukan saldo bahan baku.
 - Tampilan responsif dan feedback aksi.
 
-### FS-08 â€” Laporan penjualan
+### FS-08 — Laporan penjualan
 
 - Halaman laporan Owner pada `/owner/reports` dengan pilihan periode 7 atau 30 hari.
 - Empat kartu ringkasan, tren omzet harian, aktivitas penjualan/penggorengan per jam, rincian harian, buku pembatalan, dan ekspor CSV.
 - Peringkat semua produk aktif sepanjang periode dengan tab **Paling laris** / **Kurang diminati** dan pagination lima produk per halaman.
 - Label **Data contoh** mengikuti metadata sumber API; data laporan tetap dimuat melalui backend.
 
-### FS-11 â€” Hasil Data Science dan ringkasan Owner
+### FS-11 — Hasil Data Science dan ringkasan Owner
 
 - Tab Prediksi membaca keluaran model DS-08 per tanggal dari backend. Hasil `ridge-v1` diberi penanda sumber data simulasi dan bukan saldo aktual.
 - Rekomendasi jadwal goreng merangkum EDA DS-07 dan diberi konteks bahwa hasilnya berbasis simulasi.
 - Tab Ulasan merangkum sentimen positif/negatif dan menampilkan ulasan yang tersimpan di backend, termasuk ulasan yang belum berhasil dianalisis.
 - Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
 
-### FS-10 â€” Chatbot asisten Owner
+### FS-10 — Chatbot asisten Owner
 
 - Owner membuka Asisten Madani AI melalui tombol robot bulat bertanda **AI** di pojok kanan bawah pada HP, tablet, dan desktop.
 - Panel percakapan mengirim pertanyaan melalui backend, menampilkan jawaban atau pesan error, serta memuat riwayat berdasarkan tanggal WIB.
@@ -121,16 +121,16 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 
 ```text
 src/
-â”œâ”€â”€ assets/
-â”œâ”€â”€ components/
-â”œâ”€â”€ context/
-â”œâ”€â”€ features/
-â”œâ”€â”€ hooks/
-â”œâ”€â”€ layouts/
-â”œâ”€â”€ routes/
-â”œâ”€â”€ services/
-â”œâ”€â”€ types/
-â””â”€â”€ utils/
+├── assets/
+├── components/
+├── context/
+├── features/
+├── hooks/
+├── layouts/
+├── routes/
+├── services/
+├── types/
+└── utils/
 ```
 
 ## Integrasi API
