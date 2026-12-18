@@ -48,6 +48,43 @@ export async function closeStore(
   };
 }
 
+export interface ClosingItem {
+  product_id: string;
+  nama: string;
+  qty: number;
+  is_active: boolean;
+}
+
+export async function closingItems(): Promise<ClosingItem[]> {
+  const { data, error } = await supabaseAdmin()
+    .from('stock_balances')
+    .select('product_id, qty, products(nama, kategori, track_stock, is_active)')
+    .eq('location', 'etalase')
+    .gt('qty', 0);
+  if (error) throw error;
+
+  type Row = {
+    product_id: string;
+    qty: number;
+    products: { nama: string; kategori: string; track_stock: boolean; is_active: boolean }
+      | { nama: string; kategori: string; track_stock: boolean; is_active: boolean }[]
+      | null;
+  };
+  const rows = (data ?? []) as Row[];
+  return rows
+    .flatMap((row) => {
+      const product = Array.isArray(row.products) ? row.products[0] : row.products;
+      if (!product || product.kategori !== 'potongan_ayam' || !product.track_stock) return [];
+      return [{
+        product_id: row.product_id,
+        nama: product.nama,
+        qty: Number(row.qty),
+        is_active: product.is_active,
+      }];
+    })
+    .sort((a, b) => a.nama.localeCompare(b.nama, 'id') || a.product_id.localeCompare(b.product_id));
+}
+
 export async function currentSession() {
   const date = wibToday();
   const fields = 'id, business_date, session_no, status, opened_at, closed_at, total_omzet, total_transaksi, note';

@@ -187,7 +187,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | PATCH | /users/:id | Owner | Ubah nama/role atau nonaktifkan (`is_active = false`) | FS-05 |
 | PATCH | /users/:id/password | Owner | Reset kata sandi karyawan | FS-05 |
 | DELETE | /users/:id | Owner | Hapus karyawan tanpa riwayat aktivitas | FS-05 |
-| GET | /products | Semua | Daftar menu, harga, batas minimum, komposisi paket | FS-06 |
+| GET | /products?include_inactive=true | Semua (include_inactive hanya owner) | Daftar menu, harga, batas minimum, komposisi paket; owner dapat melihat produk nonaktif untuk diaktifkan kembali | FS-06 |
 | POST, PUT, DELETE | /products, /products/:id | Owner | Kelola menu dan paket (CRUD); paket wajib disertai resep | FS-06 |
 | PUT | /paket/:id/items | Owner | Ganti resep paket (`paket_items`) | FS-06 |
 | GET | /stock?location= | Semua | Saldo per produk per lokasi + status di bawah minimum | FS-06, FS-07, FS-13 |
@@ -211,6 +211,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | POST | /store/close | Kasir, owner | Tutup sesi aktif (termasuk sesi lama): validasi fisik, catat sisa etalase sebagai bahan perkedel, hentikan penjualan | FS-06, FS-07 |
 | POST | /store/reopen | Kasir, owner | Buka ulang setelah tutup; alasan wajib, tercatat sebagai sesi baru (`session_no` naik) | FS-06 |
 | GET | /store/current | Kasir, owner | Status buka/tutup hari ini dan informasi sesi tertunda | FS-06 |
+| GET | /store/closing-items | Kasir, owner | Daftar ayam kategori `potongan_ayam` dengan saldo etalase > 0, termasuk produk nonaktif, untuk pencocokan fisik saat tutup toko | FS-06 |
 | GET | /notifications | Semua role | Notifikasi ringan role-aware: stok perlu perhatian dan status sesi toko (owner/kasir) dengan waktu buka/tutup | FS-13 (tambahan) |
 | GET | /reports/daily?date= | Owner | Omzet, jumlah transaksi, item terlaris, kerugian | FS-08 |
 | GET | /reports/hourly?from=&to= | Owner | Penjualan/penggorengan per jam dan peringkat produk sepanjang periode | FS-08, DS-07 |
@@ -623,7 +624,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 
 - **Auth** — `POST /auth/login` `{ "email", "password" }` → `{ "access_token", "refresh_token", "expires_in", "token_type": "bearer", "user": { "id", "nama", "role" } }`; `POST /auth/refresh` `{ "refresh_token" }` → token tanpa `user`; `GET /auth/me` → `{ "id", "nama", "role", "is_active" }`.
 - **Users (owner)** — `POST /users` `{ "email", "password", "nama", "role" }`; `PATCH /users/:id` `{ "nama"?, "role"?, "is_active"? }`; `GET /users` → daftar profil + email.
-- **Menu** — `GET /products` → `{ "products": [ { "id", "nama", "kategori", "unit", "harga", "track_stock", "ambang_minimum": { "etalase": 2 } } ], "paket": [ { "product_id", "nama", "harga", "komposisi": [ { "product_id", "nama", "qty" } ], "ketersediaan": { "available", "komponen_penghambat" } } ] }`; `POST /products` `{ "nama", "kategori", "unit", "harga", "track_stock"? }`; `PUT /products/:id` subset; `DELETE /products/:id` → `{ "terhapus": true }` atau 409 `PRODUCT_HAS_HISTORY`; `PUT /paket/:id/items` `{ "items": [ { "product_id", "qty" } ] }`.
+- **Menu** — `GET /products` → `{ "products": [ { "id", "nama", "kategori", "unit", "harga", "track_stock", "ambang_minimum": { "etalase": 2 } } ], "paket": [ { "product_id", "nama", "harga", "komposisi": [ { "product_id", "nama", "qty" } ], "ketersediaan": { "available", "komponen_penghambat" } } ] }`; owner dapat memakai `?include_inactive=true` untuk melihat produk nonaktif di Menu; `POST /products` `{ "nama", "kategori", "unit", "harga", "track_stock"? }`; `PUT /products/:id` subset (menonaktifkan produk bersaldo ditolak 409 `PRODUCT_HAS_STOCK`); `DELETE /products/:id` → `{ "terhapus": true }` atau 409 `PRODUCT_HAS_HISTORY`; `PUT /paket/:id/items` `{ "items": [ { "product_id", "qty" } ] }`.
 - **Stok produk** — `GET /stock?location=` → baris `v_stock_current`. `POST /stock/in` menerima `{client_ref, items:[{product_id, qty, alokasi_perkedel?, total_potong?}], note?}` dengan `qty + alokasi_perkedel = total_potong` bila ada alokasi. `POST /stock/fry` menerima `{client_ref, items:[{product_id, qty}], note?}`. `PUT /stock/thresholds` menerima `{items:[{product_id, location, min_stock}]}` dengan `min_stock` berupa angka atau `null`. `POST /stock/corrections` menerima `{product_id, location, qty, direction, reason, opname_session_id?}` dengan `direction` berupa `tambah` atau `kurang`. Mutasi dari `GET /stock/movements?from=&to=&type=` menyertakan `petugas_nama`.
 - **Koreksi stok batch (owner)** — `POST /stock/corrections-batch` menerima `{client_ref, reason, items:[{product_id, location, expected_qty, actual_qty}]}` dan mengembalikan 201 dengan `data: {dikoreksi}`. Alasan setelah trim 5–500 karakter, 1–200 baris unik per produk dan lokasi, serta selisih per baris 1–999. Saldo yang sudah berubah membatalkan seluruh batch dengan 409 `STOCK_INSUFFICIENT`.
 - **Bahan dan produksi perkedel (owner, staf dapur)** — `GET /stock/production-balance` mengembalikan `data: {alokasi_perkedel, sisa_ke_perkedel, since}` dari ledger non-dummy. `since` adalah waktu mulai ledger. `GET /stock/production-allocations` mengembalikan `data: {date, alokasi_perkedel, sisa_ke_perkedel}` dari alokasi hari itu (WIB). `POST /stock/perkedel-production` menerima `{client_ref, used_cut, used_left, items:[{product_id, qty}], note?}` dengan dua jumlah bahan integer nonnegatif dan total 1–999. `items` berisi satu perkedel aktif yang melacak stok dengan `qty` hasil 1–999. Respons 201 berisi `data: {diproduksi, used_cut, used_left}`. Saldo bahan kurang ditolak dengan 409 `STOCK_INSUFFICIENT`.
@@ -680,6 +681,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
 | 409 | USER_HAS_HISTORY | Pengguna memiliki referensi riwayat aktivitas; nonaktifkan akun sebagai alternatif |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
+| 409 | PRODUCT_HAS_STOCK | Menonaktifkan produk yang masih memiliki saldo stok lebih dari 0 di salah satu lokasi |
 | 429 | RATE_LIMITED | Terlalu banyak permintaan login/refresh/ubah password dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
 | 502 | AI_ERROR | AI Service membalas error autentikasi 401 atau 503, error 5xx lainnya yang tidak dipetakan secara khusus, JSON rusak, atau respons tidak sesuai kontrak |

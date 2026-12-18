@@ -91,6 +91,12 @@ export interface StoreCurrent {
   sesi: StoreSession | null;
   sesi_tertunda?: boolean;
 }
+export interface ClosingItem {
+  product_id: string;
+  nama: string;
+  qty: number;
+  is_active: boolean;
+}
 export interface CloseStoreRequest {
   sisa_etalase: {
     product_id: string;

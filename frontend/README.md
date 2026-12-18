@@ -93,7 +93,8 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Pembayaran tunai dan QRIS dengan verifikasi manual; tidak terintegrasi dengan payment gateway.
 - Riwayat transaksi, detail, status pembayaran, pembatalan beralasan dan pelunasan kerugian oleh Owner.
 - Buka toko, tutup toko, buka ulang dengan alasan dan recovery sesi lama.
-- Tutup toko memerlukan penyelesaian transaksi draft dan pencocokan stok fisik ayam etalase. Selisih dikoreksi oleh Owner melalui Persediaan sebelum penutupan.
+- Tutup toko memerlukan penyelesaian transaksi draft dan pencocokan stok fisik ayam etalase. Form tutup toko membaca `/store/closing-items` sehingga produk ayam nonaktif yang masih bersaldo etalase tetap tampil dengan label **Nonaktif**. Selisih dikoreksi oleh Owner melalui Persediaan sebelum penutupan.
+- Menu Makanan Owner memuat produk nonaktif (`include_inactive=true`) agar dapat diaktifkan kembali; produk yang masih memiliki stok ditolak untuk dinonaktifkan.
 - Sisa ayam dicatat sebagai bahan perkedel; hasil produksi aktual dicatat terpisah oleh Owner atau Staf Dapur. Ringkasan alokasi berdasarkan tanggal WIB bukan saldo bahan baku.
 - Tampilan responsif dan feedback aksi.
 

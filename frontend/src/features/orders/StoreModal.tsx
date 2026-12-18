@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import { formatRupiah } from './orders.utils';
-import type { CloseStoreRequest, OrderProduct, TransactionHistoryItem } from './types/orders.types';
-export default function StoreModal({ mode, catalog, rows, date, busy, error, onClose, onSubmit, overdueDate, owner, onGoToInventory }: {
+import type { ClosingItem, CloseStoreRequest, TransactionHistoryItem } from './types/orders.types';
+export default function StoreModal({ mode, closingItems, rows, date, busy, error, onClose, onSubmit, overdueDate, owner, onGoToInventory }: {
   overdueDate?: string;
   owner: boolean;
   onGoToInventory: () => void;
   mode: 'open' | 'reopen' | 'close';
-  catalog: OrderProduct[];
+  closingItems: ClosingItem[];
   rows: TransactionHistoryItem[];
   date: string;
   busy: boolean;
@@ -18,16 +18,12 @@ export default function StoreModal({ mode, catalog, rows, date, busy, error, onC
   const [note, setNote] = useState('');
   const [qty, setQty] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState(false);
-  const products = catalog.filter(p => p.kategori === 'potongan_ayam'
-    && p.track_stock
-    && 'stok' in p
-    && (p.stok === null || p.stok > 0));
-  const stock = (p: OrderProduct) => 'stok' in p ? p.stok : null;
-  const valid = products.every(p => stock(p) !== null && qty[p.id] !== undefined && qty[p.id] !== '' && Number.isInteger(Number(qty[p.id]))
-    && Number(qty[p.id]) >= 0
-    && Number(qty[p.id]) <= 999
-    && Number(qty[p.id]) === stock(p));
-  const mismatch = products.some(p => qty[p.id] !== undefined && qty[p.id] !== '' && Number(qty[p.id]) !== stock(p));
+  const products = closingItems.filter(p => p.qty > 0);
+  const valid = products.every(p => qty[p.product_id] !== undefined && qty[p.product_id] !== '' && Number.isInteger(Number(qty[p.product_id]))
+    && Number(qty[p.product_id]) >= 0
+    && Number(qty[p.product_id]) <= 999
+    && Number(qty[p.product_id]) === p.qty);
+  const mismatch = products.some(p => qty[p.product_id] !== undefined && qty[p.product_id] !== '' && Number(qty[p.product_id]) !== p.qty);
   const draft = rows.filter(t => t.status === 'draft').length;
   const paid = rows.filter(t => t.status === 'confirmed');
   const title = mode === 'close' && overdueDate
@@ -84,54 +80,61 @@ export default function StoreModal({ mode, catalog, rows, date, busy, error, onC
             }
             <h3 className="font-semibold">Pemeriksaan stok etalase</h3>
             <p className="text-xs text-gray-500">Hitung stok fisik setiap jenis ayam. Isi 0 jika tidak ada. {owner ? 'Jika berbeda, lakukan koreksi stok terlebih dahulu.' : 'Jika berbeda, hubungi owner untuk koreksi stok.'}</p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 text-xs text-gray-600">
-                  <tr>
-                    <th className="p-2">Jenis ayam</th>
-                    <th className="p-2 text-center">Sistem</th>
-                    <th className="p-2">Fisik</th>
-                    <th className="p-2 text-right">Selisih</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.map(p => {
-                    const v = qty[p.id] ?? '';
-                    const d = Number(v) - (stock(p) ?? 0);
-                    return <tr
-                      key={p.id}
-                      className="border-b border-gray-100"
-                    >
-                      <td className="break-words p-2">
-                        {p.nama}
-                      </td>
-                      <td className="p-2 text-center">
-                        {stock(p) ?? '—'}
-                      </td>
-                      <td className="p-2">
-                        <input
-                          aria-label={`Stok fisik ${p.nama}`}
-                          type="number"
-                          min="0"
-                          max="999"
-                          step="1"
-                          value={v}
-                          onChange={e => {
-                            setQty(old => ({ ...old, [p.id]: e.target.value }));
-                            setConfirm(false);
-                          }}
-                          disabled={busy}
-                          className="w-16 rounded-lg border border-gray-200 p-2 sm:w-24"
-                        />
-                      </td>
-                      <td className={`p-2 text-right ${d === 0 ? 'text-green-700' : 'text-red-700'}`}>
-                        {v === '' || stock(p) === null ? '—' : d > 0 ? `+${d}` : d}
-                      </td>
-                    </tr>;
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {products.length === 0
+              ? <p className="rounded-lg bg-green-50 p-3 text-sm text-green-800">Tidak ada stok ayam di etalase yang perlu dicatat.</p>
+              : <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-gray-50 text-xs text-gray-600">
+                    <tr>
+                      <th className="p-2">Jenis ayam</th>
+                      <th className="p-2 text-center">Sistem</th>
+                      <th className="p-2">Fisik</th>
+                      <th className="p-2 text-right">Selisih</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {products.map(p => {
+                      const v = qty[p.product_id] ?? '';
+                      const d = Number(v) - p.qty;
+                      return <tr
+                        key={p.product_id}
+                        className="border-b border-gray-100"
+                      >
+                        <td className="break-words p-2">
+                          {p.nama}
+                          {!p.is_active && (
+                            <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                              Nonaktif
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-2 text-center">
+                          {p.qty}
+                        </td>
+                        <td className="p-2">
+                          <input
+                            aria-label={`Stok fisik ${p.nama}`}
+                            type="number"
+                            min="0"
+                            max="999"
+                            step="1"
+                            value={v}
+                            onChange={e => {
+                              setQty(old => ({ ...old, [p.product_id]: e.target.value }));
+                              setConfirm(false);
+                            }}
+                            disabled={busy}
+                            className="w-16 rounded-lg border border-gray-200 p-2 sm:w-24"
+                          />
+                        </td>
+                        <td className={`p-2 text-right ${d === 0 ? 'text-green-700' : 'text-red-700'}`}>
+                          {v === '' ? '—' : d > 0 ? `+${d}` : d}
+                        </td>
+                      </tr>;
+                    })}
+                  </tbody>
+                </table>
+              </div>}
             {mismatch && (
               <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
                 <div className="flex items-start gap-2">
@@ -207,7 +210,7 @@ export default function StoreModal({ mode, catalog, rows, date, busy, error, onC
           onClick={() => onSubmit({
             note: note.trim() || null,
             sisa_etalase: mode === 'close'
-              ? products.filter(p => Number(qty[p.id]) > 0).map(p => ({ product_id: p.id, qty_sisa: Number(qty[p.id]) }))
+              ? products.filter(p => Number(qty[p.product_id]) > 0).map(p => ({ product_id: p.product_id, qty_sisa: Number(qty[p.product_id]) }))
               : [],
             hasil_perkedel: []
           })}
