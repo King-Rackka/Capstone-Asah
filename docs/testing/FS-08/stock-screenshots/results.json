@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-18",
+  "viewport": "375x667",
+  "checks": [
+    "real API load",
+    "CSV disabled",
+    "five stock rows",
+    "search empty",
+    "location filter",
+    "pagination",
+    "no horizontal overflow",
+    "history error preserves stock (mock)",
+    "200-row warning (mock)",
+    "five history rows (mock)"
+  ],
+  "databaseWrites": false
+}

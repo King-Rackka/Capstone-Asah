@@ -110,7 +110,6 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Rekomendasi jadwal goreng merangkum EDA DS-07 dan diberi konteks bahwa hasilnya berbasis simulasi.
 - Tab Ulasan merangkum sentimen positif/negatif dan menampilkan ulasan yang tersimpan di backend, termasuk ulasan yang belum berhasil dianalisis.
 - Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
-- Tab Stok tetap menunggu integrasi ringkasan mutasi.
 
 ### Notifikasi ringan
 
@@ -160,3 +159,7 @@ Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan s
 ### Penyempurnaan persediaan (FS-06, draft)
 
 Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.
+
+### Laporan stok owner (FS-08)
+
+Tab Stok pada Laporan menampilkan saldo saat ini, status per lokasi produk, pencarian, filter lokasi, riwayat periode/jenis, dan pagination lima baris. Saldo tidak mengikuti periode historis. Riwayat maksimal 200 catatan dan dapat mencakup simulasi; bukan agregat mutasi lengkap. Menggunakan endpoint yang sudah tersedia, tanpa migrasi. Bukti pengujian: `docs/testing/FS-08/laporan-stok.md`.
