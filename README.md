@@ -117,7 +117,7 @@ flowchart TD
 | Frontend | React 19.3.1, Vite 8.1.4, Tailwind 4.3.3, Axios 1.21.0 |
 | Backend | Express 5, TypeScript, Joi, Vitest |
 | Database & auth | Supabase (PostgreSQL, Auth) |
-| AI service | FastAPI, Python 3.11, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
+| AI service | FastAPI, Python 3.11, Pydantic, scikit-learn, ChromaDB (retrieval opsional), Gemini API, Ollama (`qwen3:4b-instruct`, kandidat cadangan terpilih pada pengujian lokal) |
 | Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Streamlit, psycopg |
 | Deployment | Vercel (frontend + backend functions), Render untuk AI service (keputusan ketua 17 Des, belum di-deploy), Streamlit Community Cloud (dasbor) |
 
@@ -148,12 +148,101 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 | --- | --- | --- |
 | Backend | `cd backend && npm install && npm run dev` | 3000 |
 | Frontend | `cd frontend && npm install && npm run dev` | 5173 |
-| AI service | `cd ai-service && pip install -r requirements.txt && uvicorn app.main:app --reload` | [TODO saat FS-10/AI track] |
+| AI service | `cd ai-service && python -m pip install -r requirements.txt && python -m uvicorn app.main:app --reload --port 8000` | 8000 |
 | Dasbor | `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` | 8501 |
 
 **Seed data dummy:** katalog master (44 produk + resep paket) dan data operasional demo sudah dimuat di project Supabase demo; skrip akun demo tersedia di `backend/supabase/seed/seed_users.mjs` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD` lewat environment). Impor seed historis DS-03 dari `data-science/datasets/` menyusul importer-nya (keputusan Q2).
 
 **Akun demo:** `owner-seed@madani.local` (owner), `kasir-seed@madani.local` (kasir), `staf_dapur-seed@madani.local` (staf dapur) — password = nilai `SEED_PASSWORD` yang dipakai saat menjalankan skrip; akun `@gmail.com` hasil signup tetap nonaktif sampai owner mengaktifkannya.
+
+### Menjalankan AI service secara lokal
+
+Gunakan Python 3.11 (versi pengembangan yang diuji: 3.11.9). Dari root repository, pilih perintah setup sesuai sistem operasi.
+
+**Windows (PowerShell):**
+
+```powershell
+cd ai-service
+if (-not (Test-Path .venv)) { python -m venv .venv }
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip check
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+**macOS/Linux (Bash):**
+
+```bash
+cd ai-service
+if [ ! -d .venv ]; then python3.11 -m venv .venv; fi
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+cp -n .env.example .env
+```
+
+Lengkapi konfigurasi pada file `.env` tanpa menimpa konfigurasi
+yang sudah tersedia.
+
+| Variabel | Keterangan |
+| --- | --- |
+| `BACKEND_URL` | Base URL backend |
+| `AI_SERVICE_TOKEN` | Token autentikasi AI service, minimal 24 karakter dan harus sama dengan token pasangannya pada backend |
+| `INTERNAL_SERVICE_TOKEN` | Token akses endpoint internal backend, minimal 24 karakter dan harus sama dengan token pasangannya pada backend |
+| `INTERNAL_REQUEST_TIMEOUT_MS` | `2000` |
+| `GEMINI_API_KEY` | API key Gemini yang valid |
+| `GEMINI_MODEL` | Wajib diisi sesuai model Gemini yang disepakati; tidak memiliki nilai default |
+| `GEMINI_TIMEOUT_SECONDS` | `8` |
+| `SOP_RETRIEVER_MODE` | `R3` |
+| `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service; kosongkan jika belum tersedia |
+| `OLLAMA_MODEL` | `qwen3:4b-instruct` jika Ollama tersedia; kosongkan jika tidak digunakan |
+| `SLM_TIMEOUT_SECONDS` | `8` |
+
+Backend menolak AI_SERVICE_TOKEN dan INTERNAL_SERVICE_TOKEN yang panjangnya kurang dari 24 karakter. Nilai masing-masing token harus sama persis dengan variabel pasangannya pada backend. Kedua jenis token sebaiknya menggunakan nilai yang berbeda.
+
+Contoh pembuatan token secara lokal (jalankan secara terpisah untuk setiap jenis token):
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Simpan token secara aman. Jangan menyalin nilainya ke README, PR, atau log pengujian.
+
+GEMINI_MODEL wajib diisi karena tidak memiliki nilai default. Jika kosong, generation Gemini tidak dapat digunakan dan sistem mengikuti mekanisme failover. Jika Ollama juga tidak tersedia, jawaban SOP menggunakan static fallback.
+
+Jika menggunakan Ollama lokal sebagai provider cadangan,
+pastikan Ollama sudah terpasang dan jalankan:
+
+```bash
+ollama pull qwen3:4b-instruct
+```
+
+Pastikan layanan Ollama berjalan sebelum menguji failover aktual.
+Ollama bersifat opsional untuk startup AI service.
+
+Setelah konfigurasi selesai, jalankan:
+
+```bash
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+- Base URL: `http://127.0.0.1:8000`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- Health check: `GET /health` dengan Bearer `AI_SERVICE_TOKEN`.
+
+Mode R3 menggunakan BM25 ringan tanpa memerlukan embedding model.
+
+Konfigurasi C1 tetap dipertahankan: Gemini 8 detik,
+Ollama 8 detik, dan budget SOP 20 detik.
+
+Ketersediaan provider online dan target latency 10 detik
+masih perlu diverifikasi.
+
+Gunakan backend dan database demo/testing untuk pengujian.
+Jangan commit file `.env`, API key, atau token.
+
+Panduan lengkap tersedia pada
+[README AI Service](ai-service/README.md).
 
 ### Deployment (Vercel)
 
@@ -611,7 +700,82 @@ Referensi: [README AI service](ai-service/README.md), [profil RAM](docs/testing/
 
 ### Sentiment analysis ulasan
 
-[TODO: dataset, model, F1-score di data uji, tempat hasil ditampilkan.]
+Sentiment analysis (AI-10) membantu owner memahami
+kecenderungan sentimen ulasan pelanggan terhadap produk
+dan pelayanan Madani Fried Chicken.
+
+Model mengklasifikasikan teks menjadi dua label,
+yaitu `positif` dan `negatif`.
+
+**Dataset.** Dataset DS-06 terdiri dari 320 ulasan manual
+dan sintetis, dengan distribusi kelas seimbang:
+160 positif dan 160 negatif.
+
+| Pembagian dataset | Jumlah |
+| --- | ---: |
+| Training | 224 |
+| Validation | 48 |
+| Final test | 48 |
+| Total | 320 |
+
+Dataset pelatihan tidak diperlakukan sebagai ulasan
+pelanggan operasional asli pada website.
+
+**Model.** T09 menggunakan Character-level TF-IDF
+(`char_wb`, n-gram 3--5) dan Logistic Regression
+(`C=5.0`), dengan 6.787 fitur.
+
+**Hasil evaluasi.**
+
+| Metrik | Validation | Final test |
+| --- | ---: | ---: |
+| Accuracy | 91,67% | 87,50% |
+| Macro-F1 | 91,65% | 87,48% |
+| Recall negatif | 87,50% | 83,33% |
+| Recall positif | 95,83% | 91,67% |
+
+Confusion matrix final test:
+
+| Label aktual / prediksi | Negatif | Positif |
+| --- | ---: | ---: |
+| Negatif | 20 | 4 |
+| Positif | 2 | 22 |
+
+Sebanyak 42 dari 48 sampel diklasifikasikan dengan benar.
+
+**Integrasi.** Endpoint `POST /analyze-sentiment`
+menerima teks ulasan dan menghasilkan label sentimen
+serta confidence score.
+
+Confidence berasal dari `predict_proba` dan belum
+dikalibrasi.
+
+Hasil sentimen direncanakan tampil pada tab Ulasan
+di halaman `/owner/reports` melalui FS-11 (PR #74),
+termasuk penanda data dummy dan status ulasan yang
+belum dianalisis.
+
+Jalur input ulasan operasional melalui `POST /reviews`,
+pemanggilan AI service dari backend online, dan verifikasi
+tampilan website masih menunggu konfirmasi serta acceptance.
+
+**Keterbatasan.** Pada delapan contoh manual tambahan,
+accuracy model hanya 37,50%, dengan recall negatif
+0/5 dan recall positif 3/3.
+
+Pengujian tambahan tersebut terpisah dari final test resmi.
+
+T09 dipertahankan sebagai baseline integrasi.
+Hasil sentimen belum direkomendasikan sebagai dasar
+keputusan operasional sampai tersedia kandidat yang
+dievaluasi secara memadai.
+
+Referensi:
+
+- [Dokumentasi AI-10](docs/testing/AI-10/README.md).
+- [Model manifest T09](ai-service/models/sentiment_model_manifest.json).
+- [Configuration lock](ai-service/models/sentiment_config_lock.json).
+- [Artefak model](ai-service/models/sentiment_model.joblib).
 
 ### Uji pertanyaan di luar topik (10 pertanyaan)
 
