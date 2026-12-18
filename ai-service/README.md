@@ -3265,6 +3265,31 @@ dan kompatibilitas pemanggilan sebelumnya.
 
 Tidak terdapat perubahan kontrak HTTP maupun dependency baru.
 
+#### Revisi SOP RAG - 18 Desember 2026
+
+Pipeline SOP RAG pada runtime menggunakan
+`generate_sop_with_failover()` dengan grounding validator
+yang tetap dipertahankan.
+
+JSON schema diterapkan hanya pada Gemini untuk memastikan
+struktur `status`, `answer`, dan `evidence`, termasuk
+`chunk_id` dan `quote`. Instruksi prompt mewajibkan kutipan
+bukti disalin persis dari dokumen SOP. Kontrak Ollama dan
+urutan failover tidak berubah.
+
+Pengujian Gemini aktual menggunakan R3 BM25 pada lingkungan
+lokal menghasilkan 15/15 jawaban dengan grounding valid
+dari lima pertanyaan dalam tiga putaran lengkap.
+Rata-rata waktu respons 2,11 detik. Regresi penuh menghasilkan
+1.671/1.671 PASS tanpa pengecualian pengujian.
+
+Hasil tersebut terbatas pada pertanyaan yang diuji dan belum
+memverifikasi keandalan pada deployment Render maupun
+kelengkapan semantik jawaban. Satu percobaan sebelumnya
+terinterupsi oleh Gemini ServerError dan tidak dimasukkan
+ke agregat putaran lengkap. Keberhasilan Ollama aktual
+untuk SOP RAG belum terverifikasi.
+
 #### Validator Verification
 
 | Verification | Result |

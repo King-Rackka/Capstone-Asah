@@ -93,7 +93,7 @@ async def test_factory_uses_reviewed_dependencies(runtime_setup):
     async with main.lifespan(app):
         factory.assert_awaited_once_with(
             main.CHROMA_PATH,
-            failover=main.generate_with_failover,
+            failover=main.generate_sop_with_failover,
             result_factory=SopResult,
         )
 

@@ -16,6 +16,32 @@ FALLBACK_RESPONSE = (
 )
 
 
+SOP_RESPONSE_JSON_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "status": {
+            "type": "string",
+            "enum": ["answered", "unavailable"],
+        },
+        "answer": {"type": "string"},
+        "evidence": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "chunk_id": {"type": "string"},
+                    "quote": {"type": "string"},
+                },
+                "required": ["chunk_id", "quote"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["status", "answer", "evidence"],
+    "additionalProperties": False,
+}
+
+
 @dataclass(frozen=True)
 class GenerationResult:
     """Result of the generation failover process."""
@@ -30,11 +56,15 @@ async def generate_with_failover(
     prompt: str,
     *,
     validator: Callable[[str], object] | None = None,
+    gemini_response_json_schema: dict | None = None,
 ) -> GenerationResult:
     """Try Gemini, then Ollama, then a static fallback response.
 
     An optional synchronous validator checks each non-empty
     generation candidate before it is accepted.
+
+    An optional JSON schema applies only to Gemini.
+    Ollama retains its existing generation contract.
 
     The validator's return value is intentionally ignored.
     Returning None can represent a valid unavailable response.
@@ -63,7 +93,16 @@ async def generate_with_failover(
 
     for engine, generate in providers:
         try:
-            answer = await generate(prompt)
+            if (
+                engine == "gemini"
+                and gemini_response_json_schema is not None
+            ):
+                answer = await generate(
+                    prompt,
+                    response_json_schema=gemini_response_json_schema,
+                )
+            else:
+                answer = await generate(prompt)
 
             if (
                 not isinstance(answer, str)
@@ -115,4 +154,21 @@ async def generate_with_failover(
         source="fallback",
         fallback=True,
         engine=None,
+    )
+
+
+async def generate_sop_with_failover(
+    prompt: str,
+    *,
+    validator: Callable[[str], object],
+) -> GenerationResult:
+    """Enable structured Gemini output for grounded SOP generation."""
+
+    if not callable(validator):
+        raise TypeError("validator must be callable")
+
+    return await generate_with_failover(
+        prompt,
+        validator=validator,
+        gemini_response_json_schema=SOP_RESPONSE_JSON_SCHEMA,
     )

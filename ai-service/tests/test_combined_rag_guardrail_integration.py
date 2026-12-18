@@ -262,7 +262,15 @@ def combined_setup(monkeypatch):
     async def valid_generation(prompt):
         return grounded_candidate(prompt)
 
-    gemini = AsyncMock(side_effect=valid_generation)
+    async def valid_gemini_generation(
+        prompt, *, response_json_schema
+    ):
+        from app.services.failover_service import SOP_RESPONSE_JSON_SCHEMA
+
+        assert response_json_schema == SOP_RESPONSE_JSON_SCHEMA
+        return await valid_generation(prompt)
+
+    gemini = AsyncMock(side_effect=valid_gemini_generation)
 
     ollama = AsyncMock(
         side_effect=RuntimeError("Unexpected secondary provider")

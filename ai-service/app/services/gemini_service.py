@@ -10,7 +10,11 @@ from app.config import (
 )
 
 
-async def generate_response_async(prompt: str) -> str:
+async def generate_response_async(
+    prompt: str,
+    *,
+    response_json_schema: dict | None = None,
+) -> str:
     if not GEMINI_API_KEY:
         raise ValueError("Gemini API key belum tersedia")
 
@@ -33,9 +37,18 @@ async def generate_response_async(prompt: str) -> str:
                 ),
             ),
         ).aio as client:
+            generation_options = {}
+
+            if response_json_schema is not None:
+                generation_options["config"] = types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_json_schema=response_json_schema,
+                )
+
             response = await client.models.generate_content(
                 model=GEMINI_MODEL,
                 contents=prompt,
+                **generation_options,
             )
 
             if not response.text:

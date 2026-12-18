@@ -11,7 +11,7 @@ from app.routers.sentiment import router as sentiment_router
 from app.services.chat_runtime import chat_runtime
 from app.services.guardrail_service import GuardrailService
 from app.services.intent_service import IntentService
-from app.services.failover_service import generate_with_failover
+from app.services.failover_service import generate_sop_with_failover
 from app.services.sop_runtime import build_sop_rag_provider
 from app.services.sop_service import SopResult
 
@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
             try:
                 rag_provider = await build_sop_rag_provider(
                     CHROMA_PATH,
-                    failover=generate_with_failover,
+                    failover=generate_sop_with_failover,
                     result_factory=SopResult,
                 )
             except Exception:

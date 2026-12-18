@@ -171,7 +171,20 @@ ATURAN WAJIB:
 12. Jangan mengarang chunk_id maupun kutipan.
 13. Kutipan harus berasal dari section dengan chunk_id
     yang sesuai.
-14. Kembalikan hanya satu JSON object yang valid.
+14. Salin evidence.quote secara verbatim dari context.text.
+    Pertahankan seluruh karakter asli, termasuk tanda
+    Markdown seperti **teks tebal**, *teks miring*,
+    backtick, tanda baca, dan nomor langkah.
+    Jangan menghapus atau mengubah format Markdown
+    pada evidence.quote.
+    Jangan menerjemahkan, memparafrasekan, meringkas,
+    atau menggabungkan potongan kutipan yang terpisah.
+    Pilih kutipan langsung yang cukup untuk mendukung
+    jawaban dan berasal dari chunk_id yang sesuai.
+    Field answer boleh menggunakan bahasa yang lebih
+    sederhana, tetapi evidence.quote wajib disalin
+    persis dari context.text.
+15. Kembalikan hanya satu JSON object yang valid.
     Jangan menggunakan Markdown code fences.
 
 FORMAT JIKA INFORMASI TERSEDIA:

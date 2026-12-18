@@ -101,7 +101,7 @@ def isolated_runtime(monkeypatch):
 
     monkeypatch.setattr(
         main,
-        "generate_with_failover",
+        "generate_sop_with_failover",
         generation,
     )
 
