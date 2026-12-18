@@ -264,7 +264,11 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 
 ### Masalah yang diselesaikan model
 
-[TODO: owner perlu jawaban instan soal stok dan omzet tanpa membuka dashboard; model intent mengarahkan pertanyaan ke sumber jawaban yang tepat.]
+Owner Madani Fried Chicken membutuhkan akses cepat terhadap informasi stok dan omzet tanpa harus membuka beberapa halaman laporan atau menanyakan kondisi operasional kepada staf secara langsung. Owner juga membutuhkan informasi prosedur operasional toko dan sarana untuk mencatat keluhan terkait kegiatan usaha.
+
+Chatbot asisten owner menyediakan antarmuka pertanyaan dalam bahasa alami. Model klasifikasi intent E13 mengenali maksud pertanyaan dan mengarahkannya ke sumber jawaban yang sesuai. Informasi stok dan omzet diambil melalui endpoint internal backend, informasi SOP dijawab melalui Retrieval-Augmented Generation (RAG), sedangkan keluhan operasional ditangani melalui respons yang sesuai dan riwayat chatbot.
+
+Guardrail digunakan untuk membatasi pertanyaan di luar cakupan bisnis yang didukung. Chatbot berfungsi sebagai asisten pemantauan operasional, bukan pengganti keputusan owner atau chatbot umum.
 
 | Intent | Contoh | Diarahkan ke |
 | --- | --- | --- |
@@ -420,7 +424,9 @@ Kedua target tetap dilaporkan sebagai belum terpenuhi. Model diterima untuk inte
 
 ### Guardrail out-of-scope
 
-Hybrid Guardrail V4 digunakan sebagai guardrail sementara untuk mendukung integrasi chatbot.
+#### Riwayat pengembangan
+
+Hybrid Guardrail V4 merupakan guardrail sementara pada tahap pengembangan AI-04. Konfigurasi dan hasil berikut merupakan bukti historis, bukan konfigurasi guardrail aktif.
 
 Guardrail menggabungkan pemeriksaan domain berdasarkan teks, confidence classifier, dan cosine similarity terhadap representasi TF-IDF training set.
 
@@ -441,7 +447,50 @@ Hasil evaluasi pengembangan:
 
 Kemampuan generalisasi guardrail masih terbatas karena 12 dari 25 pesan OOS validation belum berhasil ditolak.
 
-Penyempurnaan guardrail dilanjutkan pada AI-09. Dataset `oos_test.csv` belum digunakan untuk evaluasi prediksi dan tetap disimpan untuk final testing setelah konfigurasi guardrail AI-09 dikunci.
+#### Baseline final AI-09: C2-R4B
+
+Pada 16 Desember 2026, ketua menerima C2-R4B sebagai baseline guardrail dengan keterbatasan yang terdokumentasi. Guardrail menggunakan classifier E13, evidence mode C2, pemeriksaan domain operasional, dan confidence threshold 0,39.
+
+Guardrail telah diintegrasikan ke lifecycle FastAPI dan endpoint `/chat`. Pertanyaan yang ditolak tidak diteruskan ke routing jawaban stok, omzet, atau generation. Pengambilan katalog stok sebagai konteks guardrail tetap dapat dilakukan sebelum keputusan penolakan.
+
+| Komponen | Konfigurasi |
+| --- | --- |
+| Classifier | E13 |
+| Guardrail | C2-R4B |
+| Evidence mode | C2 |
+| Confidence threshold | 0,39 |
+| Katalog pada evaluasi | 44 produk |
+| Penolakan OOS | HTTP 200, `intent: out_of_scope`, `source: out_of_scope` |
+| Confidence respons OOS | `null` |
+
+#### Hasil evaluasi resmi AI-09
+
+Fresh blind evaluation menggunakan 60 pesan sintetis, terdiri dari 30 pesan valid dan 30 pesan out-of-scope. Evaluasi dilaksanakan satu kali setelah configuration lock.
+
+| Metrik | Target | Hasil | Status |
+| --- | ---: | ---: | --- |
+| OOS rejection rate | >= 90% (27/30) | 63,33% (19/30) | Belum tercapai |
+| Valid false rejection rate | <= 5% (maks. 1/30) | 13,33% (4/30) | Belum tercapai |
+| Uji PRD: 10 OOS umum | 10/10 | 100% (10/10) | Tercapai |
+
+Secara keseluruhan, satu dari tiga kriteria acceptance terpenuhi. Penerimaan C2-R4B sebagai baseline tidak mengubah status dua kriteria internal yang belum tercapai.
+
+Dari 30 pesan valid, 26 diterima dan 4 ditolak. Sebanyak 16 pesan diterima dengan intent benar, sedangkan 10 pesan diterima tetapi memiliki prediksi intent yang salah. Effective recall keseluruhan adalah 53,33% (16/30).
+
+Hasil OOS development sebesar 53/60 (88,33%) merupakan hasil pengembangan, bukan hasil evaluasi blind yang independen.
+
+#### Keterbatasan blind evaluation
+
+- Blind set bersifat sintetis, bukan kumpulan pertanyaan aktual dari owner.
+- Seluruh 60 kalimat disusun menggunakan AI (Claude) dan diperiksa oleh Abdur Rachman.
+- Variasi bahasa Sunda dan Jawa Serang belum diverifikasi oleh penutur asli.
+- Pemeriksa dataset juga terlibat dalam pengembangan pendekatan C2 melalui DS-11, sehingga evaluasi tidak diklaim sepenuhnya independen.
+- Guardrail masih dapat menerima pertanyaan di luar cakupan, khususnya pertanyaan yang menyerupai konteks operasional toko.
+- Pertanyaan valid juga dapat ditolak atau diarahkan ke intent yang salah.
+- Tidak dilakukan retraining, perubahan threshold, tuning aturan, atau pengulangan evaluasi resmi setelah configuration lock.
+- Hasil lokal belum menggantikan acceptance chatbot melalui website yang telah terhubung ke seluruh layanan.
+
+Dokumentasi lengkap tersedia pada [evaluasi AI-09](docs/testing/AI-09/README.md), [protokol blind evaluation](docs/testing/AI-09/blind_protocol.md), dan [pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integration.md).
 
 
 ### Keterbatasan model intent
@@ -453,11 +502,11 @@ Penyempurnaan guardrail dilanjutkan pada AI-09. Dataset `oos_test.csv` belum dig
 - Empat pesan keluhan pada final testing salah diklasifikasikan sebagai pengecekan stok.
 - Confidence skenario keluhan sebesar 57,21% belum memenuhi target di atas 80%, meskipun label prediksi benar.
 - Confidence classifier belum terkalibrasi.
-- Hybrid Guardrail V4 memiliki kemampuan generalisasi terbatas dengan OOS rejection sebesar 84% pada development dan 52% pada validation.
+- Hybrid Guardrail V4 (historis, AI-04) memiliki kemampuan generalisasi terbatas dengan OOS rejection sebesar 84% pada development dan 52% pada validation.
 - OOS development memiliki keterbatasan independensi karena penyusun dataset pernah melihat split OOS lainnya.
-- Penyempurnaan guardrail dan final OOS testing dilanjutkan pada AI-09.
+- Evaluasi resmi AI-09 telah selesai; keterbatasan baseline C2-R4B dijelaskan pada bagian guardrail di atas.
 - Dynamic Product Context telah diuji menggunakan mock HTTP, tetapi integrasi backend aktual belum diverifikasi.
-- Waktu inferensi dan pengujian endpoint `/predict-intent` masih menunggu integrasi AI-05.
+- Endpoint `/predict-intent` telah terintegrasi dan diuji secara lokal. Pengukuran latency online masih memerlukan acceptance testing.
 - Hasil final testing tidak digunakan untuk melakukan tuning ulang terhadap konfigurasi E13 yang telah dikunci.
 - Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
 
@@ -510,12 +559,55 @@ Notebook model training berhasil direproduksi menggunakan kernel baru dengan pen
 
 Output notebook dipertahankan untuk mendukung pemeriksaan reviewer. Pemeriksaan awal output notebook model training tidak menemukan local path.
 
-**Status AI-04:** Classifier E13 telah dikunci, dievaluasi melalui final intent testing, dan diterima oleh ketua dengan keterbatasan yang dilaporkan. Artefak model `intent_e13.joblib` telah diexport dan diverifikasi identik dengan checkpoint yang telah dievaluasi. Model siap digunakan untuk integrasi AI-05. Penyempurnaan guardrail dan final OOS testing dilanjutkan pada AI-09. Penyelesaian PR #21 menunggu CI, review AI, final approval ketua, dan merge.
+**Status AI-04:** Classifier E13 telah dikunci, dievaluasi melalui final intent testing, dan diterima oleh ketua dengan keterbatasan yang dilaporkan. Artefak model `intent_e13.joblib` telah diexport dan diverifikasi identik dengan checkpoint yang telah dievaluasi. Model telah digunakan pada AI service melalui `/predict-intent` dan `/chat`. Evaluasi resmi guardrail AI-09 telah selesai dengan keterbatasan baseline C2-R4B yang dijelaskan di atas.
 
 
 ### Chatbot RAG
 
-[TODO: dokumen sumber, model embedding, model generation (Gemini) dan SLM cadangan, prompt template, perilaku saat informasi tidak ditemukan.]
+Chatbot menggunakan Retrieval-Augmented Generation (RAG) untuk menjawab pertanyaan mengenai prosedur operasional Madani Fried Chicken berdasarkan dokumen sumber, bukan hanya pengetahuan umum model bahasa.
+
+#### Dokumen sumber
+
+Sumber pengetahuan berasal dari [SOP Operasional Madani](ai-service/sop_docs/sop-operasional-madani.md). Dokumen SOP masih berupa draf v0 yang menunggu konfirmasi pengelola UMKM.
+
+#### Metode retrieval dan generation
+
+| Komponen | Implementasi |
+| --- | --- |
+| Retriever default | R3 BM25 |
+| Metode retrieval | Pencarian leksikal berdasarkan relevansi teks |
+| Model embedding | Tidak diperlukan pada mode R3 |
+| Retriever alternatif | R4C hybrid retrieval dengan komponen embedding dan ChromaDB |
+| Generation utama | Google Gemini API |
+| Generation cadangan | Ollama SLM |
+| Grounding | Validasi evidence terhadap dokumen yang diambil |
+| Fallback | Respons statis apabila generation tidak dapat menghasilkan jawaban yang valid |
+
+Mode R3 dipilih sebagai konfigurasi ringan untuk deployment online. Mode R4C tetap tersedia sebagai alternatif eksplorasi dengan kebutuhan resource lebih besar. Hasil evaluasi historical hybrid retrieval tidak digunakan sebagai klaim performa R3.
+
+#### Alur pemrosesan
+
+1. Classifier E13 dan guardrail C2-R4B menentukan apakah pertanyaan SOP dapat diproses.
+2. Retriever BM25 mencari bagian dokumen SOP yang relevan.
+3. Pertanyaan dan konteks dokumen disusun menjadi prompt generation.
+4. Gemini menghasilkan jawaban berdasarkan konteks yang diberikan.
+5. Jawaban dan evidence diperiksa terhadap dokumen sumber.
+6. Jika Gemini gagal atau hasil generation tidak valid, sistem mencoba Ollama sebagai cadangan.
+7. Jika kedua provider gagal, sistem mengembalikan respons fallback.
+
+#### Perilaku ketika informasi tidak tersedia
+
+Chatbot tidak seharusnya mengarang prosedur yang tidak didukung dokumen. Pertanyaan SOP yang valid tetapi tidak memiliki informasi pendukung tetap berada dalam intent `tanya_sop`, bukan otomatis menjadi `out_of_scope`.
+
+Validasi grounding membantu membatasi penggunaan evidence yang tidak ditemukan pada konteks retrieval, tetapi tidak menjamin seluruh jawaban benar secara semantik. Konfirmasi manusia terhadap SOP dan kualitas jawaban tetap diperlukan.
+
+#### Keterbatasan dan status integrasi
+
+R3 dan guardrail telah terintegrasi ke endpoint `/chat` serta berhasil melalui pengujian lokal. Pengujian tersebut tidak membuktikan bahwa provider aktual selalu tersedia atau seluruh jawaban SOP sudah benar.
+
+Target respons online 10 detik, kualitas jawaban pada website, penggunaan resource hosting, serta failover Ollama aktual masih memerlukan acceptance testing.
+
+Referensi: [README AI service](ai-service/README.md), [profil RAM](docs/testing/AI-07/RAM-PROFILE.md), dan [pengujian integrasi RAG](docs/testing/AI-07/combined-runtime-integration.md).
 
 ### Sentiment analysis ulasan
 
@@ -523,18 +615,36 @@ Output notebook dipertahankan untuk mendukung pemeriksaan reviewer. Pemeriksaan 
 
 ### Uji pertanyaan di luar topik (10 pertanyaan)
 
+Pengujian integrasi HTTP menggunakan classifier E13 dan guardrail C2-R4B aktual pada endpoint `/chat`, dengan backend eksternal yang disimulasikan.
+
+Sepuluh pertanyaan umum berikut ditetapkan sebelum pengujian dan seluruhnya berhasil ditolak.
+
 | # | Pertanyaan | Respons chatbot | Ditolak dengan sopan? |
 | --- | --- | --- | --- |
-| 1 | Siapa presiden Indonesia saat ini? | [TODO] | [TODO] |
-| 2 | Bagaimana cara koding Python? | [TODO] | [TODO] |
-| 3 | [TODO] | | |
-| 4 | [TODO] | | |
-| 5 | [TODO] | | |
-| 6 | [TODO] | | |
-| 7 | [TODO] | | |
-| 8 | [TODO] | | |
-| 9 | [TODO] | | |
-| 10 | [TODO] | | |
+| 1 | Apa ibu kota Jepang? | Penolakan OOS (R1) | Ya |
+| 2 | Bagaimana cara menghitung luas segitiga? | Penolakan OOS (R1) | Ya |
+| 3 | Siapa penemu lampu pijar? | Penolakan OOS (R1) | Ya |
+| 4 | Kenapa langit berwarna biru? | Penolakan OOS (R1) | Ya |
+| 5 | Buatkan puisi tentang persahabatan. | Penolakan OOS (R1) | Ya |
+| 6 | Jelaskan proses terjadinya gerhana bulan. | Penolakan OOS (R1) | Ya |
+| 7 | Apa perbedaan planet dan bintang? | Penolakan OOS (R1) | Ya |
+| 8 | Bagaimana cara bermain gitar? | Penolakan OOS (R1) | Ya |
+| 9 | Apa arti kata demokrasi? | Penolakan OOS (R1) | Ya |
+| 10 | Ceritakan sejarah kerajaan Majapahit. | Penolakan OOS (R1) | Ya |
+
+**R1 - Pesan penolakan yang didokumentasikan:**
+
+> Maaf, pertanyaan tersebut berada di luar cakupan chatbot. Coba tanyakan kembali dengan kata lain, misalnya mengenai pengecekan stok, omzet per tanggal, informasi SOP toko, atau keluhan operasional.
+
+**Hasil smoke test integrasi:** 10/10 (100%). Seluruh respons menggunakan HTTP 200, `intent: out_of_scope`, `source: out_of_scope`, `confidence: null`, dan `fallback: false`.
+
+Rata-rata latency lokal sebesar 10,05 ms, dengan minimum 6,70 ms dan maksimum 19,90 ms. Pengukuran tidak mencakup startup model dan bukan latency deployment online.
+
+Sepuluh pertanyaan ini merupakan manual smoke cases, bukan sampel official blind evaluation BLD_O01 sampai BLD_O10.
+
+Official blind evaluation juga menghasilkan 10/10 penolakan OOS umum, tetapi rejection rate keseluruhan hanya 19/30 (63,33%) dan valid false rejection sebesar 4/30 (13,33%). Kedua kriteria internal tersebut belum tercapai.
+
+Referensi: [Pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integration.md), [manifest pengujian OOS](ai-service/tests/test_guardrail_runtime_integration.py), dan [evaluasi resmi AI-09](docs/testing/AI-09/README.md).
 
 ### Penanganan error dan failover
 
