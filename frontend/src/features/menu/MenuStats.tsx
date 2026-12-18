@@ -86,7 +86,7 @@ export default function MenuStats({
             {card.value}
           </p>
 
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-1 text-xs text-gray-600">
             Produk menu
           </p>
         </article>

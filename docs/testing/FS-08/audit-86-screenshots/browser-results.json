@@ -1,0 +1,70 @@
+{
+  "viewport": {
+    "width": 375,
+    "height": 667
+  },
+  "screens": [
+    "dashboard-375.png",
+    "dashboard-bottom-375.png",
+    "inventory-375.png",
+    "orders-loading-375.png",
+    "orders-refresh-375.png",
+    "orders-bottom-375.png",
+    "reports-hourly-375.png",
+    "reports-bottom-375.png",
+    "reports-tablet-768.png",
+    "dashboard-desktop-1280.png",
+    "dashboard-stock-375.png"
+  ],
+  "checks": [
+    {
+      "name": "full height content with bottom padding",
+      "pass": true
+    },
+    {
+      "name": "initial loading is not empty",
+      "pass": true
+    },
+    {
+      "name": "catalog retained during refresh",
+      "pass": true
+    },
+    {
+      "name": "chart initial scroll reaches data",
+      "pass": true
+    },
+    {
+      "name": "keyboard selects hour 23",
+      "pass": true
+    },
+    {
+      "name": "24 hourly controls available",
+      "pass": true
+    },
+    {
+      "name": "no document horizontal overflow at 375",
+      "pass": true
+    },
+    {
+      "name": "no document horizontal overflow at 768",
+      "pass": true
+    },
+    {
+      "name": "no document horizontal overflow at 1280",
+      "pass": true
+    },
+    {
+      "name": "stock counts match 50 = 1 + 49",
+      "pass": true
+    }
+  ],
+  "dashboard": "Dashboard\n\nAI\n\nRINGKASAN HARI INI\n\nMuat ulang\nOwner\nBelum buka\nHalo, Owner Seed\n\nRingkasan penjualan dan kondisi stok untuk mengambil keputusan hari ini.\n\nJumat, 18 Desember 2026\n\nTanggal operasional 18 Desember 2026\n\nOmzet hari ini\n\nRp 0\n\nTransaksi terkonfirmasi\n\nTransaksi\n\n0\n\nHari operasional ini\n\nKerugian\n\nRp 0\n\nPembatalan/void tercatat\n\nStok perlu perhatian\n\n50\n\nHabis atau di bawah minimum\n\nPerlu perhatian\n\nStok habis atau berada di bawah batas minimum.\n\nLihat persediaan\n\nDada Atas\n\nEtalase · minimum 10\n\n0\nHabis\n\nDada Bawah\n\nEtalase\n\n0\nHabis\n\nFrench Fries\n\nGudang\n\n0\nHabis\n\nFT Kaca\n\nGudang\n\n0\nHabis\n\nFT Pack\n\nGudang\n\n0\nHabis\nProduk terlaris\n\nBerdasarkan jumlah terjual hari ini.\n\nBelum ada penjualan hari ini.\n\nPesanan\nCatat penjualan dan pantau transaksi.\nPersediaan\nCek stok, mutasi, dan opname.\nLaporan\nBuka ringkasan penjualan dan analisis.",
+  "inventory": "Persediaan\n\nAI\nPersediaan\n\nPantau stok freezer, etalase, dan gudang.\n\nCatat Stok Masuk\n\nTotal Freezer\n\n181\n\npotong ayam\n\nTotal Etalase\n\n0\n\npotong ayam\n\nStok Menipis\n\n1\n\nlokasi produk\n\nStok Habis\n\n49\n\nlokasi produk\n\nStok saat ini\nRiwayat mutasi\nCatat penggorengan\nProduksi perkedel\nKoreksi stok\nStock Opname\nSemua\nAyam\nNasi\nPerkedel\nMinuman\nEs Krim\nLainnya\nSemua status\nDada Atas\nHabis\n\nFreezer\n\n2 potong\n\nEtalase\n\n0 potong\n\nGoreng\nDada Bawah\nHabis\n\nFreezer\n\n10 potong\n\nEtalase\n\n0 potong\n\nGoreng\nFrench Fries\nHabis\n\nGudang\n\n0 porsi\n\nStok masuk\nFT Kaca\nHabis\n\nGudang\n\n0 botol\n\nStok masuk\nFT Pack\nHabis\n\nGudang\n\n0 buah\n\nStok masuk\nMenampilkan 1–5 dari 57\n5 / halaman\n1 / 12\n\nFilter status mencakup semua lokasi.\n\nPerlu tindakan\n\nDada Atas habis\n\nEtalase: 0 potong · Minimum: 10\n\nGoreng\n\nDada Bawah habis\n\nEtalase: 0 potong · Minimum: —\n\nGoreng\n\nFrench Fries habis\n\nGudang: 0 porsi · Minimum: —\n\nStok masuk\nMenampilkan 1–3 dari 50\n1 / 17",
+  "orders": "Pesanan\n\nAI\nPesanan\n\nCatat penjualan harian dan pantau status tiap pesanan.\n\nMuat ulang\n\nOperasional toko\n\n2026-12-18\n\nBelum buka\nBuka toko\nMenunggu bayar\n\n0\n\nPilih untuk menyaring daftar\n\nPembayaran gagal\n\n0\n\nPilih untuk menyaring daftar\n\nSelesai\n\n0\n\nPilih untuk menyaring daftar\n\nDibatalkan\n\n0\n\nPilih untuk menyaring daftar\n\nBuat pesanan\nKeranjang (0)\nDaftar pesanan\n\nBUAT PESANAN\n\nPilih menu lalu tambahkan ke keranjang\n\nToko belum buka. Penambahan menu dinonaktifkan.\n\nNama A–Z\nSemua\nAyam\nNasi\nPerkedel\nMinuman\nEs Krim\nLainnya\nPaket\nCheese\nTersedia\n\nRp 5.000\n\nTanpa pencatatan stok\n\nTambah\nChoco Almond\nTersedia\n\nRp 9.000\n\nTanpa pencatatan stok\n\nTambah\nChoco Cheese\nTersedia\n\nRp 9.000\n\nTanpa pencatatan stok\n\nTambah\nChoco Hazelnut\nTersedia\n\nRp 9.000\n\nTanpa pencatatan stok\n\nTambah\nChocolate Original\nTersedia\n\nRp 9.000\n\nTanpa pencatatan stok\n\nTambah\nDada Atas\nHabis\n\nRp 12.000\n\nStok etalase: 0\n\nTambah\nMenampilkan 1–6 dari 92\n6 / halaman\n1 / 16\nKeranjang · Rp 0",
+  "chart": {
+    "scrollLeft": 505.3333435058594,
+    "viewportWidth": 295,
+    "chartWidth": 1160,
+    "buttons": 24
+  }
+}

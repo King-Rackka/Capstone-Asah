@@ -81,6 +81,8 @@ Status per 16 Des 2026:
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Payment gateway (QR) | Tambahan | FS | Ditunda (di luar MVP, keputusan ketua 16 Des): pembayaran QR tetap dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal tidak dikerjakan sebelum pengumpulan |
 
+Perbaikan audit tampilan 18 Desember: katalog Pesanan membedakan kondisi memuat, gagal, dan kosong; Dashboard memakai label **Stok perlu perhatian** untuk gabungan stok habis/menipis. Konten Owner menyediakan padding akhir agar baris terakhir bisa digulir melewati tombol Asisten AI. Grafik aktivitas per jam dapat digeser dengan target sentuh yang lebih lebar. Rincian cakupan dan pengujian: [tindak lanjut audit desain](docs/testing/FS-08/audit-desain-86.md).
+
 **Alur utama:** input stok freezer → mutasi goreng ke etalase → transaksi kasir → stock opname terkunci → owner memantau lewat dashboard dan chatbot.
 
 Owner dapat mengoreksi beberapa saldo stok produk sekaligus berdasarkan hitung fisik. Staf Dapur dan Owner mencatat pemakaian bahan serta jumlah perkedel yang benar-benar dihasilkan. Ledger bahan menyimpan alokasi, sisa goreng, pemakaian, dan koreksi Owner. Saldo lintas hari dihitung dari mutasi operasional, termasuk saldo awal hasil hitung fisik. [Prosedur saldo awal](docs/database-schema.md#fs-06--ledger-bahan-perkedel-dan-koreksi-persediaan)

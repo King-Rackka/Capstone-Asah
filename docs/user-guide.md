@@ -96,9 +96,9 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 
 Setelah login, halaman **Dashboard** menampilkan ringkasan sesuai role:
 
-- **Owner:** status toko, omzet/transaksi/kerugian hari ini, stok menipis, produk terlaris, serta tombol ke Pesanan/Persediaan/Laporan.
-- **Kasir:** status toko, transaksi selesai, omzet, pesanan yang perlu ditindaklanjuti, stok etalase menipis, dan tombol Buat pesanan.
-- **Staf dapur:** ayam di freezer/etalase, stok menipis, alokasi/sisa bahan perkedel hari ini, dan saldo bahan lintas hari.
+- **Owner:** status toko, omzet/transaksi/kerugian hari ini, stok yang perlu perhatian (habis atau menipis), produk terlaris, serta tombol ke Pesanan/Persediaan/Laporan.
+- **Kasir:** status toko, transaksi selesai, omzet, pesanan yang perlu ditindaklanjuti, stok etalase yang perlu perhatian (habis atau menipis), dan tombol Buat pesanan.
+- **Staf dapur:** ayam di freezer/etalase, stok yang perlu perhatian (habis atau menipis), alokasi/sisa bahan perkedel hari ini, dan saldo bahan lintas hari.
 
 Data mengikuti setelan backend; label **Data contoh** muncul bila laporan owner memuat data dummy. Tekan **Muat ulang** untuk mengambil data terbaru.
 
@@ -134,3 +134,11 @@ Jawaban pendek yang diketik sendiri, seperti "yang atas", belum dipahami. Tombol
 | Minimum stok gagal disimpan setelah menu tersimpan | Edit menu yang sudah ada; jangan membuat duplikat. |
 
 Screenshot tampilan HP untuk PR disiapkan dari aplikasi aktual dengan data sensitif disamarkan.
+
+## Perbaikan kenyamanan tampilan (audit 18 Desember)
+
+- Di Pesanan, tunggu pesan **Memuat menu...** selesai. Jika gagal, tekan **Muat ulang**; pesan menu kosong hanya muncul setelah pemuatan berhasil tanpa hasil yang sesuai filter.
+- Angka **Stok perlu perhatian** di Dashboard menggabungkan stok habis dan stok di bawah minimum. Persediaan memisahkan dua kondisi tersebut, sehingga jumlah gabungannya yang dibandingkan.
+- Konten halaman Owner menyediakan ruang di akhir halaman agar baris terakhir dapat digulir melewati tombol Asisten AI. Saat menggulir di tengah halaman, tombol tetap melayang di pojok kanan bawah.
+- Geser grafik **Aktivitas per jam** ke samping, lalu sentuh jam yang ingin diperiksa. Tombol perbesar/perkecil tetap tersedia.
+- Ringkasan **Produk terlaris** di tab Penjualan hanya menampilkan produk dengan penjualan. Produk tanpa penjualan tetap dapat diperiksa pada tab Produk.

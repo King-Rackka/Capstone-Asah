@@ -42,7 +42,7 @@ export default function OrderFilters({ search, category, sort, onSearch, onCateg
         type="button"
         key={value}
         onClick={() => onCategory(value as CatalogCategory)}
-        className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold ${category === value ? 'border-brand bg-brand text-white' : 'border-gray-200 bg-white text-gray-600'}`}
+        className={`min-h-11 shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold ${category === value ? 'border-brand bg-brand text-white' : 'border-gray-200 bg-white text-gray-600'}`}
       >
         {label}
       </button>)}

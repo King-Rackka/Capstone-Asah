@@ -1,0 +1,27 @@
+{
+  "environment": "DB testing (user confirmed)",
+  "note": "[UJI FS-08 PR87] Regresi katalog setelah pembayaran",
+  "stockTracked": false,
+  "open": {
+    "status": 201,
+    "success": true,
+    "session_id": "0d10785c-9f54-443a-8936-89b1c7798bbb"
+  },
+  "transaction": {
+    "http": 201,
+    "success": true,
+    "id": "f34141d6-26e6-4530-b216-63dbbf056616",
+    "status": "confirmed",
+    "total": 5000
+  },
+  "catalogDuringReload": 6,
+  "loadingMenuShown": false,
+  "addDisabled": true,
+  "catalogAfterReload": 6,
+  "addEnabledAfterReload": true,
+  "finalCheck": "Verified after page reload with persisted confirmed transaction",
+  "close": {
+    "http": 200,
+    "success": true
+  }
+}

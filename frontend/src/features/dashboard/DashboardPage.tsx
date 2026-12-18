@@ -86,7 +86,7 @@ function OwnerOverview({ data }: { data: DashboardData | null }) {
         <KpiCard
           label="Omzet hari ini"
           value={omzet === null ? '—' : formatRupiah(omzet)}
-          hint="Transaksi confirmed"
+          hint="Transaksi terkonfirmasi"
           icon={Wallet}
           tone="brand"
         />
@@ -105,7 +105,7 @@ function OwnerOverview({ data }: { data: DashboardData | null }) {
           tone={loss && loss > 0 ? 'red' : 'gray'}
         />
         <KpiCard
-          label="Stok menipis"
+          label="Stok perlu perhatian"
           value={alerts === null ? '—' : qtyFormat.format(alerts.length)}
           hint="Habis atau di bawah minimum"
           icon={Package}
@@ -177,7 +177,7 @@ function KasirOverview({ data }: { data: DashboardData | null }) {
         <KpiCard
           label="Transaksi selesai"
           value={confirmed === null ? '—' : qtyFormat.format(confirmed.length)}
-          hint="Status confirmed"
+          hint="Transaksi terkonfirmasi"
           icon={ReceiptText}
           tone="green"
         />
@@ -196,7 +196,7 @@ function KasirOverview({ data }: { data: DashboardData | null }) {
           tone={attention && attention.length > 0 ? 'amber' : 'gray'}
         />
         <KpiCard
-          label="Stok etalase menipis"
+          label="Stok etalase perlu perhatian"
           value={alerts === null ? '—' : qtyFormat.format(alerts.length)}
           hint="Habis atau di bawah minimum"
           icon={Package}
@@ -290,7 +290,7 @@ function KitchenOverview({ data }: { data: DashboardData | null }) {
           tone="green"
         />
         <KpiCard
-          label="Stok menipis"
+          label="Stok perlu perhatian"
           value={alerts === null ? '—' : qtyFormat.format(alerts.length)}
           hint="Habis atau di bawah minimum"
           icon={Package}
@@ -425,7 +425,7 @@ export default function DashboardPage() {
   return (
     <section className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Ringkasan hari ini</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">Ringkasan hari ini</p>
         <button
           type="button"
           onClick={refresh}
