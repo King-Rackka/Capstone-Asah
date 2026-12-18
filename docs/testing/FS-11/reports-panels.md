@@ -1,8 +1,8 @@
-# FS-11 ? panel Prediksi, Ulasan, dan Riwayat Asisten
+# FS-11 — panel Prediksi, Ulasan, dan Riwayat Asisten
 
 ## Implementasi yang diperbarui
 
-Panel laporan menyesuaikan ukuran layar, menyediakan pencarian/filter dan pagination, serta menampilkan status memuat, gagal, dan kosong. Prediksi dapat dipilih per tanggal dan versi model; ulasan mempertahankan status belum dianalisis; riwayat asisten mendukung filter sumber, intent, dan pencarian. Data tetap diminta ke backend `/api/v1`.
+Panel laporan menyesuaikan ukuran layar dan menampilkan status memuat, gagal, dan kosong. Prediksi dapat dipilih per tanggal dan versi model, lalu diurutkan berdasarkan jumlah perkiraan; ulasan mendukung filter sentimen dan pagination; riwayat asisten mendukung filter sumber, pagination, dan buka-tutup jawaban panjang. Data tetap diminta ke backend `/api/v1`.
 
 ## Verifikasi DB testing (18 Desember 2026)
 
@@ -10,7 +10,7 @@ Sesi Owner testing pada backend lokal membaca endpoint tanpa membuat atau mengub
 
 Analisis sentimen pada ulasan tersebut tidak berhasil karena backend testing saat respons dibuat belum terhubung ke AI service (`AI service belum dikonfigurasi di backend`). Panel dengan tepat menunjukkan belum dianalisis. Screenshot menampilkan teks uji tanpa identitas pelanggan.
 
-## Bukti layar 375 ? 812
+## Bukti layar 375 × 812
 
 ![Prediksi 5 produk, total 659 potong](screenshots/prediksi-final-375.png)
 

@@ -110,7 +110,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Tab Prediksi membaca keluaran model DS-08 per tanggal dari backend. Hasil `ridge-v1` diberi penanda sumber data simulasi dan bukan saldo aktual.
 - Rekomendasi jadwal goreng merangkum EDA DS-07 dan diberi konteks bahwa hasilnya berbasis simulasi.
 - Tab Ulasan merangkum sentimen positif/negatif dan menampilkan ulasan yang tersimpan di backend, termasuk ulasan yang belum berhasil dianalisis.
-- Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
+- Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber jawaban, dan waktu catatan dari riwayat Owner.
 
 ### Notifikasi ringan
 
@@ -165,9 +165,8 @@ Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok akt
 
 ### Pembaruan tampilan panel FS-11
 
-Panel Prediksi, Ulasan, dan Riwayat Asisten di halaman Laporan diperbarui untuk layar kecil, dengan filter/pencarian, pagination, serta status memuat, kosong, dan gagal. Prediksi memilih tanggal/versi model; ulasan memperlihatkan catatan yang belum dianalisis; riwayat asisten dapat disaring berdasarkan sumber dan intent. Hasil uji DB testing dan batas analisis sentimen dicatat di `docs/testing/FS-11/reports-panels.md`.
+Panel Prediksi, Ulasan, dan Riwayat Asisten di halaman Laporan diperbarui untuk layar kecil, dengan status memuat, kosong, dan gagal. Prediksi memilih tanggal/versi model dan mengurutkan produk berdasarkan jumlah perkiraan. Ulasan menyediakan filter sentimen dan pagination; Riwayat Asisten menyediakan filter sumber, pagination, dan kontrol untuk membuka jawaban panjang. Hasil uji DB testing dan batas analisis sentimen dicatat di `docs/testing/FS-11/reports-panels.md`.
 
 ### Laporan stok owner (FS-08)
 
 Tab Stok pada Laporan menampilkan saldo saat ini, status per lokasi produk, pencarian, filter lokasi, riwayat periode/jenis, dan pagination lima baris. Saldo tidak mengikuti periode historis. Riwayat maksimal 200 catatan dan dapat mencakup simulasi; bukan agregat mutasi lengkap. Menggunakan endpoint yang sudah tersedia, tanpa migrasi. Bukti pengujian: `docs/testing/FS-08/laporan-stok.md`.
-
