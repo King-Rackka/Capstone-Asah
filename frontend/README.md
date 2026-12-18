@@ -160,3 +160,13 @@ Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan s
 ### Penyempurnaan persediaan (FS-06, draft)
 
 Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.
+
+
+### Pembaruan panel hasil FS-11
+
+Panel Prediksi, Ulasan, dan Riwayat Asisten di Laporan mendukung pencarian atau filter, pagination, status memuat/kosong/gagal, dan tata letak yang menyesuaikan layar. Prediksi dapat dipilih menurut tanggal/versi model; Ulasan tetap menandai data yang belum dianalisis; Riwayat Asisten dapat disaring menurut sumber dan intent. Bukti DB testing dan batas data dicatat di `docs/testing/FS-11/reports-panels.md`.
+
+
+### Pembaruan tampilan panel FS-11
+
+Panel Prediksi, Ulasan, dan Riwayat Asisten di halaman Laporan diperbarui untuk layar kecil, dengan filter/pencarian, pagination, serta status memuat, kosong, dan gagal. Prediksi memilih tanggal/versi model; ulasan memperlihatkan catatan yang belum dianalisis; riwayat asisten dapat disaring berdasarkan sumber dan intent. Hasil uji DB testing dan batas analisis sentimen dicatat di `docs/testing/FS-11/reports-panels.md`.
