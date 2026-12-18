@@ -115,7 +115,15 @@ Kalau pertanyaan stok atau omzet kurang jelas, Asisten bertanya balik dan menamp
 
 Jawaban pendek yang diketik sendiri, seperti "yang atas", belum dipahami. Tombol juga hilang setelah riwayat dimuat ulang; cukup kirim lagi pertanyaannya.
 
-## 11. Penanganan kendala
+## 11. Notifikasi
+
+Ikon lonceng di kanan atas menampilkan pemberitahuan singkat sesuai role. Badge pada lonceng menunjukkan jumlah notifikasi yang perlu ditindaklanjuti (stok perlu perhatian atau peringatan sesi toko); notifikasi informasi seperti status toko biasa tetap tampil di panel tanpa menambah badge. Buka ikon untuk melihat rinciannya, lalu tekan notifikasi untuk menuju halaman terkait.
+
+- **Stok perlu perhatian:** jumlah item habis dan menipis. Owner melihat seluruh lokasi, Kasir melihat etalase, dan Staf Dapur melihat persediaan. Produk dengan stok 0 tetap dihitung habis meskipun ambang minimum belum diatur.
+- **Sesi toko:** Owner dan Kasir melihat status sesi toko: sesi lama masih terbuka, toko belum dibuka hari ini, toko sedang buka beserta tanggal/jam buka, atau toko sudah tutup beserta tanggal/jam buka dan tutup.
+- Notifikasi dimuat ulang setiap panel dibuka. Tekan ikon muat ulang di panel untuk mengambil data terbaru. Notifikasi dihitung dari data terkini dan tidak disimpan sebagai riwayat terpisah.
+
+## 12. Penanganan kendala
 
 | Kendala | Tindakan |
 | --- | --- |

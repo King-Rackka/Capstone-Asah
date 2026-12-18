@@ -79,6 +79,7 @@ Status per 16 Des 2026:
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai: model Ridge dievaluasi pada data simulasi; tab Prediksi laporan menampilkan hasil tersimpan per tanggal dengan batasan sumbernya |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
+| Notifikasi lonceng ringan | Tambahan | FS | Selesai: stok perlu perhatian (fallback stok habis) dan status sesi toko dengan waktu buka/tutup; dihitung dari endpoint `/notifications` tanpa tabel baru |
 | Payment gateway (QR) | Tambahan | FS | Ditunda (di luar MVP, keputusan ketua 16 Des): pembayaran QR tetap dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal tidak dikerjakan sebelum pengumpulan |
 
 Perbaikan audit tampilan 18 Desember: katalog Pesanan membedakan kondisi memuat, gagal, dan kosong; Dashboard memakai label **Stok perlu perhatian** untuk gabungan stok habis/menipis. Konten Owner menyediakan padding akhir agar baris terakhir bisa digulir melewati tombol Asisten AI. Grafik aktivitas per jam dapat digeser dengan target sentuh yang lebih lebar. Rincian cakupan dan pengujian: [tindak lanjut audit desain](docs/testing/FS-08/audit-desain-86.md).

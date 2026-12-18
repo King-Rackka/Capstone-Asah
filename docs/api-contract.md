@@ -55,6 +55,7 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | POST | /store/close | kasir, owner | Tutup toko: sisa → perkedel, kunci penjualan | 06 |
 | POST | /store/reopen | kasir, owner | Buka ulang, alasan wajib (≥5 karakter) | 06 |
 | GET | /store/current | kasir, owner | Status buka/tutup hari ini | 06 |
+| GET | /notifications | semua role | Notifikasi ringan: stok perlu perhatian dan status sesi toko sesuai role | 13 |
 | GET | /reports/daily?date= | owner | Omzet, item terlaris, kerugian | 08 |
 | GET | /reports/hourly?from=&to= | owner | Penjualan + penggorengan per jam | 08 |
 | GET | /reports/losses?from=&to= | owner | Kerugian kasir vs toko per kode alasan | 08 |

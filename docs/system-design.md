@@ -110,6 +110,8 @@ Catatan FS-07: alur strict closing dan pemisahan produksi merupakan penyesuaian 
 
 Hanya cabang tanya_sop yang bergantung pada generation (Gemini, cadangan Ollama); cek stok dan cek omzet tetap menjawab dari database walau keduanya gagal, sehingga indikator owner (< 5 detik) tidak terganggu fallback.
 
+**Notifikasi ringan (tambahan):** `GET /api/v1/notifications` menghitung notifikasi langsung dari data yang ada tanpa tabel atau cron baru, dengan bentuk `{ "items": [ { "id", "type", "severity", "title", "message", "link" } ] }`. Role `owner` menerima seluruh stok; `kasir` hanya stok etalase; `staf_dapur` hanya stok (tanpa status sesi toko). Stok `qty = 0` selalu dihitung sebagai habis meskipun `min_stock` kosong; status `menipis` hanya dihitung bila `is_below_min` true. Untuk `owner`/`kasir`, notifikasi sesi toko menampilkan sesi tertunda, toko belum dibuka, toko sedang buka (waktu buka), atau toko sudah tutup (waktu buka dan tutup), dalam zona WIB.
+
 ## Skema database (draft)
 
 FS memfinalkan tipe kolom dan constraint, DS memastikan kolom untuk EDA tersedia (H-02). Rancangan per kolom, enum, fungsi, dan view ada di [database-schema.md](database-schema.md).
@@ -209,6 +211,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | POST | /store/close | Kasir, owner | Tutup sesi aktif (termasuk sesi lama): validasi fisik, catat sisa etalase sebagai bahan perkedel, hentikan penjualan | FS-06, FS-07 |
 | POST | /store/reopen | Kasir, owner | Buka ulang setelah tutup; alasan wajib, tercatat sebagai sesi baru (`session_no` naik) | FS-06 |
 | GET | /store/current | Kasir, owner | Status buka/tutup hari ini dan informasi sesi tertunda | FS-06 |
+| GET | /notifications | Semua role | Notifikasi ringan role-aware: stok perlu perhatian dan status sesi toko (owner/kasir) dengan waktu buka/tutup | FS-13 (tambahan) |
 | GET | /reports/daily?date= | Owner | Omzet, jumlah transaksi, item terlaris, kerugian | FS-08 |
 | GET | /reports/hourly?from=&to= | Owner | Penjualan/penggorengan per jam dan peringkat produk sepanjang periode | FS-08, DS-07 |
 | GET | /reports/losses?from=&to= | Owner | Kerugian kasir vs kerugian toko, dipecah per kode alasan | FS-08 |

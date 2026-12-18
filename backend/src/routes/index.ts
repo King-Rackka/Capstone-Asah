@@ -13,6 +13,7 @@ import opnameRouter from './opname.js';
 import chatRouter from './chat.js';
 import reviewsRouter from './reviews.js';
 import forecastsRouter from './forecasts.js';
+import notificationsRouter from './notifications.js';
 import internalRouter from './internal.js';
 
 const api = Router();
@@ -31,6 +32,7 @@ api.use('/opname', opnameRouter);
 api.use(chatRouter);
 api.use('/reviews', reviewsRouter);
 api.use('/forecasts', forecastsRouter);
+api.use('/notifications', notificationsRouter);
 api.use('/internal', internalRouter);
 
 export default api;

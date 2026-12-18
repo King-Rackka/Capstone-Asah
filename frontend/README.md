@@ -112,6 +112,12 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
 - Tab Stok tetap menunggu integrasi ringkasan mutasi.
 
+### Notifikasi ringan
+
+- Lonceng di Navbar memuat notifikasi dari `GET /api/v1/notifications` saat sesi dibuka dan selalu memuat ulang saat panel dibuka, dengan badge jumlah item `critical`/`warning` (item `info` tetap tampil di panel), status memuat/gagal, dan tombol muat ulang.
+- Owner melihat stok seluruh lokasi dan status sesi toko; Kasir melihat stok etalase dan status sesi toko; Staf Dapur melihat stok saja.
+- Notifikasi stok selalu menghitung item habis (`qty = 0`) meskipun threshold kosong, serta item menipis bila `is_below_min` true.
+
 ### FS-10 — Chatbot asisten Owner
 
 - Owner membuka Asisten Madani AI melalui tombol robot bulat bertanda **AI** di pojok kanan bawah pada HP, tablet, dan desktop.
