@@ -27,7 +27,7 @@ Basis: upstream/main `0b01641`, setelah PR #74 merged. Audit sumber: PR #86. Per
 - Dari root: `node backend/node_modules/tsx/dist/cli.mjs --tsconfig frontend/tsconfig.app.json frontend/scripts/verify-audit-design.tsx`: lulus, 7 assertion render untuk loading, gagal, kosong, dan target pagination.
 - `git diff --check`: lulus.
 
-Pemeriksaan build/lint/render tidak mengakses database. Pengujian browser berikut menggunakan sesi Owner yang diloginkan pengguna pada backend lokal dengan DB testing sesuai konfirmasi pengguna. Browser hanya membaca data; tidak membuka toko, membuat pembayaran, mengubah stok, atau menjalankan migrasi. Screenshot memuat produk/data pengujian dan tidak memuat token maupun kredensial.
+Pemeriksaan build/lint/render tidak mengakses database. Pengujian browser berikut menggunakan sesi Owner yang diloginkan pengguna pada backend lokal dengan DB testing sesuai konfirmasi pengguna. Tahap screenshot awal hanya membaca data. Tahap lanjutan setelah persetujuan pengguna melengkapi review membuat satu sesi dan satu pembayaran uji, lalu menutup sesi tersebut; rinciannya di bawah. Tidak menjalankan migrasi. Screenshot memuat produk/data pengujian dan tidak memuat token maupun kredensial.
 
 ## Hasil browser aktual - 18 Desember 2026
 
@@ -57,9 +57,27 @@ Chrome dikendalikan melalui Playwright pada profil pengujian terpisah. Ukuran ut
 | Laporan tablet, periode 7 hari tanpa penjualan | [768 px](audit-86-screenshots/reports-tablet-768.png) |
 | Dashboard desktop | [1280 px](audit-86-screenshots/dashboard-desktop-1280.png) |
 
-## Batasan yang masih perlu diuji
+## Verifikasi setelah transaksi aktual
 
-- Belum membuat transaksi pembayaran: toko testing belum buka. Screenshot refresh bukan bukti alur setelah pembayaran; keduanya memakai kondisi loading yang sama pada katalog, tetapi integrasi setelah transaksi masih perlu diuji.
+Pengguna meminta melengkapi sisa catatan ketua. Satu transaksi tunai dibuat lewat UI Owner pada DB testing yang sama, menggunakan **Cheese x1, Rp5.000**, produk tanpa pencatatan stok. Catatan transaksi: `[UJI FS-08 PR87] Regresi katalog setelah pembayaran`.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Buka toko testing | HTTP 201, sesi `0d10785c-9f54-443a-8936-89b1c7798bbb` |
+| Pembayaran aktual | HTTP 201, transaksi `f34141d6-26e6-4530-b216-63dbbf056616`, status `confirmed`, total 5000 |
+| Katalog selama GET pascapembayaran ditahan | Tetap 6 kartu, tidak muncul Memuat menu, tombol Tambah disabled |
+| Setelah pemuatan halaman kembali | Tetap 6 kartu; Tambah aktif pada produk yang tersedia; transaksi tetap tercatat |
+| Tutup sesi pengujian | HTTP 200; tanpa saldo etalase positif yang perlu dialokasikan |
+
+[Hasil terstruktur transaksi](audit-86-screenshots/transaction-results.json).
+
+- [Pembayaran berhasil 375 px](audit-86-screenshots/payment-success-375.png).
+- [Katalog selama pemuatan setelah pembayaran 375 px](audit-86-screenshots/orders-after-payment-loading-375.png).
+- [Katalog setelah transaksi tersimpan dan halaman dimuat kembali 375 px](audit-86-screenshots/orders-after-payment-375.png).
+
+Request GET ditahan lalu diteruskan untuk menangkap state, bukan respons pembayaran palsu. Pengujian membuat catatan operasional permanen hanya di DB testing; transaksi tidak dihapus atau di-void dan ditandai melalui catatan uji. Produk tidak melacak stok. Sesi testing ditutup kembali. DB asli/demo tidak digunakan. Screenshot Dashboard/angka stok sebelumnya berasal dari tahap sebelum pembayaran ini; angka omzet testing sekarang bertambah Rp5.000.
+
+## Batasan yang masih perlu diuji
 - Belum menguji HP fisik, gestur sentuh nyata, atau keyboard virtual. Pemeriksaan grafik memakai pointer/keyboard pada browser desktop dengan viewport mobile.
 - Notifikasi (4) dan email profil non-owner (13) tetap ditunda.
-- PR tetap Draft sampai reviewer menerima bukti refresh atau uji setelah transaksi dilengkapi. Jangan memakai screenshot audit #86 sebagai bukti hasil revisi.
+- Bukti wajib review ketua untuk loading, pascatransaksi, Dashboard, grafik jam dan bagian bawah halaman sudah dilengkapi. PR siap diminta review ulang FS/ketua setelah CI hijau. Screenshot audit #86 adalah bukti sebelum perbaikan, bukan hasil revisi.
