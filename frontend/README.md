@@ -93,7 +93,8 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Pembayaran tunai dan QRIS dengan verifikasi manual; tidak terintegrasi dengan payment gateway.
 - Riwayat transaksi, detail, status pembayaran, pembatalan beralasan dan pelunasan kerugian oleh Owner.
 - Buka toko, tutup toko, buka ulang dengan alasan dan recovery sesi lama.
-- Tutup toko memerlukan penyelesaian transaksi draft dan pencocokan stok fisik ayam etalase. Selisih dikoreksi oleh Owner melalui Persediaan sebelum penutupan.
+- Tutup toko memerlukan penyelesaian transaksi draft dan pencocokan stok fisik ayam etalase. Form tutup toko membaca `/store/closing-items` sehingga produk ayam nonaktif yang masih bersaldo etalase tetap tampil dengan label **Nonaktif**. Selisih dikoreksi oleh Owner melalui Persediaan sebelum penutupan.
+- Menu Makanan Owner memuat produk nonaktif (`include_inactive=true`) agar dapat diaktifkan kembali; produk yang masih memiliki stok ditolak untuk dinonaktifkan.
 - Sisa ayam dicatat sebagai bahan perkedel; hasil produksi aktual dicatat terpisah oleh Owner atau Staf Dapur. Ringkasan alokasi berdasarkan tanggal WIB bukan saldo bahan baku.
 - Tampilan responsif dan feedback aksi.
 
@@ -110,7 +111,6 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Rekomendasi jadwal goreng merangkum EDA DS-07 dan diberi konteks bahwa hasilnya berbasis simulasi.
 - Tab Ulasan merangkum sentimen positif/negatif dan menampilkan ulasan yang tersimpan di backend, termasuk ulasan yang belum berhasil dianalisis.
 - Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
-- Tab Stok tetap menunggu integrasi ringkasan mutasi.
 
 ### Notifikasi ringan
 
@@ -162,11 +162,12 @@ Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan s
 Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.
 
 
-### Pembaruan panel hasil FS-11
-
-Panel Prediksi, Ulasan, dan Riwayat Asisten di Laporan mendukung pencarian atau filter, pagination, status memuat/kosong/gagal, dan tata letak yang menyesuaikan layar. Prediksi dapat dipilih menurut tanggal/versi model; Ulasan tetap menandai data yang belum dianalisis; Riwayat Asisten dapat disaring menurut sumber dan intent. Bukti DB testing dan batas data dicatat di `docs/testing/FS-11/reports-panels.md`.
-
 
 ### Pembaruan tampilan panel FS-11
 
 Panel Prediksi, Ulasan, dan Riwayat Asisten di halaman Laporan diperbarui untuk layar kecil, dengan filter/pencarian, pagination, serta status memuat, kosong, dan gagal. Prediksi memilih tanggal/versi model; ulasan memperlihatkan catatan yang belum dianalisis; riwayat asisten dapat disaring berdasarkan sumber dan intent. Hasil uji DB testing dan batas analisis sentimen dicatat di `docs/testing/FS-11/reports-panels.md`.
+
+### Laporan stok owner (FS-08)
+
+Tab Stok pada Laporan menampilkan saldo saat ini, status per lokasi produk, pencarian, filter lokasi, riwayat periode/jenis, dan pagination lima baris. Saldo tidak mengikuti periode historis. Riwayat maksimal 200 catatan dan dapat mencakup simulasi; bukan agregat mutasi lengkap. Menggunakan endpoint yang sudah tersedia, tanpa migrasi. Bukti pengujian: `docs/testing/FS-08/laporan-stok.md`.
+

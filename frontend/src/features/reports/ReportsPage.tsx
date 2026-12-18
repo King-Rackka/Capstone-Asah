@@ -1,3 +1,4 @@
+import { StockReportPanel } from './StockReportPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode, WheelEvent } from 'react';
 import {
@@ -39,7 +40,7 @@ type TabId = 'sales' | 'products' | 'stock' | 'forecast' | 'reviews' | 'assistan
 const tabs: { id: TabId; label: string; icon: typeof BarChart3; ready: boolean; hint?: string }[] = [
   { id: 'sales', label: 'Penjualan', icon: TrendingUp, ready: true },
   { id: 'products', label: 'Produk', icon: ShoppingBag, ready: true },
-  { id: 'stock', label: 'Stok', icon: Package, ready: false, hint: 'Ringkasan stok dan pergerakan stok per periode.' },
+  { id: 'stock', label: 'Stok', icon: Package, ready: true, hint: 'Ringkasan stok dan pergerakan stok per periode.' },
   { id: 'forecast', label: 'Prediksi', icon: Sparkles, ready: true },
   { id: 'reviews', label: 'Ulasan', icon: Star, ready: true },
   { id: 'assistant', label: 'Riwayat Asisten', icon: MessageSquareText, ready: true },
@@ -740,7 +741,7 @@ export default function ReportsPage() {
           <button
             type="button"
             onClick={exportCsv}
-            disabled={loading || !!error || totals.transactions === 0}
+            disabled={!usesSalesData || loading || !!error || totals.transactions === 0}
             aria-label="Unduh CSV"
             className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#A0251B] px-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-45 sm:px-4"
           >
@@ -1081,6 +1082,7 @@ export default function ReportsPage() {
           </section>
         )}
 
+        {tab === 'stock' && <StockReportPanel key={`${range.from}-${range.to}-${auxRefresh}`} from={range.from} to={range.to} refreshKey={auxRefresh} />}
         {tab === 'forecast' && <ForecastPanel refreshKey={auxRefresh} />}
         {tab === 'reviews' && <ReviewsPanel from={range.from} to={range.to} refreshKey={auxRefresh} />}
         {tab === 'assistant' && <AssistantHistoryPanel from={range.from} to={range.to} refreshKey={auxRefresh} />}

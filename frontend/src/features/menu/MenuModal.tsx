@@ -527,7 +527,7 @@ export default function MenuModal({
 
                   <p className="mt-1 text-xs text-gray-500">
                     {product
-                      ? 'Menu nonaktif tidak tampil dalam katalog.'
+                      ? 'Menu nonaktif tidak tampil dalam katalog. Menu tidak dapat dinonaktifkan selama masih memiliki stok.'
                       : 'Menu baru otomatis berstatus aktif.'}
                   </p>
                 </div>

@@ -112,22 +112,26 @@ function mapMenuProduct(
 export async function getMenuData(
   accessToken: string,
   signal?: AbortSignal,
+  includeInactive = false,
 ): Promise<MenuData> {
-  const config = {
+  const stockConfig = {
     ...authConfig(accessToken),
     signal,
   };
+  const productsConfig = includeInactive
+    ? { ...stockConfig, params: { include_inactive: 'true' } }
+    : stockConfig;
 
   const [productsResponse, stockResponse] =
     await Promise.all([
       api.get<ApiResponse<ProductsResponse>>(
         '/products',
-        config,
+        productsConfig,
       ),
 
       api.get<ApiResponse<ApiStock[]>>(
         '/stock',
-        config,
+        stockConfig,
       ),
     ]);
 

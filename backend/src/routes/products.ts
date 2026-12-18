@@ -47,6 +47,10 @@ const idSchema = Joi.object({
   id: Joi.string().uuid().required(),
 });
 
+const listQuerySchema = Joi.object({
+  include_inactive: Joi.string().valid('true', 'false'),
+});
+
 interface CreateProductBody {
   nama: string;
   kategori: string;
@@ -55,8 +59,10 @@ interface CreateProductBody {
   track_stock: boolean;
 }
 
-router.get('/', async (_req, res) => {
-  ok(res, await productsService.listProducts());
+router.get('/', validate({ query: listQuerySchema }), async (req, res) => {
+  const query = req.validated!.query as { include_inactive?: string };
+  const includeInactive = req.auth!.role === 'owner' && query.include_inactive === 'true';
+  ok(res, await productsService.listProducts(includeInactive));
 });
 
 router.post('/', requireAuth, requireRole('owner'), validate({ body: createSchema }), async (req, res) => {

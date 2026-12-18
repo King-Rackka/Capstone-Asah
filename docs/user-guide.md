@@ -34,6 +34,7 @@ Buka **Menu Makanan**. Gunakan pencarian, filter kategori/status dan sorting nam
 
 - **Tambah Menu:** isi nama, kategori, harga, satuan sesuai pilihan yang tersedia dan minimum stok jika dilacak. Stok awal dicatat melalui Persediaan.
 - **Edit Menu:** tekan ikon edit, ubah data yang diizinkan dan simpan.
+- **Nonaktifkan menu:** hilangkan centang **Status Aktif** lalu simpan. Menu yang sudah nonaktif tetap terlihat di daftar Menu Makanan dengan status **Nonaktif** (gunakan filter status) dan dapat diaktifkan kembali. Menu yang masih memiliki stok tidak dapat dinonaktifkan; kosongkan stok atau catat sisa etalase saat tutup toko terlebih dahulu.
 - **Tambah Paket:** isi nama, harga, komponen menu dan jumlah masing-masing. Paket tidak boleh berisi paket lain.
 - **Edit Paket:** tekan ikon edit pada daftar paket dan perbarui data serta komposisi.
 - **Hapus:** gunakan tombol Hapus pada modal edit dan baca konfirmasi. Produk dengan riwayat atau yang digunakan sebagai komponen paket dapat ditolak penghapusannya. Gunakan status nonaktif jika sesuai.
@@ -73,7 +74,7 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 ## 7. Buka dan tutup toko (Owner dan Kasir)
 
 - **Buka toko:** pembukaan pertama tidak mewajibkan catatan. Jika sesi lama masih terbuka, selesaikan sesi tersebut dahulu.
-- **Tutup toko:** selesaikan transaksi draft, periksa fisik semua ayam etalase yang masih bersaldo dan konfirmasi jumlahnya. Jika fisik berbeda, Owner melakukan koreksi beralasan di Persediaan; Kasir menghubungi Owner. Muat ulang data sebelum mencoba kembali.
+- **Tutup toko:** selesaikan transaksi draft, periksa fisik semua ayam etalase yang masih bersaldo dan konfirmasi jumlahnya. Produk ayam nonaktif yang masih memiliki saldo etalase tetap muncul di form tutup toko dengan label **Nonaktif** agar sisanya dapat dicatat. Jika fisik berbeda, Owner melakukan koreksi beralasan di Persediaan; Kasir menghubungi Owner. Muat ulang data sebelum mencoba kembali.
 - Sisa ayam yang sesuai dicatat sebagai bahan perkedel. Catat hasil perkedel yang benar-benar diproduksi melalui Persediaan, bukan saat tutup toko.
 - **Buka kembali:** masukkan alasan minimal lima karakter untuk membuka sesi baru pada tanggal yang sama.
 - Jika sesi lama tertunda, gunakan penutupan sesi tersebut sebelum memulai penjualan hari ini.
@@ -86,11 +87,11 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 4. Bagian **Produk terlaris** menjumlahkan penjualan seluruh produk aktif selama periode terpilih. Buka tab **Produk** untuk berpindah antara peringkat **Paling laris** dan **Kurang diminati**; daftar menampilkan lima produk per halaman dan produk aktif tanpa penjualan tetap terlihat dengan jumlah nol. Rincian harian dapat dibuka untuk melihat omzet dan transaksi setiap tanggal.
 5. Tekan **Unduh CSV** untuk menyimpan rincian omzet harian. Tekan tombol perbarui untuk memuat ulang data.
 6. Label **Data contoh** berarti laporan menyertakan data demonstrasi sesuai konfigurasi backend. Angka dapat berbeda dari transaksi operasional.
-7. Di tab **Prediksi**, pilih tanggal untuk melihat perkiraan kebutuhan per produk. Pilih tanggal dan versi model bila tersedia; gunakan pencarian/pagination untuk menelusuri produk. Pilih tanggal dan versi model bila tersedia; gunakan pencarian/pagination untuk menelusuri produk. Hasil model `ridge-v1` berasal dari data simulasi DS-08, bukan saldo stok aktual; periksa saldo sebenarnya di **Persediaan**. Jika tidak ada baris, hasil belum dimuat untuk tanggal itu.
+7. Di tab **Prediksi**, pilih tanggal untuk melihat perkiraan kebutuhan per produk. Pilih tanggal dan versi model bila tersedia; gunakan pencarian/pagination untuk menelusuri produk. Hasil model `ridge-v1` berasal dari data simulasi DS-08, bukan saldo stok aktual; periksa saldo sebenarnya di **Persediaan**. Jika tidak ada baris, hasil belum dimuat untuk tanggal itu.
 8. Bagian **Rekomendasi jadwal goreng** merangkum pola EDA DS-07 dari simulasi November. Gunakan sebagai bahan pertimbangan dan kalibrasikan dengan transaksi nyata sebelum menjadikannya jadwal operasional.
 9. Tab **Ulasan** merangkum sentimen positif, negatif, dan belum dianalisis. Gunakan filter sentimen dan pagination untuk menelusuri ulasan pada periode laporan. Ulasan tetap tercatat jika analisis AI gagal. Dataset pelatihan bukan ulasan pelanggan operasional; sumber input ulasan mengikuti keputusan tim yang masih terbuka.
 10. Tab **Riwayat Asisten** menampilkan pertanyaan dan jawaban chatbot Owner pada periode terpilih. Filter sumber dan intent menyaring catatan, pencarian membantu menemukan pertanyaan, dan pagination menampilkan riwayat bertahap. Verifikasi jawaban tentang stok dengan halaman **Persediaan**.
-11. Tab **Stok** belum menampilkan ringkasan mutasi; gunakan halaman **Persediaan** untuk melihat saldo dan riwayat stok.
+11. Tab **Stok** menampilkan saldo saat dimuat untuk produk aktif yang melacak stok, status habis/menipis, serta riwayat mutasi pada periode terpilih. Cari produk, pilih lokasi, dan gunakan pagination lima baris. Filter jenis mutasi mengambil ulang riwayat. Saldo saat ini tidak mengikuti periode historis. Riwayat dibatasi maksimal 200 catatan terbaru per periode/jenis; pencarian dan lokasi hanya menyaring catatan yang dimuat. Riwayat dapat mencakup simulasi dan bukan rekap total operasional. Tekan **Perbarui laporan** untuk memuat ulang; CSV penjualan tidak tersedia pada tab Stok.
 
 9. Tab **Ulasan** merangkum sentimen positif, negatif, dan belum dianalisis. Gunakan filter sentimen dan pagination untuk menelusuri ulasan pada periode laporan. Ulasan tetap tercatat jika analisis AI gagal. Dataset pelatihan bukan ulasan pelanggan operasional; sumber input ulasan mengikuti keputusan tim yang masih terbuka.
 10. Tab **Riwayat Asisten** menampilkan pertanyaan dan jawaban chatbot Owner pada periode terpilih. Filter sumber dan intent menyaring catatan, pencarian membantu menemukan pertanyaan, dan pagination menampilkan riwayat bertahap. Verifikasi jawaban tentang stok dengan halaman **Persediaan**.

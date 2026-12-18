@@ -1,7 +1,7 @@
 import api from '../../../services/api';
 import { getMenuData, getMenuError } from '../../menu/services/menu.service';
 import type { ApiResponse } from '../../menu/types/menu.types';
-import type { OrderProduct, CreateTransactionRequest, CreateTransactionResult, Transaction, TransactionHistoryItem, PaymentRequest, VoidRequest, CancelOjolRequest, StoreCurrent, CloseStoreRequest, CloseStoreResult } from '../types/orders.types';
+import type { ClosingItem, OrderProduct, CreateTransactionRequest, CreateTransactionResult, Transaction, TransactionHistoryItem, PaymentRequest, VoidRequest, CancelOjolRequest, StoreCurrent, CloseStoreRequest, CloseStoreResult } from '../types/orders.types';
 export const getOrdersError = getMenuError;
 export async function getOrderCatalog(accessToken: string, signal?: AbortSignal): Promise<OrderProduct[]> {
   const { products, packages } = await getMenuData(accessToken, signal);
@@ -27,6 +27,9 @@ export async function markLossSettled(id: string) {
 }
 export async function getStoreCurrent(signal?: AbortSignal) {
   return (await api.get<ApiResponse<StoreCurrent>>('/store/current', { signal })).data.data;
+}
+export async function getClosingItems(signal?: AbortSignal): Promise<ClosingItem[]> {
+  return (await api.get<ApiResponse<{ items: ClosingItem[] }>>('/store/closing-items', { signal })).data.data.items;
 }
 export async function openStore(note?: string) {
   return (await api.post<ApiResponse<{
