@@ -6,6 +6,16 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-18 · [FS-11] Tampilkan prediksi DS, ringkasan sentimen, dan riwayat Asisten di `/owner/reports` (bukti dari DB testing); riwayat berisi data dan sentimen aktual diuji setelah AI service terhubung · README, frontend/README, user-guide, docs/testing/FS-11
+
+- 2026-12-18 · [AI-12] Lengkapi dokumentasi sentimen T09, model Ollama, panduan AI service lintas sistem operasi, dan konfigurasi provider · README
+
+- 2026-12-18 · [AI-12] Lengkapi dokumentasi evaluasi intent, guardrail, keterbatasan blind set, RAG, dan pengujian OOS · README
+
+- 2026-12-17 · [AI-11] Tambah dependencies minimal dan panduan deployment AI service ke Render (belum termasuk deploy) · ai-service/DEPLOYMENT
+
+- 2026-12-17 · [DS-09] Tambah URL deploy dasbor Streamlit · README
+
 - 2026-12-17 · [AI-13] Chatbot bertanya balik dengan tombol pilihan saat pertanyaan stok atau omzet kurang jelas (field `clarification` di `/chat`), tanpa LLM, migrasi, atau perubahan guardrail · PRD, intent-definition, system-design, api-contract, openapi-ai-service.json, user-guide, README, ai-service/README, docs/testing/AI-13
 
 - 2026-12-17 · [docs] Hosting AI service ditetapkan Render (Free) dengan mode R3 dan deploy dari branch `main` (keputusan ketua); cadangan Hugging Face Spaces · system-design, README
