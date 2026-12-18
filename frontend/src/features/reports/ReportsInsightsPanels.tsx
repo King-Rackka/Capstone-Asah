@@ -210,11 +210,11 @@ function Pager({ page, total, onChange }: { page: number; total: number; onChang
 }
 
 /* ---------- Prediksi ---------- */
-const fryingSchedule = [
-  { time: '07.30', title: 'Kloter pembukaan', note: 'Stok awal untuk pembeli pagi.' },
+const fryingSchedule: Array<{ time: string; title: string; note?: string; highlight?: boolean }> = [
+  { time: '07.30', title: 'Kloter pembukaan' },
   { time: '10.30–10.45', title: 'Kloter terbesar', note: 'Sekitar 28% dari total gorengan harian.', highlight: true },
-  { time: '12.45', title: 'Persiapan jam makan siang', note: 'Isi ulang setelah puncak siang.' },
-  { time: '16.15', title: 'Persiapan sore', note: 'Untuk pembeli sepulang kerja.' },
+  { time: '12.45', title: 'Persiapan jam makan siang' },
+  { time: '16.15', title: 'Persiapan sore' },
   { time: '18.15', title: 'Persiapan jam makan malam', note: 'Kloter terakhir, lebih kecil pada Senin–Kamis.' },
 ];
 
@@ -273,6 +273,7 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
             />}
           </div>}
         />
+        {isDemoModel && !loading && !error && visibleRows.length > 0 && <div className="mb-4"><Badge>Data simulasi</Badge></div>}
         {error ? <PanelError text={error} onRetry={() => setRetryKey((key) => key + 1)} /> : loading ? <LoadingRows /> : rows.length ? (
           <>
             <div className="mb-5 grid grid-cols-2 gap-3 @min-[560px]:grid-cols-3">
@@ -300,9 +301,8 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
               </li>)}
             </ol>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 text-xs leading-5 text-gray-500">
-              {isDemoModel && <Badge>Data simulasi</Badge>}
-              <p className="min-w-0 flex-1 basis-56">{isDemoModel ? 'Dihitung dari data simulasi sebagai referensi. ' : ''}Cek saldo aktual di halaman Persediaan sebelum menyiapkan stok.</p>
+            <div className="mt-5 border-t border-gray-100 pt-4 text-xs leading-5 text-gray-500">
+              <p>{isDemoModel ? 'Perkiraan ini berasal dari data simulasi. ' : ''}Cek saldo aktual di halaman Persediaan sebelum menyiapkan stok.</p>
             </div>
           </>
         ) : <Empty title="Belum ada prediksi untuk tanggal ini" detail="Coba pilih tanggal lain. Prediksi muncul setelah datanya tersedia." />}
@@ -324,7 +324,7 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
               {item.highlight && <Badge tone="brand">Terbesar</Badge>}
             </div>
             <p className="mt-1 text-sm font-medium text-gray-800">{item.title}</p>
-            <p className="mt-0.5 text-xs leading-5 text-gray-500">{item.note}</p>
+            {item.note && <p className="mt-0.5 text-xs leading-5 text-gray-500">{item.note}</p>}
           </li>)}
         </ol>
         <p className="mt-4 text-xs leading-5 text-gray-500">Puncak penjualan simulasi ada di sekitar 11.00–12.30 dan 18.15–20.00 WIB. Sesuaikan dengan transaksi nyata sebelum dijadikan jadwal tetap.</p>
@@ -432,7 +432,7 @@ export function ReviewsPanel({ from, to, refreshKey }: { from: string; to: strin
           </ul> : <Empty title="Tidak ada ulasan untuk filter ini" detail="Pilih filter lain untuk melihat ulasan." />}
           <Pager page={page} total={filtered.length} onChange={setPage} />
         </>
-      ) : <Empty title="Belum ada ulasan pada periode ini" detail="Ulasan akan muncul setelah pelanggan mengirimkannya." />}
+      ) : <Empty title="Belum ada ulasan pada periode ini" detail="Ulasan akan muncul setelah dicatat oleh kasir atau owner." />}
     </section>
   );
 }
@@ -453,6 +453,13 @@ const sourceOptions: Option[] = [
   { value: 'out_of_scope', label: 'Di luar topik' },
   { value: 'keluhan', label: 'Keluhan' },
 ];
+const intentNames: Record<string, string> = {
+  cek_stok_potongan: 'Cek stok',
+  cek_omzet: 'Cek omzet',
+  tanya_sop: 'Tanya SOP',
+  keluhan: 'Keluhan',
+  out_of_scope: 'Di luar topik',
+};
 const LONG_ANSWER = 160;
 
 export function AssistantHistoryPanel({ from, to, refreshKey }: { from: string; to: string; refreshKey: number }) {
@@ -519,6 +526,11 @@ export function AssistantHistoryPanel({ from, to, refreshKey }: { from: string; 
                       onClick={() => toggle(row.id)}
                       className={`mt-1.5 inline-flex min-h-8 items-center gap-1 rounded-md text-xs font-medium text-brand hover:underline ${focusRing}`}
                     >{open ? 'Lebih sedikit' : 'Selengkapnya'}<ChevronDown size={14} className={open ? 'rotate-180' : ''} /></button>}
+                    <p className="mt-2 border-t border-gray-200 pt-2 text-[11px] leading-5 text-gray-500">
+                      Intent: {row.intent ? intentNames[row.intent] ?? row.intent : 'Belum tersedia'}
+                      {' · '}Keyakinan: {typeof row.confidence === 'number' ? `${number(row.confidence * 100, 1)}%` : '—'}
+                      {' · '}Waktu respons: {typeof row.latency_ms === 'number' ? `${number(row.latency_ms)} ms` : '—'}
+                    </p>
                   </div>
                 </div>
               </li>;

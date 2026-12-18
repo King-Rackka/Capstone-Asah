@@ -2,7 +2,7 @@
 
 ## Implementasi yang diperbarui
 
-Panel laporan menyesuaikan ukuran layar dan menampilkan status memuat, gagal, dan kosong. Prediksi dapat dipilih per tanggal dan versi model, lalu diurutkan berdasarkan jumlah perkiraan; ulasan mendukung filter sentimen dan pagination; riwayat asisten mendukung filter sumber, pagination, dan buka-tutup jawaban panjang. Data tetap diminta ke backend `/api/v1`.
+Panel laporan menyesuaikan ukuran layar dan menampilkan status memuat, gagal, dan kosong. Prediksi dapat dipilih per tanggal dan versi model, lalu diurutkan berdasarkan jumlah perkiraan; model `ridge-v1` menampilkan label Data simulasi dekat judul. Ulasan mendukung filter sentimen dan pagination. Riwayat Asisten mendukung filter sumber, pagination, buka-tutup jawaban panjang, serta metadata intent, keyakinan, dan waktu respons. Data tetap diminta ke backend `/api/v1`.
 
 ## Verifikasi DB testing (18 Desember 2026)
 
@@ -11,6 +11,8 @@ Sesi Owner testing pada backend lokal membaca endpoint tanpa membuat atau mengub
 Analisis sentimen pada ulasan tersebut tidak berhasil karena backend testing saat respons dibuat belum terhubung ke AI service (`AI service belum dikonfigurasi di backend`). Panel dengan tepat menunjukkan belum dianalisis. Screenshot menampilkan teks uji tanpa identitas pelanggan.
 
 ## Bukti layar 375 × 812
+
+Screenshot yang ada di bawah diambil sebelum revisi terbaru pada posisi label simulasi dan metadata Riwayat Asisten; bukti layar perlu diambil ulang agar cocok dengan tampilan pada head terbaru.
 
 ![Prediksi 5 produk, total 659 potong](screenshots/prediksi-final-375.png)
 
