@@ -6,15 +6,15 @@ Basis: upstream/main `0b01641`, setelah PR #74 merged. Audit sumber: PR #86. Per
 
 | Temuan | Perbaikan kode | Status verifikasi |
 | --- | --- | --- |
-| 1 | Istilah internal DS/tabel/backend/confirmed diganti bahasa pengguna; catatan sumber teknis tetap di komentar kode | Build dan lint lulus; screenshot menyusul |
-| 2 | ProductCatalog menerima loading/failed; tidak menampilkan menu kosong/pagination saat request memuat atau gagal | Regresi render lulus |
-| 3 | Dashboard memakai Stok perlu perhatian untuk gabungan habis dan di bawah minimum, termasuk kasir/dapur | Label diperiksa; cocokkan angka DB testing di browser |
+| 1 | Istilah internal DS/tabel/backend/confirmed diganti bahasa pengguna; catatan sumber teknis tetap di komentar kode | Build dan lint lulus; screenshot browser terlampir |
+| 2 | ProductCatalog menerima loading/failed; tidak menampilkan menu kosong/pagination saat request memuat atau gagal | Regresi render dan browser loading/refresh lulus |
+| 3 | Dashboard memakai Stok perlu perhatian untuk gabungan habis dan di bawah minimum, termasuk kasir/dapur | Browser cocok: 50 perlu perhatian = 1 menipis + 49 habis |
 | 4 | Notifikasi belum dikembangkan sesuai koordinasi Fawwaz; lonceng lama masih tersedia | Ditunda, bukan diklaim selesai |
-| 5 | Layout Owner menyediakan area bawah di luar viewport scroll untuk launcher; role lain tidak mendapat ruang ini | Build lulus; periksa mobile/desktop dan panel keyboard |
+| 5 | Layout Owner memakai padding akhir 112 px + safe area; tinggi viewport tidak dikurangi | Browser memeriksa padding, screenshot akhir Pesanan memperlihatkan Keranjang bebas dari launcher; overlap di tengah masih mungkin |
 | 6 | Teks abu-abu yang ditunjuk audit diperjelas dari gray-400 ke gray-600 | Tidak mengklaim audit WCAG menyeluruh |
-| 7 | Pagination, edit paket/menu, kategori Pesanan, dan kontrol zoom minimal 44 px | Pagination diperiksa lewat render; browser menyusul |
-| 8 | Kanvas per jam minimal 1160 px pada zoom 100%, dapat digeser horizontal; 24 slot tetap berurutan | Periksa sentuh dan scroll di HP |
-| 9 | Ringkasan Produk terlaris tab Penjualan menyaring qty > 0; tab Produk tetap mencakup nol | Build/lint lulus; uji periode kosong di browser |
+| 7 | Pagination, edit paket/menu, kategori Pesanan, dan kontrol zoom minimal 44 px | Pagination diperiksa lewat render; tampilan mobile terlampir |
+| 8 | Kanvas per jam minimal 1160 px pada zoom 100%, dapat digeser horizontal; 24 slot tetap berurutan | Browser: initial scroll 505 px, 24 tombol, keyboard memilih 23:00 |
+| 9 | Ringkasan Produk terlaris tab Penjualan menyaring qty > 0; tab Produk tetap mencakup nol | Periode 7 hari tanpa penjualan tampil kosong; screenshot tablet terlampir |
 | 10 | Klik untuk filter daftar diganti Pilih untuk menyaring daftar | Diperiksa di kode |
 | 11 | Navbar konsisten Menu Makanan | Diperiksa di kode |
 | 12 | Tanggal operasional memakai format panjang Indonesia dan zona WIB | Build lulus |
@@ -27,15 +27,39 @@ Basis: upstream/main `0b01641`, setelah PR #74 merged. Audit sumber: PR #86. Per
 - Dari root: `node backend/node_modules/tsx/dist/cli.mjs --tsconfig frontend/tsconfig.app.json frontend/scripts/verify-audit-design.tsx`: lulus, 7 assertion render untuk loading, gagal, kosong, dan target pagination.
 - `git diff --check`: lulus.
 
-Pemeriksaan di atas tidak mengakses database atau AI service. Tidak menjalankan migrasi. Pengujian browser yang membuat data wajib memakai **DB testing**, bukan DB asli/demo; belum ada hasil pengujian DB baru dalam revisi ini.
+Pemeriksaan build/lint/render tidak mengakses database. Pengujian browser berikut menggunakan sesi Owner yang diloginkan pengguna pada backend lokal dengan DB testing sesuai konfirmasi pengguna. Browser hanya membaca data; tidak membuka toko, membuat pembayaran, mengubah stok, atau menjalankan migrasi. Screenshot memuat produk/data pengujian dan tidak memuat token maupun kredensial.
 
-## Pemeriksaan browser yang masih diperlukan
+## Hasil browser aktual - 18 Desember 2026
 
-Gunakan akun Owner testing pada 375 x 667 CSS px, tablet, dan desktop:
+Chrome dikendalikan melalui Playwright pada profil pengujian terpisah. Ukuran utama 375 x 667 CSS px, ditambah 768 x 1024 dan 1280 x 800. Request GET Pesanan ditahan sementara untuk menangkap loading/refresh, lalu diteruskan ke backend; respons data tidak diganti mock.
 
-1. Pesanan pada koneksi lambat: Memuat menu tampil, pagination/menu kosong tidak muncul sebelum selesai; gagal request menampilkan petunjuk muat ulang.
-2. Bandingkan Dashboard Stok perlu perhatian dengan jumlah habis + menipis di Persediaan pada data yang sama.
-3. Gulir Dashboard/Pesanan/Menu/Laporan sampai bawah dan tengah; launcher tetap di ruang bawah, tidak menutupi angka, pagination, atau Keranjang. Buka panel chatbot dengan keyboard aktif.
-4. Geser grafik per jam hingga 23:00, pilih jam dengan sentuhan/keyboard dan coba zoom.
-5. Gunakan periode tanpa penjualan: ringkasan terlaris kosong, tab Produk tetap bisa menampilkan produk dengan nol terjual.
-6. Ambil screenshot baru untuk PR perbaikan. Screenshot audit #86 menggambarkan sebelum perbaikan, bukan bukti hasil revisi.
+- 10 pemeriksaan browser lulus, lihat [hasil terstruktur](audit-86-screenshots/browser-results.json).
+- Loading pertama menampilkan Memuat menu dan tidak menampilkan hasil kosong.
+- Katalog tetap tampil saat Muat ulang menunggu respons. Kondisi disabled tetap mengikuti loading/error; toko testing juga belum buka.
+- Dashboard 50 perlu perhatian cocok dengan Persediaan: 1 menipis + 49 habis.
+- Grafik 30 hari (19 Nov-18 Des) otomatis bergeser sekitar 505 px pada viewport grafik 295 px, langsung memperlihatkan data jam 13-14. Terdapat 24 kontrol jam; keyboard dapat memilih 23:00. Label jam 03/09/15/21 tidak disembunyikan lagi.
+- Tidak ditemukan overflow horizontal pada dokumen pada lebar 375, 768, dan 1280; grafik memiliki scroll horizontal sendiri.
+- Padding akhir menggantikan margin bawah 96 px sehingga tidak ada pita kosong permanen yang mengurangi tinggi viewport. Keranjang dan pagination dapat digulir hingga melewati launcher. Launcher masih bisa menutupi sebagian isi saat berada di tengah halaman, sesuai kompromi yang dicatat reviewer.
+
+## Screenshot hasil revisi
+
+| Bukti | Berkas |
+| --- | --- |
+| Dashboard ringkasan | [375 px](audit-86-screenshots/dashboard-375.png) |
+| Dashboard stok perlu perhatian | [375 px](audit-86-screenshots/dashboard-stock-375.png) |
+| Dashboard bagian bawah | [375 px](audit-86-screenshots/dashboard-bottom-375.png) |
+| Persediaan pembanding angka stok | [375 px](audit-86-screenshots/inventory-375.png) |
+| Pesanan loading awal | [375 px](audit-86-screenshots/orders-loading-375.png) |
+| Katalog tetap tampil saat refresh | [375 px](audit-86-screenshots/orders-refresh-375.png) |
+| Keranjang/pagination di akhir halaman | [375 px](audit-86-screenshots/orders-bottom-375.png) |
+| Grafik langsung menampilkan jam berisi data | [375 px](audit-86-screenshots/reports-hourly-375.png) |
+| Laporan bagian bawah | [375 px](audit-86-screenshots/reports-bottom-375.png) |
+| Laporan tablet, periode 7 hari tanpa penjualan | [768 px](audit-86-screenshots/reports-tablet-768.png) |
+| Dashboard desktop | [1280 px](audit-86-screenshots/dashboard-desktop-1280.png) |
+
+## Batasan yang masih perlu diuji
+
+- Belum membuat transaksi pembayaran: toko testing belum buka. Screenshot refresh bukan bukti alur setelah pembayaran; keduanya memakai kondisi loading yang sama pada katalog, tetapi integrasi setelah transaksi masih perlu diuji.
+- Belum menguji HP fisik, gestur sentuh nyata, atau keyboard virtual. Pemeriksaan grafik memakai pointer/keyboard pada browser desktop dengan viewport mobile.
+- Notifikasi (4) dan email profil non-owner (13) tetap ditunda.
+- PR tetap Draft sampai reviewer menerima bukti refresh atau uji setelah transaksi dilengkapi. Jangan memakai screenshot audit #86 sebagai bukti hasil revisi.

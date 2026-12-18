@@ -139,6 +139,6 @@ Screenshot tampilan HP untuk PR disiapkan dari aplikasi aktual dengan data sensi
 
 - Di Pesanan, tunggu pesan **Memuat menu...** selesai. Jika gagal, tekan **Muat ulang**; pesan menu kosong hanya muncul setelah pemuatan berhasil tanpa hasil yang sesuai filter.
 - Angka **Stok perlu perhatian** di Dashboard menggabungkan stok habis dan stok di bawah minimum. Persediaan memisahkan dua kondisi tersebut, sehingga jumlah gabungannya yang dibandingkan.
-- Konten halaman Owner mempunyai ruang terpisah di bagian bawah untuk tombol Asisten AI agar tombol tidak menutupi isi saat menggulir.
+- Konten halaman Owner menyediakan ruang di akhir halaman agar baris terakhir dapat digulir melewati tombol Asisten AI. Saat menggulir di tengah halaman, tombol tetap melayang di pojok kanan bawah.
 - Geser grafik **Aktivitas per jam** ke samping, lalu sentuh jam yang ingin diperiksa. Tombol perbesar/perkecil tetap tersedia.
 - Ringkasan **Produk terlaris** di tab Penjualan hanya menampilkan produk dengan penjualan. Produk tanpa penjualan tetap dapat diperiksa pada tab Produk.

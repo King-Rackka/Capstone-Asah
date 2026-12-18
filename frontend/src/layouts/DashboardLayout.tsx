@@ -26,13 +26,13 @@ export default function DashboardLayout() {
           onMenuClick={() => setSidebarOpen(true)}
         />
 
-        {/* Reserve a separate bottom area so the owner launcher never covers scrollable content. */}
         <main
-          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden ${user?.role === 'owner' ? 'mb-[calc(6rem+env(safe-area-inset-bottom))]' : ''}`}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden"
         >
           <div
             className="mx-auto w-full max-w-[1600px]
                        p-4 md:p-5 xl:p-6 2xl:p-8"
+            style={user?.role === 'owner' ? { paddingBottom: 'calc(7rem + env(safe-area-inset-bottom))' } : undefined}
           >
             <Outlet />
           </div>

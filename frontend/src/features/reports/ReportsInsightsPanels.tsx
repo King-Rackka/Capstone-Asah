@@ -130,7 +130,7 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
             <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-gray-50 p-3.5"><p className="text-xs text-gray-500">Tanggal prediksi</p><p className="mt-1 text-sm font-semibold text-gray-900">{dateLabel(forecastDate)}</p></div>
               <div className="rounded-xl bg-gray-50 p-3.5"><p className="text-xs text-gray-500">Produk diprediksi</p><p className="mt-1 text-sm font-semibold text-gray-900">{number(visibleRows.length)} produk</p></div>
-              <div className="col-span-2 rounded-xl bg-gray-50 p-3.5 sm:col-span-1"><p className="text-xs text-gray-500">Jumlah prediksi · {activeModel}</p><p className="mt-1 text-sm font-semibold text-gray-900">{number(total, 1)} potong</p></div>
+              <div className="col-span-2 rounded-xl bg-gray-50 p-3.5 sm:col-span-1"><p className="text-xs text-gray-500">Jumlah prediksi</p><p className="mt-1 text-sm font-semibold text-gray-900">{number(total, 1)} potong</p></div>
             </div>
             <div className="overflow-hidden rounded-xl border border-gray-200">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-gray-50 px-4 py-3 text-xs font-medium text-gray-500"><span>Produk</span><span className="text-right">Perkiraan terjual</span></div>
@@ -212,7 +212,7 @@ export function ReviewsPanel({ from, to, refreshKey }: { from: string; to: strin
               </div>
             </li>)}
           </ul>
-          {rows.length > 20 && <p className="mt-4 text-center text-xs text-gray-500">Menampilkan 20 dari {number(rows.length)} ulasan terbaru (maksimal 200 dari API).</p>}
+          {rows.length > 20 && <p className="mt-4 text-center text-xs text-gray-500">Menampilkan 20 dari {number(rows.length)} ulasan terbaru.</p>}
         </>
       ) : <Empty title="Belum ada ulasan pada periode ini" detail="Belum ada ulasan pelanggan yang tercatat. Coba pilih periode lain." />}
     </section>
@@ -276,7 +276,7 @@ export function AssistantHistoryPanel({ from, to, refreshKey }: { from: string; 
           </li>)}
         </ol>
       ) : <Empty title="Belum ada riwayat pada periode ini" detail="Riwayat akan muncul setelah percakapan dengan Asisten berhasil diproses dan tersimpan." />}
-      {!loading && !error && rows.length > 20 && <p className="mt-4 text-center text-xs text-gray-500">Menampilkan 20 dari {number(rows.length)} riwayat terbaru (maksimal 200 dari API).</p>}
+      {!loading && !error && rows.length > 20 && <p className="mt-4 text-center text-xs text-gray-500">Menampilkan 20 dari {number(rows.length)} riwayat terbaru.</p>}
       {!loading && !error && rows.length > 0 && <p className="mt-4 flex items-center gap-1.5 border-t border-gray-100 pt-3 text-xs text-gray-500"><Bot size={14} />Jangan jadikan jawaban chatbot pengganti verifikasi saldo di halaman Persediaan.</p>}
     </section>
   );

@@ -374,6 +374,8 @@ function TrendChart({ rows }: { rows: DayRow[] }) {
 }
 
 function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Map<number, number> }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const initialScrollDone = useRef(false);
   const hours = Array.from({ length: 24 }, (_, hour) => hour);
   const [selected, setSelected] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -384,6 +386,17 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
     ? hours.filter((hour) => (sales.get(hour) ?? 0) === peakQty)
     : [];
   const peak = peakHours[0] ?? 0;
+  // Centre the initial viewport on the busiest available hour; preserve user scroll afterwards.
+  useEffect(() => {
+    if (initialScrollDone.current) return;
+    const viewport = viewportRef.current;
+    const chart = viewport?.firstElementChild as HTMLElement | null;
+    if (!viewport || !chart) return;
+    const active = sales.size ? sales : frying;
+    const busiest = [...active].reduce((best, entry) => entry[1] > best[1] ? entry : best, [0, 0]);
+    viewport.scrollLeft = Math.max(0, ((busiest[0] + 0.5) / 24) * chart.offsetWidth - viewport.clientWidth / 2);
+    initialScrollDone.current = true;
+  }, [sales, frying]);
   const shown = selected ?? peak;
   const hh = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
   const bar = (value: number) => `${value ? Math.max((value / max) * 100, 4) : 0}%`;
@@ -434,7 +447,7 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
         </div>
       </div>
 
-      <div className="w-full overflow-x-auto pb-1">
+      <div ref={viewportRef} className="w-full overflow-x-auto pb-1">
         <div style={{ width: `${zoom * 100}%`, minWidth: `${1160 * zoom}px` }}>
           <div
             className="flex h-44 select-none items-end gap-1 border-b border-gray-200 px-1"
@@ -472,7 +485,7 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
               return (
                 <span key={hour} className="relative h-4 min-w-0 flex-1">
                   {hour % labelInterval === 0 && (
-                    <span className={`absolute left-1/2 -translate-x-1/2 text-[10px] text-gray-500 ${zoom >= 1.5 || hour % 6 === 0 ? '' : 'hidden sm:block'}`}>
+                    <span className="absolute left-1/2 -translate-x-1/2 text-[10px] text-gray-500">
                       {String(hour).padStart(2, '0')}
                     </span>
                   )}
