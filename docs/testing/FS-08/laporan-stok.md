@@ -34,3 +34,9 @@ Saldo bukan saldo historis. Riwayat maksimal 200 catatan; filter lokasi/pencaria
 ## Tindak lanjut review PR #89
 
 Arah lokasi yang tidak tercatat pada ledger kini ditampilkan sebagai `—`, selaras dengan tabel mutasi Persediaan. Contoh alokasi perkedel: `— → —`; produksi perkedel: `— → Gudang`. Ini verifikasi berdasarkan bentuk data pada kontrak/constraint dan kode tampilan, bukan uji transaksi baru pada DB testing. Kalimat README yang menyebut tab Stok masih menunggu integrasi telah dihapus.
+
+## Bukti revisi desain setelah review ketua
+
+![Tab Stok dengan saldo DB testing pada viewport 375 px](stock-screenshots/revisi-desain-stok-375.png)
+
+Tangkapan Chrome setelah respons GET /stock, /products, dan /stock/movements dari DB testing selesai. Ringkasan menampilkan 82 baris lokasi produk, 49 habis, dan 1 menipis. Pengujian ini hanya membaca data.
