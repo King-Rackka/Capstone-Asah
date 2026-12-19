@@ -167,7 +167,10 @@ def test_invalid_structure_still_rejected(monkeypatch):
     assert result.fallback is False
 
     gemini.assert_awaited_once()
-    ollama.assert_awaited_once_with(PROMPT)
+    ollama.assert_awaited_once_with(
+        PROMPT,
+        response_json_schema=failover_service.SOP_RESPONSE_JSON_SCHEMA,
+    )
 
 
 def test_markdown_mismatch_still_rejected(monkeypatch):
@@ -187,7 +190,10 @@ def test_markdown_mismatch_still_rejected(monkeypatch):
     assert result.engine == "ollama"
 
     gemini.assert_awaited_once()
-    ollama.assert_awaited_once_with(PROMPT)
+    ollama.assert_awaited_once_with(
+        PROMPT,
+        response_json_schema=failover_service.SOP_RESPONSE_JSON_SCHEMA,
+    )
 
 
 def test_provider_failure_preserves_ollama_contract(monkeypatch):
@@ -207,7 +213,10 @@ def test_provider_failure_preserves_ollama_contract(monkeypatch):
     assert result.engine == "ollama"
 
     gemini.assert_awaited_once()
-    ollama.assert_awaited_once_with(PROMPT)
+    ollama.assert_awaited_once_with(
+        PROMPT,
+        response_json_schema=failover_service.SOP_RESPONSE_JSON_SCHEMA,
+    )
 
 
 def test_both_invalid_preserve_static_fallback(monkeypatch):
@@ -230,7 +239,10 @@ def test_both_invalid_preserve_static_fallback(monkeypatch):
     assert result.answer == failover_service.FALLBACK_RESPONSE
 
     gemini.assert_awaited_once()
-    ollama.assert_awaited_once_with(PROMPT)
+    ollama.assert_awaited_once_with(
+        PROMPT,
+        response_json_schema=failover_service.SOP_RESPONSE_JSON_SCHEMA,
+    )
 
 
 def test_pipeline_propagates_generation_unavailable(monkeypatch):

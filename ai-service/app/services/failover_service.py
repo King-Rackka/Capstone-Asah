@@ -57,14 +57,15 @@ async def generate_with_failover(
     *,
     validator: Callable[[str], object] | None = None,
     gemini_response_json_schema: dict | None = None,
+    ollama_response_json_schema: dict | None = None,
 ) -> GenerationResult:
     """Try Gemini, then Ollama, then a static fallback response.
 
     An optional synchronous validator checks each non-empty
     generation candidate before it is accepted.
 
-    An optional JSON schema applies only to Gemini.
-    Ollama retains its existing generation contract.
+    Optional provider-specific JSON schemas enable
+    structured generation without changing ordinary calls.
 
     The validator's return value is intentionally ignored.
     Returning None can represent a valid unavailable response.
@@ -100,6 +101,14 @@ async def generate_with_failover(
                 answer = await generate(
                     prompt,
                     response_json_schema=gemini_response_json_schema,
+                )
+            elif (
+                engine == "ollama"
+                and ollama_response_json_schema is not None
+            ):
+                answer = await generate(
+                    prompt,
+                    response_json_schema=ollama_response_json_schema,
                 )
             else:
                 answer = await generate(prompt)
@@ -162,7 +171,7 @@ async def generate_sop_with_failover(
     *,
     validator: Callable[[str], object],
 ) -> GenerationResult:
-    """Enable structured Gemini output for grounded SOP generation."""
+    """Enable structured provider output for grounded SOP generation."""
 
     if not callable(validator):
         raise TypeError("validator must be callable")
@@ -171,4 +180,5 @@ async def generate_sop_with_failover(
         prompt,
         validator=validator,
         gemini_response_json_schema=SOP_RESPONSE_JSON_SCHEMA,
+        ollama_response_json_schema=SOP_RESPONSE_JSON_SCHEMA,
     )

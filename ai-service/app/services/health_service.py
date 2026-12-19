@@ -9,6 +9,7 @@ from google import genai
 from google.genai import types
 
 from app import config
+from app.services.ollama_auth import build_ollama_connection
 
 
 logger = logging.getLogger(__name__)
@@ -59,20 +60,28 @@ async def check_gemini() -> EngineStatus:
 async def check_ollama() -> EngineStatus:
     """Check Ollama connectivity and configured model availability."""
 
-    url = (config.OLLAMA_URL or "").strip()
+    url = config.OLLAMA_URL or ""
     model = (config.OLLAMA_MODEL or "").strip()
 
     if not url or not model:
         return "unknown"
 
     try:
+        origin, auth = build_ollama_connection(
+            url,
+            config.OLLAMA_AUTH_USERNAME,
+            config.OLLAMA_AUTH_PASSWORD,
+        )
+
         async with asyncio.timeout(HEALTH_TIMEOUT_SECONDS):
             async with httpx.AsyncClient(
                 timeout=HEALTH_TIMEOUT_SECONDS,
                 follow_redirects=False,
+                trust_env=False,
+                auth=auth,
             ) as client:
                 response = await client.get(
-                    f"{url.rstrip('/')}/api/tags"
+                    f"{origin}/api/tags"
                 )
 
                 response.raise_for_status()

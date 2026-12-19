@@ -809,3 +809,184 @@ atau pipeline `/chat` secara end-to-end.
 Pada tahap pengujian ini, finalisasi PR masih memerlukan
 CI terbaru dan re-review tim. Konfirmasi tertulis C6
 kemudian telah diberikan oleh Fawwaz pada PR #43.
+
+## 20. Ollama Structured Output and Runtime Integration
+
+### 20.1. Testing Information
+
+- Date: 19 December 2026.
+- Integration base: `38a71fa87d564a964dff3d02eabe18908820cc33`.
+- Upstream includes PR #85 and PR #91.
+- Python 3.11.9 and pytest 9.2.0.
+- Retriever: R3 BM25.
+- Ollama model: `qwen3:4b-instruct`.
+- Actual diagnostic runtime: Ollama 0.40.24.
+- Production provider timeout: 8 seconds.
+
+### 20.2. Automated Regression
+
+| Verification | Result |
+| --- | --- |
+| Structured output targeted regression | 105/105 PASS |
+| Structured output new tests | 14/14 PASS |
+| Structured output full regression | 1685/1685 PASS |
+| Authentication targeted regression | 169/169 PASS |
+| Authentication new tests | 36/36 PASS |
+| Authentication full regression | 1721/1721 PASS |
+| Security targeted regression | 215/215 PASS |
+| Security new tests | 46/46 PASS |
+| Security full regression | 1767/1767 PASS |
+| Latest upstream integrated regression | 1839/1839 PASS |
+
+Latest integrated regression covered 58 test files,
+with zero failures, errors, or skipped tests.
+
+- pytest duration: 21.52 seconds.
+- Runner wall duration: 21.78 seconds.
+- Blocked network attempts: 0.
+- Internal asynchronous socketpairs: 590.
+- Fingerprinted inventory: 510 files, unchanged.
+
+The runner removed inherited provider configuration,
+used a Python socket-level network guard, and explicitly
+loaded the AnyIO pytest plugin.
+
+No actual provider inference was requested.
+The network guard is not an operating-system firewall.
+
+Two non-failing warnings were observed: an AnyIO
+assertion rewrite warning caused by runner import order,
+and a FastAPI/OpenTelemetry deprecation warning.
+
+### 20.3. Actual Local Structured SOP Failover
+
+| Verification | Result |
+| --- | --- |
+| Gemini failure | Simulated |
+| Actual Gemini generation requests | 0 |
+| Actual Ollama generation requests | 1 |
+| CPU-only placement | Requested, not independently verified |
+| Diagnostic timeout | 180 seconds |
+| Production timeout retained | 8 seconds |
+| Selected engine | Ollama |
+| Response source | RAG |
+| Static fallback used | No |
+| Structured JSON | Accepted |
+| Grounding validation | PASS |
+| Retrieved chunks | SOP-005, SOP-001, SOP-003 |
+| Actual failover wall time | 85.77 seconds |
+| Production latency requirement | NOT MET |
+
+The response described the fried chicken recording
+workflow and corresponding freezer and cooked-display
+stock changes.
+
+A subsequent semantic review found the evaluated claims
+supported by the SOP, with a minor omission concerning
+immediate recording for each batch.
+
+This is a single-case diagnostic, not an independent
+human evaluation or comprehensive semantic benchmark.
+
+The diagnostic timeout does not change the production
+timeout contract.
+
+### 20.4. Authenticated Tunnel and Health
+
+| Verification | Result |
+| --- | --- |
+| Authenticated tunnel acceptance | 9/9 PASS |
+| Local and remote health acceptance | 5/5 PASS |
+| Health-only rate limit acceptance | 8/8 PASS |
+
+The diagnostic tunnel used HTTPS and Basic Authentication.
+A Host header compatibility issue was resolved through
+the tunnel policy.
+
+The health acceptance covered local access, valid remote
+authentication, incorrect credentials, missing credentials,
+and a nonexistent model.
+
+Rate limiting used a capacity of three requests per
+60 seconds on GET `/api/version`. The fourth valid
+request received HTTP 429.
+
+Remote generation was not authorized or tested.
+Rate limit recovery, generation concurrency, payload
+limits, and server-side cancellation remain unverified.
+
+The tunnel transcript recorded the overall 9/9 result
+but omitted individual case output. Individual results
+were subsequently transcribed from terminal output.
+
+### 20.5. Controlled Runtime
+
+Controlled startup used process-scoped configuration
+for loopback binding, disabled Vulkan discovery,
+limited parallelism, loaded models and queue capacity,
+and disabled cloud functionality.
+
+| Verification | Result |
+| --- | --- |
+| Controlled startup | PASS |
+| HTTP and model inventory | 4/4 PASS |
+| Idle telemetry | 5/5 PASS |
+| Full GPU inference stability | NOT VERIFIED |
+
+Earlier GPU diagnostics included recovery, a minimal
+GPU smoke test, and GPU discovery watchdog timeouts.
+
+Successful startup and idle telemetry do not establish
+sustained GPU inference stability.
+
+The controlled runtime and tunnel were stopped before
+final candidate integration.
+
+### 20.6. Evidence References
+
+These identifiers refer to locally retained engineering
+evidence. Raw evidence is not included in this patch.
+
+| Evidence | Filename |
+| --- | --- |
+| Security summary | `Ollama-security-final-summary-20261219-021123.json` |
+| Local failover summary | `Ollama-local-failover-final-summary-20261219-022028.json` |
+| Tunnel health summary | `Ollama-tunnel-health-final-summary-20261219-022639.json` |
+| Rate limit summary | `Ollama-rate-limit-final-summary-20261219-024314.json` |
+| Controlled runtime summary | `Ollama-controlled-runtime-final-summary-20261219-024931.json` |
+| Integrated regression summary | `Ollama-integrated-regression-20261219-025700.json` |
+| Integrated JUnit XML | `Ollama-integrated-regression-20261219-025700.xml` |
+
+Integrated JUnit XML SHA-256:
+
+```text
+1a01c561fb06b28e7cdfdecb461fdff07934ab168827d3dfa72d3e33b2098ad6
+```
+
+Private credentials, actual tunnel URLs, and private
+tunnel policies are intentionally excluded.
+
+### 20.7. Acceptance and Remaining Limitations
+
+| Acceptance area | Status |
+| --- | --- |
+| Structured output implementation | PASS |
+| Authentication and URL validation regression | PASS |
+| Latest upstream integrated regression | PASS |
+| Actual local structured SOP functionality | PASS, single case |
+| Actual local production latency | NOT MET |
+| Authenticated remote health | PASS, diagnostic client |
+| Remote generation | NOT VERIFIED |
+| Full GPU inference stability | NOT VERIFIED |
+| Render-to-Ollama integration | NOT VERIFIED |
+| Production chatbot end-to-end | NOT VERIFIED |
+| Generation security gateway | DEFERRED |
+| Credential rotation | Requires confirmation |
+| Production readiness | HOLD |
+
+The results support implementation review but do not
+establish production readiness.
+
+Gemini remains the primary provider. Ollama remote
+generation requires further security, latency, runtime
+stability, credential rotation, and deployment acceptance.

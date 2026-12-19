@@ -21,6 +21,8 @@ def mock_config(monkeypatch):
         GEMINI_MODEL="dummy-gemini-model",
         OLLAMA_URL="http://localhost:11434",
         OLLAMA_MODEL="qwen3:4b-instruct",
+        OLLAMA_AUTH_USERNAME=None,
+        OLLAMA_AUTH_PASSWORD=None,
     )
 
     monkeypatch.setattr(

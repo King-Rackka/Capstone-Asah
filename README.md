@@ -197,8 +197,10 @@ yang sudah tersedia.
 | `GEMINI_MODEL` | Wajib diisi sesuai model Gemini yang disepakati; tidak memiliki nilai default |
 | `GEMINI_TIMEOUT_SECONDS` | `8` |
 | `SOP_RETRIEVER_MODE` | `R3` |
-| `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service; kosongkan jika belum tersedia |
+| `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service; wajib HTTPS untuk koneksi remote; kosongkan jika tidak digunakan |
 | `OLLAMA_MODEL` | `qwen3:4b-instruct` jika Ollama tersedia; kosongkan jika tidak digunakan |
+| `OLLAMA_AUTH_USERNAME` | Wajib diisi bersama password untuk Ollama remote melalui HTTPS; kosongkan jika tidak digunakan atau memakai loopback lokal tanpa autentikasi |
+| `OLLAMA_AUTH_PASSWORD` | Wajib diisi bersama username untuk Ollama remote melalui HTTPS; kosongkan jika tidak digunakan atau memakai loopback lokal tanpa autentikasi |
 | `SLM_TIMEOUT_SECONDS` | `8` |
 
 Backend menolak AI_SERVICE_TOKEN dan INTERNAL_SERVICE_TOKEN yang panjangnya kurang dari 24 karakter. Nilai masing-masing token harus sama persis dengan variabel pasangannya pada backend. Kedua jenis token sebaiknya menggunakan nilai yang berbeda.

@@ -4,6 +4,9 @@ import asyncio
 
 import httpx
 
+from app import config
+from app.services.ollama_auth import build_ollama_connection
+
 from app.config import (
     OLLAMA_URL,
     OLLAMA_MODEL,
@@ -11,8 +14,16 @@ from app.config import (
 )
 
 
-async def generate_response_async(prompt: str) -> str:
-    """Generate a response using Ollama within the configured timeout."""
+async def generate_response_async(
+    prompt: str,
+    *,
+    response_json_schema: dict | None = None,
+) -> str:
+    """Generate an Ollama response within the configured timeout.
+
+    An optional JSON schema enables structured SOP generation.
+    Ordinary generation retains its existing token budget.
+    """
 
     if not OLLAMA_URL:
         raise ValueError("Ollama URL belum tersedia")
@@ -22,6 +33,12 @@ async def generate_response_async(prompt: str) -> str:
 
     if SLM_TIMEOUT_SECONDS <= 0:
         raise ValueError("Timeout Ollama harus lebih dari 0")
+
+    origin, auth = build_ollama_connection(
+        OLLAMA_URL,
+        config.OLLAMA_AUTH_USERNAME,
+        config.OLLAMA_AUTH_PASSWORD,
+    )
 
     payload = {
         "model": OLLAMA_MODEL,
@@ -35,13 +52,20 @@ async def generate_response_async(prompt: str) -> str:
         },
     }
 
+    if response_json_schema is not None:
+        payload["format"] = response_json_schema
+        payload["options"]["num_predict"] = 256
+
     # Enforce the application-level generation budget (C1).
     async with asyncio.timeout(SLM_TIMEOUT_SECONDS):
         async with httpx.AsyncClient(
-            timeout=SLM_TIMEOUT_SECONDS
+            timeout=SLM_TIMEOUT_SECONDS,
+            follow_redirects=False,
+            trust_env=False,
+            auth=auth,
         ) as client:
             response = await client.post(
-                f"{OLLAMA_URL.rstrip('/')}/api/generate",
+                f"{origin}/api/generate",
                 json=payload,
             )
 

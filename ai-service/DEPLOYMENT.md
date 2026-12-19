@@ -72,8 +72,10 @@ R4C requires its additional dependencies and retrieval index.
 | `GEMINI_API_KEY` | Required for Gemini generation. Configure securely through Render environment variables. |
 | `GEMINI_MODEL` | Required for Gemini generation. Use `gemini-3.5-flash-lite`, the model used in AI-07 evaluation. |
 | `GEMINI_TIMEOUT_SECONDS` | `8` |
-| `OLLAMA_URL` | Optional. Configure a secure endpoint reachable from Render. Leave empty if unavailable. |
+| `OLLAMA_URL` | Optional. Configure an HTTPS origin reachable from Render for remote Ollama. Leave empty if unavailable. |
 | `OLLAMA_MODEL` | Optional. Use `qwen3:4b-instruct` when Ollama is available. Otherwise leave empty. |
+| `OLLAMA_AUTH_USERNAME` | Required for remote Ollama over HTTPS. Leave empty when Ollama is disabled or using unauthenticated local loopback. |
+| `OLLAMA_AUTH_PASSWORD` | Required for remote Ollama over HTTPS. Leave empty when Ollama is disabled or using unauthenticated local loopback. |
 | `SLM_TIMEOUT_SECONDS` | `8` |
 
 `CHROMA_PATH` is not required for the R3 retrieval path.
@@ -109,11 +111,25 @@ environment settings.
 The Ollama model previously used in local AI testing is
 `qwen3:4b-instruct`.
 
-Only configure Ollama when a secure endpoint is available
-and reachable from Render.
+Only configure remote Ollama when a secure HTTPS origin is
+available and reachable from Render. Both
+`OLLAMA_AUTH_USERNAME` and `OLLAMA_AUTH_PASSWORD` must be
+configured for HTTP Basic Authentication over HTTPS.
 
-If no such endpoint is available, leave both `OLLAMA_URL`
-and `OLLAMA_MODEL` empty.
+Keep credentials separate from `OLLAMA_URL`. Do not embed
+credentials in the URL or commit them to the repository.
+Configure credentials through the deployment environment.
+
+For unauthenticated local loopback connections, leave both
+authentication variables empty.
+
+If Ollama is disabled or no secure endpoint is available,
+leave `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_AUTH_USERNAME`,
+and `OLLAMA_AUTH_PASSWORD` empty.
+
+For the current capstone submission, remote Ollama remains
+disabled on Render. Gemini remains the primary generation
+provider.
 
 When Gemini fails and Ollama is unavailable, the existing
 generation pipeline returns the static fallback.

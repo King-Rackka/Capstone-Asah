@@ -272,6 +272,8 @@ GEMINI_TIMEOUT_SECONDS=8
 
 OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=qwen3:4b-instruct
+OLLAMA_AUTH_USERNAME=
+OLLAMA_AUTH_PASSWORD=
 SLM_TIMEOUT_SECONDS=8
 
 CHROMA_PATH=./chroma_db
@@ -410,6 +412,47 @@ Invoke-RestMethod http://localhost:11434/api/tags
 
 Model Ollama disimpan secara lokal dan tidak perlu
 diunggah ke repository GitHub.
+
+### Autentikasi Ollama Lokal dan Remote
+
+Revisi 19 Desember 2026 menggunakan konfigurasi
+autentikasi terpisah dari URL Ollama.
+
+Konfigurasi lokal:
+
+```dotenv
+OLLAMA_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen3:4b-instruct
+OLLAMA_AUTH_USERNAME=
+OLLAMA_AUTH_PASSWORD=
+SLM_TIMEOUT_SECONDS=8
+```
+
+Konfigurasi remote (contoh placeholder):
+
+```dotenv
+OLLAMA_URL=https://ollama.example.invalid
+OLLAMA_MODEL=qwen3:4b-instruct
+OLLAMA_AUTH_USERNAME=
+OLLAMA_AUTH_PASSWORD=
+SLM_TIMEOUT_SECONDS=8
+```
+
+Isi username dan password remote melalui environment
+privat. Kedua nilai wajib tersedia untuk koneksi remote.
+
+URL remote wajib menggunakan HTTPS. Credential dalam URL,
+query string, fragment, dan path non-root ditolak.
+
+Generation dan health check menggunakan helper koneksi
+yang sama. HTTP redirect dan environment proxy dinonaktifkan.
+
+Jangan memasukkan credential, private tunnel policy,
+atau URL deployment privat ke repository.
+
+Credential yang pernah terekspos harus dirotasi sebelum
+deployment. Konfigurasi remote di atas bukan bukti bahwa
+remote generation telah siap digunakan di production.
 
 ## Cara Menjalankan
 
@@ -3290,6 +3333,31 @@ terinterupsi oleh Gemini ServerError dan tidak dimasukkan
 ke agregat putaran lengkap. Keberhasilan Ollama aktual
 untuk SOP RAG belum terverifikasi.
 
+#### Revisi Ollama Structured Output - 19 Desember 2026
+
+Revisi 18 Desember merupakan checkpoint historis ketika
+JSON schema baru diterapkan pada Gemini.
+
+Revisi lanjutan menggunakan schema SOP yang sama pada
+Gemini dan Ollama. Parameter `response_json_schema`
+diteruskan melalui failover service dan digunakan sebagai
+nilai `format` pada request Ollama.
+
+General generation mempertahankan `num_predict=128`.
+Structured SOP generation menggunakan `num_predict=256`.
+
+Grounding validator tetap memeriksa struktur respons,
+chunk ID, dan kutipan sumber setelah normalisasi whitespace.
+Markdown pada kutipan tidak dihapus untuk melonggarkan
+validasi.
+
+Schema tidak menggantikan grounding validator dan tidak
+menjamin kelengkapan semantik jawaban.
+
+Urutan Gemini, Ollama, dan static fallback dipertahankan.
+Tidak ada perubahan kontrak HTTP chatbot, SOP corpus,
+retriever default, atau guardrail pada patch Ollama ini.
+
 #### Validator Verification
 
 | Verification | Result |
@@ -3354,7 +3422,8 @@ Konfigurasi generation:
 | Model | qwen3:4b-instruct |
 | Timeout | 8 detik |
 | num_ctx | 4096 |
-| num_predict | 128 |
+| num_predict (general generation) | 128 |
+| num_predict (structured SOP generation) | 256 |
 | temperature | 0.3 |
 | stream | False |
 | keep_alive | 5m |
@@ -3686,6 +3755,9 @@ Detail pengujian tersedia pada
 
 ### Status Integrasi AI-08
 
+Tabel berikut merupakan checkpoint historis sebelum
+revisi runtime Ollama 19 Desember 2026.
+
 | Acceptance criteria | Status |
 | --- | --- |
 | Input string kosong menghasilkan HTTP 422 | Pending integrasi endpoint /chat |
@@ -3718,6 +3790,48 @@ seluruh acceptance criteria AI-08.
 Pengujian deployment, validasi input endpoint chatbot,
 total latency end-to-end, dan penanganan error pada
 aplikasi web masih perlu dilakukan.
+
+### Latest Ollama Runtime Verification - 19 Desember 2026
+
+Integration base:
+`38a71fa87d564a964dff3d02eabe18908820cc33`.
+
+Upstream mencakup PR #85 dan PR #91.
+
+| Verification | Result |
+| --- | --- |
+| Structured output new tests | 14/14 PASS |
+| Authentication new tests | 36/36 PASS |
+| Authentication security new tests | 46/46 PASS |
+| Security hardened full regression | 1767/1767 PASS |
+| Latest upstream integrated regression | 1839/1839 PASS |
+| Authenticated tunnel acceptance | 9/9 PASS |
+| Local and remote health acceptance | 5/5 PASS |
+| Health-only rate limit acceptance | 8/8 PASS |
+| Controlled runtime HTTP acceptance | 4/4 PASS |
+| Actual local structured SOP failover | Functional PASS |
+| Actual local failover latency | 85.77 detik |
+| Production provider timeout | 8 detik |
+| Production readiness | HOLD |
+
+Actual local failover menggunakan simulasi kegagalan
+Gemini dan satu request aktual Ollama dengan timeout
+diagnostik 180 detik. CPU-only diminta, tetapi placement
+tidak diverifikasi secara independen pada run tersebut.
+
+Respons lolos grounding validator pada satu kasus SOP.
+Latency aktual belum memenuhi budget production 8 detik.
+
+Tunnel diagnostik hanya mengizinkan health-related GET
+requests. Remote generation, full GPU inference,
+Render-to-Ollama generation, dan chatbot production
+end-to-end belum terverifikasi.
+
+Security gateway untuk pembatasan payload dan concurrency
+masih ditunda. Credential rotation perlu dikonfirmasi.
+
+Detail pengujian tersedia pada
+[QA Report AI-08](../docs/testing/AI-08/README.md).
 
 ## AI-10: Sentiment API Integration
 

@@ -21,6 +21,8 @@ GEMINI_TIMEOUT_SECONDS = int(
 # Ollama configuration
 OLLAMA_URL = os.getenv("OLLAMA_URL")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL")
+OLLAMA_AUTH_USERNAME = os.getenv("OLLAMA_AUTH_USERNAME")
+OLLAMA_AUTH_PASSWORD = os.getenv("OLLAMA_AUTH_PASSWORD")
 SLM_TIMEOUT_SECONDS = int(
     (os.getenv("SLM_TIMEOUT_SECONDS") or "").strip() or "8"
 )
