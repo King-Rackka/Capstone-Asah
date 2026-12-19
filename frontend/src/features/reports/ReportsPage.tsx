@@ -46,8 +46,8 @@ const tabs: { id: TabId; label: string; icon: typeof BarChart3; ready: boolean; 
   { id: 'assistant', label: 'Riwayat Asisten', icon: MessageSquareText, ready: true },
 ];
 
-const card = 'min-w-0 rounded-2xl border border-gray-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6';
-const iconButton = 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-45';
+const card = 'min-w-0 rounded-xl border border-gray-200 bg-white p-5 @min-[640px]:p-6';
+const iconButton = 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-45';
 const zoomButton = 'inline-flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40';
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand';
 
@@ -192,11 +192,11 @@ const tones: Record<Tone, { tile: string; text: string }> = {
   gray: { tile: 'bg-gray-100 text-gray-600', text: 'text-gray-700' },
 };
 
-function MetricCard({ label, value, compact, note, icon: Icon, tone, loading, unavailable }: {
-  label: string; value: string; compact?: string; note: string; icon: typeof BarChart3; tone: Tone; loading: boolean; unavailable: boolean;
+function MetricCard({ label, value, compact, note, extra, icon: Icon, tone, loading, unavailable }: {
+  label: string; value: string; compact?: string; note: string; extra?: ReactNode; icon: typeof BarChart3; tone: Tone; loading: boolean; unavailable: boolean;
 }) {
   return (
-    <article className="flex min-w-0 flex-col justify-between rounded-2xl border border-gray-200/90 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-5">
+    <article className="flex min-w-0 flex-col justify-between rounded-xl border border-gray-200 bg-white p-3.5 sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <p className="line-clamp-2 text-xs font-medium leading-tight text-gray-500">{label}</p>
         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-8 sm:w-8 ${tones[tone].tile}`}>
@@ -213,6 +213,7 @@ function MetricCard({ label, value, compact, note, icon: Icon, tone, loading, un
         )}
         <p className="mt-1 text-[11px] leading-snug text-gray-500 sm:text-xs">{note}</p>
       </div>
+      {extra && !loading && !unavailable && <div className="mt-3">{extra}</div>}
     </article>
   );
 }
@@ -602,6 +603,11 @@ export default function ReportsPage() {
     void load();
   }, [load]);
 
+  // Tab aktif selalu di-scroll ke tengah supaya tidak terpotong di layar kecil.
+  useEffect(() => {
+    document.getElementById(`report-tab-${tab}`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [tab]);
+
   const dailyChart = useMemo<DayRow[]>(() => {
     const byDate = new Map<string, DayRow>();
     for (const row of dailyRows) {
@@ -662,6 +668,12 @@ export default function ReportsPage() {
   const visibleDayRows = showAllDays ? dayRows : dayRows.slice(0, 7);
   const visibleCancelled = showAllCancelled ? cancelled : cancelled.slice(0, 5);
   const activeTab = tabs.find((item) => item.id === tab) ?? tabs[0];
+  const lossBreakdown = (
+    <dl className="space-y-1 border-t border-gray-100 pt-3 text-xs">
+      <div className="flex items-center justify-between gap-2"><dt className="text-gray-500">Kasir</dt><dd className="font-medium tabular-nums text-gray-700">{moneyCompact(lossTotals.cashier)}</dd></div>
+      <div className="flex items-center justify-between gap-2"><dt className="text-gray-500">Toko</dt><dd className="font-medium tabular-nums text-gray-700">{moneyCompact(lossTotals.store)}</dd></div>
+    </dl>
+  );
   const usesSalesData = tab === 'sales' || tab === 'products';
 
   const exportCsv = () => {
@@ -786,6 +798,7 @@ export default function ReportsPage() {
           value={money(lossTotals.total)}
           compact={moneyCompact(lossTotals.total)}
           note={`${number(cancelled.length)} pesanan dibatalkan`}
+          extra={lossBreakdown}
           icon={Ban}
           tone="gray"
           loading={loading}
@@ -798,7 +811,7 @@ export default function ReportsPage() {
           <div
             role="tablist"
             aria-label="Jenis laporan"
-            className="flex w-max min-w-full gap-1.5 rounded-2xl border border-gray-200/90 bg-white p-1.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.02)] @min-[900px]:w-fit @min-[900px]:min-w-0"
+            className="flex w-max min-w-full gap-1.5 rounded-xl border border-gray-200 bg-white p-1 text-sm @min-[900px]:w-fit @min-[900px]:min-w-0"
           >
             {tabs.map(({ id, label, icon: Icon, ready }, index) => (
               <button
@@ -811,7 +824,7 @@ export default function ReportsPage() {
                 tabIndex={tab === id ? 0 : -1}
                 onClick={() => setTab(id)}
                 onKeyDown={(event) => onTabKey(event, index)}
-                className={`relative inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 transition-colors sm:px-4 ${
+                className={`relative inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 transition-colors sm:px-4 ${
                   tab === id ? 'bg-brand-soft font-semibold text-brand' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
                 } ${focusRing}`}
               >
