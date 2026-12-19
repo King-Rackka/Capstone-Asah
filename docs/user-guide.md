@@ -109,7 +109,7 @@ Tekan tombol robot bertanda **AI** di pojok kanan bawah untuk membuka panel Asis
 
 Pertanyaan sehari-hari juga bisa dipakai, misalnya "jumlah ayam ada berapa", "stok yang menipis apa aja", atau "hari ini laku berapa".
 
-Jawaban dengan `**teks tebal**` dan langkah bernomor atau bullet ditata agar mudah dibaca. Untuk jawaban dari data toko, tekan **Buka Persediaan** untuk memeriksa saldo di halaman Persediaan. Tombol **Riwayat** di panel digunakan untuk memilih tanggal percakapan; riwayat tetap tampil di panel, bukan halaman terpisah.
+Jawaban dengan `**teks tebal**` dan langkah bernomor atau bullet ditata agar mudah dibaca. Untuk jawaban dari data toko, tekan **Buka Persediaan** untuk memeriksa saldo di halaman Persediaan. Pemilih tanggal di panel digunakan untuk melihat riwayat pada tanggal tersebut; percakapan tetap tampil di panel, bukan halaman terpisah.
 
 ### Saat Asisten bertanya balik
 
