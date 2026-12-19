@@ -192,8 +192,8 @@ const tones: Record<Tone, { tile: string; text: string }> = {
   gray: { tile: 'bg-gray-100 text-gray-600', text: 'text-gray-700' },
 };
 
-function MetricCard({ label, value, compact, note, extra, icon: Icon, tone, loading, unavailable }: {
-  label: string; value: string; compact?: string; note: string; extra?: ReactNode; icon: typeof BarChart3; tone: Tone; loading: boolean; unavailable: boolean;
+function MetricCard({ label, value, compact, note, icon: Icon, tone, loading, unavailable }: {
+  label: string; value: string; compact?: string; note: string; icon: typeof BarChart3; tone: Tone; loading: boolean; unavailable: boolean;
 }) {
   return (
     <article className="flex min-w-0 flex-col justify-between rounded-xl border border-gray-200 bg-white p-3.5 sm:p-5">
@@ -213,7 +213,6 @@ function MetricCard({ label, value, compact, note, extra, icon: Icon, tone, load
         )}
         <p className="mt-1 text-[11px] leading-snug text-gray-500 sm:text-xs">{note}</p>
       </div>
-      {extra && !loading && !unavailable && <div className="mt-3">{extra}</div>}
     </article>
   );
 }
@@ -668,12 +667,6 @@ export default function ReportsPage() {
   const visibleDayRows = showAllDays ? dayRows : dayRows.slice(0, 7);
   const visibleCancelled = showAllCancelled ? cancelled : cancelled.slice(0, 5);
   const activeTab = tabs.find((item) => item.id === tab) ?? tabs[0];
-  const lossBreakdown = (
-    <dl className="space-y-1 border-t border-gray-100 pt-3 text-xs">
-      <div className="flex items-center justify-between gap-2"><dt className="text-gray-500">Kasir</dt><dd className="font-medium tabular-nums text-gray-700">{moneyCompact(lossTotals.cashier)}</dd></div>
-      <div className="flex items-center justify-between gap-2"><dt className="text-gray-500">Toko</dt><dd className="font-medium tabular-nums text-gray-700">{moneyCompact(lossTotals.store)}</dd></div>
-    </dl>
-  );
   const usesSalesData = tab === 'sales' || tab === 'products';
 
   const exportCsv = () => {
@@ -798,7 +791,6 @@ export default function ReportsPage() {
           value={money(lossTotals.total)}
           compact={moneyCompact(lossTotals.total)}
           note={`${number(cancelled.length)} pesanan dibatalkan`}
-          extra={lossBreakdown}
           icon={Ban}
           tone="gray"
           loading={loading}
