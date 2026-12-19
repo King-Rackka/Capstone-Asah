@@ -2,7 +2,7 @@
 
 Owner membuka Asisten Madani AI dari tombol robot bulat bertanda **AI** di pojok kanan bawah. Tombol tersedia di HP, tablet, dan desktop. Asisten tampil sebagai panel samping dan menggunakan backend untuk `POST /chat` serta `GET /chat-logs`; tidak ada akses frontend langsung ke AI service atau database.
 
-Timeout khusus chat 35 detik memberi ruang di atas budget backend 25 detik. Frontend tidak mengirim ulang pertanyaan otomatis. Jawaban dirender sebagai teks. Nilai confidence ditampilkan sebagai persen bila berupa angka; jika `null`, label tidak ditampilkan.
+Timeout khusus chat 35 detik memberi ruang di atas budget backend 25 detik. Frontend tidak mengirim ulang pertanyaan otomatis. Jawaban mendukung penekanan tebal/miring/kode, paragraf, daftar bernomor/bullet, serta ringkasan stok yang mudah dibaca. Jawaban terkait stok dari data toko menyediakan tautan ke Persediaan. Nilai confidence ditampilkan sebagai persen bila berupa angka; jika `null`, label tidak ditampilkan.
 
 ## Pemeriksaan manual
 
@@ -12,6 +12,8 @@ Timeout khusus chat 35 detik memberi ruang di atas budget backend 25 detik. Fron
 - Kirim pertanyaan valid; pastikan jawaban dan riwayat tampil. Periksa confidence angka (misalnya `98%`) dan pastikan confidence `null` tidak menampilkan label.
 - Coba input kosong, batas 2.000 karakter, fallback, layanan AI tidak tersedia, rate limit, dan timeout. Pastikan tidak ada kirim ulang otomatis.
 - Pada HP 375 px, periksa tombol bulat, panel terbuka, dan panel saat keyboard muncul.
+- Pastikan saran pertanyaan tampil saat riwayat tanggal kosong; pilih satu saran lalu pastikan pertanyaan diproses.
+- Periksa jawaban SOP berisi langkah bernomor, jawaban stok dalam daftar/kartu, dan tombol **Lihat di Persediaan**.
 - Tablet menggunakan menu hamburger untuk membuka sidebar; pilihan menu menutup drawer setelah navigasi.
 
 ## Bukti tampilan
@@ -29,6 +31,16 @@ Screenshot berikut diambil dari aplikasi pada viewport HP 375 px. Screenshot men
 ### Panel chatbot saat keyboard terbuka
 
 ![Panel Asisten Madani AI saat keyboard terbuka pada viewport HP 375 px](panel-keyboard-mobile-375.png)
+
+### Format jawaban chatbot
+
+![Jawaban SOP dengan daftar bernomor dan penekanan tebal](chatbot-jawaban-sop-bernomor.png)
+
+![Jawaban stok dalam bentuk daftar](chatbot-jawaban-stok-daftar.png)
+
+![Jawaban stok berbentuk kartu dengan tautan ke Persediaan](chatbot-jawaban-stok-kartu-dan-tautan.png)
+
+![Contoh jawaban stok yang tetap ditampilkan sebagai teks](chatbot-jawaban-stok-teks.png)
 
 ## Batas verifikasi
 
