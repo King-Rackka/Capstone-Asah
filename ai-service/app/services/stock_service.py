@@ -293,6 +293,44 @@ def _requested_locations(text: str) -> set[str]:
     }
 
 
+# Recognize only explicit explanations of stock discrepancies.
+# Other clauses remain available for normal request validation.
+_STOCK_EXPLANATION_PATTERN = re.compile(
+    r"(?:[?!.;]\s*|,\s*)"
+    r"(?:soalnya|karena|sebab)\s+"
+    r"(?:stok\s+)?fisik\s+"
+    r"(?:sama|dan|dengan)\s+"
+    r"(?:stok\s+)?(?:di\s+)?(?:aplikasi|sistem)\s+"
+    r"(?:beda|berbeda|tidak\s+sama|nggak\s+sama|"
+    r"tidak\s+sesuai|nggak\s+sesuai)"
+    r"[.!?]?\s*$"
+)
+
+
+def _strip_stock_explanation(text: str) -> str:
+    """Keep the request separate from a recognized explanation.
+
+    Do not remove unknown products, additional requests, or
+    location constraints from arbitrary trailing clauses.
+    """
+    match = _STOCK_EXPLANATION_PATTERN.search(text)
+
+    if match is None:
+        return text
+
+    request = text[:match.start()].strip()
+
+    if not request or not re.search(
+        r"\b(?:berapa|brp|berapakah)\b", request
+    ):
+        return text
+
+    if not _requested_stock_words(request):
+        return text
+
+    return request
+
+
 def _split_stock_requests(
     text: str,
     product_names: list[str],
@@ -723,7 +761,9 @@ def build_stock_answer(
 ) -> str:
     """Build a factual answer from the same snapshot used by the guardrail."""
 
-    normalized = normalize_product_context(text)
+    normalized = _strip_stock_explanation(
+        normalize_product_context(text)
+    )
 
     locations = _requested_locations(normalized)
 

@@ -778,8 +778,15 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
 | Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, LOG_LEVEL, NODE_ENV, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
-| AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
+| AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, OLLAMA_AUTH_USERNAME, OLLAMA_AUTH_PASSWORD, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
+
+Untuk Ollama remote, `OLLAMA_URL` wajib menggunakan HTTPS dan
+`OLLAMA_AUTH_USERNAME` serta `OLLAMA_AUTH_PASSWORD` wajib diisi
+keduanya. Kredensial disimpan melalui environment service, bukan
+di dalam URL atau repository. Kosongkan kedua variabel autentikasi
+jika Ollama tidak digunakan atau menggunakan loopback lokal tanpa
+autentikasi.
 
 **Keamanan:**
 

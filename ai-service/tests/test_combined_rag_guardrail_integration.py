@@ -270,6 +270,14 @@ def combined_setup(monkeypatch):
         assert response_json_schema == SOP_RESPONSE_JSON_SCHEMA
         return await valid_generation(prompt)
 
+    async def valid_ollama_generation(
+        prompt, *, response_json_schema
+    ):
+        from app.services.failover_service import SOP_RESPONSE_JSON_SCHEMA
+
+        assert response_json_schema == SOP_RESPONSE_JSON_SCHEMA
+        return await valid_generation(prompt)
+
     gemini = AsyncMock(side_effect=valid_gemini_generation)
 
     ollama = AsyncMock(
@@ -296,6 +304,7 @@ def combined_setup(monkeypatch):
         "gemini": gemini,
         "ollama": ollama,
         "valid_generation": valid_generation,
+        "valid_ollama_generation": valid_ollama_generation,
     }
 
 
@@ -442,7 +451,7 @@ def test_gemini_failure_uses_ollama(combined_setup):
         "Synthetic Gemini timeout"
     )
 
-    env["ollama"].side_effect = env["valid_generation"]
+    env["ollama"].side_effect = env["valid_ollama_generation"]
 
     with TestClient(main.app) as client:
         assert_grounded(
@@ -461,7 +470,7 @@ def test_invalid_gemini_output_uses_ollama(combined_setup):
     env["gemini"].side_effect = None
     env["gemini"].return_value = invalid_candidate()
 
-    env["ollama"].side_effect = env["valid_generation"]
+    env["ollama"].side_effect = env["valid_ollama_generation"]
 
     with TestClient(main.app) as client:
         assert_grounded(

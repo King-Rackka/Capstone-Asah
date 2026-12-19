@@ -49,7 +49,7 @@ DATE_PATTERN = re.compile(
     rf")(?!\w)",
     re.IGNORECASE,
 )
-RELATIVE_PATTERN = re.compile(r"\b(hari ini|kemarin|kemaren)\b")
+RELATIVE_PATTERN = re.compile(r"\b(hari ini|kemarin|kemaren|kmrn|dinten ieu|dina iki)\b")
 UNSUPPORTED_PATTERN = re.compile(
     r"\b(?:minggu|mingguan|pekan|bulan|bulanan|tahun|tahunan|kuartal|semester|"
     r"rentang|sejak|hingga|sampai|selama|antara|s\s*/\s*d|"
@@ -61,7 +61,7 @@ UNSUPPORTED_PATTERN = re.compile(
 )
 DATE_CUE = re.compile(
     rf"\b(?:tanggal|tgl|{MONTH_PATTERN})\b|\b\d{{1,4}}[/-]\d{{1,4}}\b"
-    r"|\b\d+\b|\b(?:kemaren|kemarin|hari ini)\b"
+    r"|\b\d+\b|\b(?:kemaren|kemarin|kmrn|hari ini|dinten ieu|dina iki)\b"
 )
 
 AGGREGATE_SALES_TERMS = frozenset(
@@ -79,7 +79,7 @@ AGGREGATE_SALES_TERMS = frozenset(
 
 AGGREGATE_SALES_WORDS = AGGREGATE_SALES_TERMS | frozenset(
     """
-    berapa brp berapakah total jumlah
+    berapa brp berapakah sabaraha pira piro total jumlah
     cek lihat tampilkan tunjukkan
     tolong mohon coba minta kasih
     info informasi data ringkasan laporan hasil
@@ -124,7 +124,7 @@ SALES_FILTER_PATTERN = re.compile(
 
 # Everyday wording for total daily sales. Profit is a different figure.
 INFORMAL_SALES_PATTERN = re.compile(
-    r"\b(?:laku|terjual|uang\s+(?:yang\s+)?masuk|(?:dapat|dapet|dpt)\s+uang)\b"
+    r"\b(?:laku|terjual|duit\s+jualan|uang\s+(?:yang\s+)?masuk|(?:dapat|dapet|dpt)\s+uang)\b"
 )
 
 
@@ -188,7 +188,7 @@ def resolve_sales_period(text: str, *, today: date | None = None) -> SalesPeriod
         rest = RELATIVE_PATTERN.sub(" ", normalized)
         if DATE_CUE.search(rest):
             return SalesPeriod(None, DATE_UNCLEAR)
-        selected = today - timedelta(days=1) if relative[0].group() in ("kemarin", "kemaren") else today
+        selected = today - timedelta(days=1) if relative[0].group() in ("kemarin", "kemaren", "kmrn") else today
     else:
         if DATE_CUE.search(normalized):
             return SalesPeriod(None, DATE_UNCLEAR)

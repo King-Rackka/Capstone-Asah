@@ -34,6 +34,7 @@ from app.services.stock_service import (
     _requested_stock_words,
     _resolve_stock_request,
     _split_stock_requests,
+    _strip_stock_explanation,
     build_stock_answer,
 )
 
@@ -134,7 +135,9 @@ def clarify_stock(
     snapshot: StockSnapshot,
 ) -> tuple[str, Clarification] | None:
     """Return a question and its options, or None when stock can be answered."""
-    normalized = normalize_product_context(text)
+    normalized = _strip_stock_explanation(
+        normalize_product_context(text)
+    )
     requests = _split_stock_requests(normalized, snapshot.product_names)
 
     # "di freezer dan etalase" lists locations of one product, not two products.
