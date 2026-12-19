@@ -7394,3 +7394,293 @@ guardrail tuning, or dataset modification was performed.
 
 The 14.70-second regression duration is not a measurement
 of production chatbot response latency.
+
+## 31. AI-06 Enhancement - Informal and Regional Stock/Sales Parsing
+
+### 31.1. Evaluation Identity
+
+| Parameter | Value |
+| --- | --- |
+| Checkpoint | 19 December 2026 |
+| Tester | Ulya Sara |
+| Component | AI-06 Stock and Sales Parsing |
+| Branch | `enhancement/AI-06-stock-sales-parsing` |
+| Baseline | `38a71fa87d564a964dff3d02eabe18908820cc33` |
+| Evaluation type | Local technical acceptance |
+| Production acceptance | Not performed |
+| Independent review | Pending |
+
+This enhancement follows chatbot testing findings from the AI team.
+The implementation is limited to service-level parsing and
+associated regression coverage.
+
+The historical checkpoints in Sections 1-30 remain unchanged.
+Their results and acceptance boundaries refer to their respective
+testing checkpoints.
+
+### 31.2. Background and Findings
+
+Five representative questions motivated the enhancement.
+
+| ID | Question | Expected behavior |
+| --- | --- | --- |
+| ENH-01 | duit jualan hari ini dapet berapa? | Resolve today's sales revenue |
+| ENH-02 | omset kmrn brp? | Resolve yesterday's sales revenue |
+| ENH-03 | omzet dinten ieu sabaraha? | Resolve today's sales revenue |
+| ENH-04 | omzet dina iki pira? | Resolve today's sales revenue |
+| ENH-05 | stok dada atas masih berapa? soalnya stok fisik sama aplikasi beda. | Resolve Dada Atas without introducing false additional products |
+
+The findings concern informal vocabulary, abbreviated temporal
+expressions, selected regional expressions, and stock questions
+containing explanatory context.
+
+These cases do not establish general multilingual coverage.
+
+### 31.3. Scope and Non-Scope
+
+Implementation scope:
+
+- Informal aggregate sales vocabulary.
+- Recognition of the abbreviation kmrn.
+- Selected Sundanese and Javanese sales expressions.
+- Separation of explanatory stock context from product requests.
+- Alignment of stock parsing with clarification behavior.
+- Automated enhancement and regression tests.
+
+Outside implementation scope:
+
+- Intent classifier retraining.
+- Intent dataset modification.
+- E13 threshold modification.
+- Guardrail tuning or replacement.
+- Routing recovery modification.
+- HTTP contract modification.
+- General multi-intent resolution.
+- Changes to complaint intent priority.
+- New backend sales filters or unsupported reporting periods.
+
+The enhancement does not redefine existing intent or API contracts.
+
+### 31.4. Problem Analysis
+
+The observed behavior is addressed at the service parsing layer.
+
+Informal aggregate sales expressions require recognition of
+supported vocabulary beyond standard omzet terminology.
+
+Abbreviated temporal expressions require explicit resolution
+to the intended supported business date.
+
+Regional expressions require bounded vocabulary support without
+claiming unrestricted regional-language understanding.
+
+Stock questions may contain explanatory clauses that describe
+inventory discrepancies rather than additional requested products.
+
+Such context must not introduce false product requests.
+
+Clarification behavior must remain consistent with the
+corresponding stock parsing behavior.
+
+### 31.5. Implementation
+
+Three production service files were modified.
+
+| File | Responsibility |
+| --- | --- |
+| `ai-service/app/services/sales_service.py` | Informal and regional sales parsing and temporal expression resolution |
+| `ai-service/app/services/stock_service.py` | Stock request parsing and explanatory context handling |
+| `ai-service/app/services/clarification_service.py` | Alignment with updated stock parsing behavior |
+
+Four enhancement test modules were added.
+
+| Test module | Coverage |
+| --- | --- |
+| `test_sales_informal_enhancement.py` | Informal sales expressions |
+| `test_sales_regional_enhancement.py` | Selected regional sales expressions |
+| `test_stock_context_enhancement.py` | Stock explanatory context |
+| `test_stock_sales_enhancement_http.py` | HTTP integration behavior |
+
+The implementation does not introduce a new intent classifier,
+guardrail model, backend endpoint, or HTTP response contract.
+
+### 31.6. Test Methodology
+
+The acceptance process uses separate verification layers.
+
+#### 31.6.1. Service-level Enhancement Tests
+
+Targeted automated tests verify informal sales expressions,
+regional sales expressions, and stock context handling.
+
+#### 31.6.2. HTTP Integration Tests
+
+HTTP integration tests use:
+
+- Actual E13 intent classifier.
+- Simulated guardrail.
+- Mock backend transport.
+
+This verifies chatbot integration behavior within a controlled
+test environment.
+
+It does not establish actual production guardrail acceptance
+or live backend correctness.
+
+#### 31.6.3. Actual Guardrail Diagnostic
+
+A separate diagnostic uses:
+
+- Actual E13 intent classifier.
+- Default production guardrail implementation.
+- Actual routing recovery implementation.
+- Mock backend transport.
+- RAG provider disabled specifically for the diagnostic.
+
+The diagnostic includes five enhancement cases and four
+control cases.
+
+The diagnostic does not use a live production backend.
+
+#### 31.6.4. Full Regression and Identifier Audit
+
+The full regression result is recorded in the final acceptance
+evidence.
+
+Test identifier uniqueness is verified separately to avoid
+reporting duplicate identifiers as distinct coverage.
+
+### 31.7. Enhancement Test Results
+
+| Test category | Passed | Total | Result |
+| --- | --- | --- | --- |
+| Informal sales | 32 | 32 | PASS |
+| Regional sales | 43 | 43 | PASS |
+| Stock context | 33 | 33 | PASS |
+| HTTP integration | 9 | 9 | PASS |
+| Total enhancement tests | 117 | 117 | PASS |
+
+All 117 enhancement tests passed.
+
+The HTTP integration result uses the simulated guardrail
+environment described in Section 31.6.2.
+
+### 31.8. Actual Guardrail Diagnostic Results
+
+| Diagnostic category | Passed | Total | Result |
+| --- | --- | --- | --- |
+| Enhancement cases | 5 | 5 | PASS |
+| Control cases | 4 | 4 | PASS |
+| Total diagnostic cases | 9 | 9 | PASS |
+
+All five representative enhancement cases and all four
+control cases passed under the diagnostic configuration.
+
+This provides additional local integration evidence using
+the actual classifier, guardrail, and routing recovery.
+
+It is not an official AI-09 blind evaluation and must not
+be interpreted as a replacement for that evaluation.
+
+The diagnostic count is reported separately from the
+full regression count.
+
+### 31.9. Full AI Service Regression
+
+| Metric | Result |
+| --- | --- |
+| Passed tests | 1860 |
+| Total tests | 1860 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Unique test identifiers | 1860 |
+| Duplicate identifiers | 0 |
+| Regression result | PASS |
+
+Full regression: 1860/1860 PASS.
+
+The enhancement test count must not be added to the full
+regression count to claim additional unique coverage.
+
+The actual guardrail diagnostic is also reported separately.
+
+No production response latency conclusion is derived from
+the automated regression result.
+
+### 31.10. Acceptance Evidence and Integrity
+
+Final acceptance evidence:
+
+`AI06-enhancement-final-acceptance-20261219-125134.json`
+
+SHA-256:
+
+`35BD572BED0190B6678495165E9C14EF78E989A5C019A5B70CFD0D04FFB94644`
+
+The evidence is retained in the local AI integration evidence
+directory.
+
+The filename and fingerprint identify the evidence checkpoint.
+They do not imply that the local evidence file is included
+in the repository or accessible to remote reviewers.
+
+The acceptance evidence records regression results,
+identifier audit, enhancement tests, actual guardrail
+diagnostic, and protected file fingerprints.
+
+All seven implementation and enhancement test fingerprints
+matched the final acceptance evidence during documentation
+preflight.
+
+The original changed-file allowlist consists of three
+production service files and four enhancement test modules.
+
+The documentation follow-up adds:
+
+- `ai-service/README.md`
+- `docs/testing/AI-06/README.md`
+
+Expected final changed-file count after documentation: nine.
+
+No additional production source change is introduced by
+this documentation follow-up.
+
+### 31.11. Known Limitations
+
+- Regional-language support is limited to tested expressions.
+- General Sundanese and Javanese understanding is not claimed.
+- Unsupported sales filters and periods remain outside scope.
+- Multi-intent resolution and complaint priority are outside scope.
+- Stock and sales values used during testing are fixtures.
+- HTTP integration uses a simulated guardrail.
+- The actual guardrail diagnostic uses mock backend transport.
+- RAG is disabled specifically for the actual guardrail diagnostic.
+- Live backend and production acceptance remain pending.
+- Independent review and standard CI verification remain pending.
+
+The diagnostic does not establish production-wide guardrail
+accuracy, classifier accuracy, or chatbot response latency.
+
+### 31.12. Acceptance Decision
+
+| Acceptance item | Status |
+| --- | --- |
+| Enhancement tests | 117/117 PASS |
+| Actual guardrail diagnostic | 9/9 PASS |
+| Full regression | 1860/1860 PASS |
+| Test identifier audit | PASS |
+| Protected implementation and test fingerprints | 7/7 MATCH |
+| Local technical acceptance | PASS |
+| Independent review | Pending |
+| Standard CI | Pending |
+| Production acceptance | Not performed |
+
+The enhancement satisfies the recorded local technical
+acceptance checkpoint.
+
+The implementation is ready for final local review and
+subsequent independent review, subject to documentation
+integrity verification.
+
+No production-ready or deployment acceptance claim is made.

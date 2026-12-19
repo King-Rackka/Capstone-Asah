@@ -5280,6 +5280,69 @@ remains pending at this checkpoint.
 Detailed evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md).
 
+### AI-06 Enhancement - Informal and Regional Stock/Sales Parsing
+
+Checkpoint: 19 Desember 2026.
+
+Enhancement ini menindaklanjuti temuan pengujian chatbot
+oleh tim AI melalui peningkatan service-level parsing.
+
+| Pertanyaan | Perilaku setelah enhancement |
+| --- | --- |
+| duit jualan hari ini dapet berapa? | Omzet hari ini |
+| omset kmrn brp? | Omzet kemarin |
+| omzet dinten ieu sabaraha? | Omzet hari ini |
+| omzet dina iki pira? | Omzet hari ini |
+| stok dada atas masih berapa? soalnya stok fisik sama aplikasi beda. | Stok Dada Atas tanpa produk tambahan palsu |
+
+Perubahan mencakup:
+
+- Pengenalan ekspresi omzet informal duit jualan.
+- Resolusi singkatan kmrn sebagai kemarin.
+- Dukungan ekspresi omzet Sunda dan Jawa yang diuji.
+- Pemisahan konteks penjelasan selisih stok dari permintaan produk.
+- Penyelarasan parsing stok dengan service klarifikasi.
+
+Dataset, classifier E13, threshold, guardrail, routing recovery,
+dan kontrak HTTP tidak diubah.
+
+#### Enhancement Verification
+
+| Verification | Result |
+| --- | --- |
+| Informal sales | 32/32 PASS |
+| Regional sales | 43/43 PASS |
+| Stock context | 33/33 PASS |
+| HTTP integration | 9/9 PASS |
+| Total enhancement tests | 117/117 PASS |
+| Actual guardrail diagnostic | 9/9 PASS |
+| Full regression | 1860/1860 PASS |
+| Unique test identifiers | 1860 |
+| Duplicate identifiers | 0 |
+| Failures / errors / skipped | 0 / 0 / 0 |
+
+HTTP integration menggunakan classifier E13 aktual,
+guardrail simulasi, dan backend mock transport.
+
+Diagnostic tambahan menggunakan classifier E13,
+guardrail default produksi, dan routing recovery aktual.
+Backend tetap menggunakan mock transport dan RAG provider
+dinonaktifkan khusus untuk diagnostic.
+
+Seluruh lima enhancement cases dan empat control cases
+berhasil pada diagnostic tersebut.
+
+#### Limitations
+
+- Dukungan bahasa terbatas pada ekspresi yang diuji.
+- Filter dan periode omzet di luar kontrak tetap tidak didukung.
+- Penanganan multi-intent dan prioritas keluhan berada di luar scope.
+- Nilai omzet dan stok pengujian merupakan fixture.
+- Independent review dan production acceptance belum dilakukan.
+
+Laporan terperinci tersedia pada
+[QA Report AI-06](../docs/testing/AI-06/README.md).
+
 ## AI-13: Bertanya balik
 
 `app/services/clarification_service.py` memeriksa pertanyaan stok dan omzet setelah guardrail menerimanya. Jika belum ada jawaban yang berguna, `/chat` mengembalikan pertanyaan balik beserta `clarification.options`. Tidak memakai LLM, tidak menyimpan konteks, dan tidak menambah request ke backend. Aturan lengkap: [intent-definition.md](../docs/intent-definition.md) §4.6. Hasil uji: [docs/testing/AI-13](../docs/testing/AI-13/README.md).
