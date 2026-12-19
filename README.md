@@ -15,7 +15,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | --- | --- |
 | Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
 | Dokumentasi API AI service (Swagger) | [TODO]/docs |
-| Dasbor analisis (Streamlit) | [TODO] |
+| Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
 | Video demo (10 menit) | [TODO] |
 | Panduan pengguna | [docs/user-guide.md](docs/user-guide.md) |
 
@@ -61,7 +61,7 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
 
-Status per 14 Des 2026:
+Status per 16 Des 2026:
 
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
@@ -69,16 +69,20 @@ Status per 14 Des 2026:
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
-| Dashboard penjualan | Wajib | FS | Selesai: aktif di `/owner/reports`: omzet, transaksi, kerugian, produk sepanjang periode, aktivitas per jam, dan label data contoh |
+| Dashboard penjualan | Wajib | FS | Selesai: `/owner/reports` menampilkan omzet, transaksi, kerugian, produk, aktivitas per jam, dan label data contoh; tab DS-08, sentimen ulasan, serta riwayat chatbot memakai endpoint backend yang tersedia |
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
 | Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12); AI service belum di-deploy |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG, endpoint `/chat`, dan panel owner sedang direview dan belum tersambung |
-| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` selesai; tampilan di halaman laporan menyusul |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); AI service belum di-deploy, draf SOP v0 menunggu konfirmasi Mas Fawad |
+| Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Selesai (AI-13): tombol pilihan untuk pertanyaan stok atau omzet yang kurang jelas; ikut aktif setelah AI service di-deploy |
+| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` tersedia; tab Ulasan di `/owner/reports` menampilkan ringkasan sentimen dan ulasan yang sudah tersimpan |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
-| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–31 Des, integrasi web menyusul) |
+| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai: model Ridge dievaluasi pada data simulasi; tab Prediksi laporan menampilkan hasil tersimpan per tanggal dengan batasan sumbernya |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
-| Payment gateway (QR) | Tambahan | FS | Berjalan: pembayaran QR dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal belum |
+| Notifikasi lonceng ringan | Tambahan | FS | Selesai: stok perlu perhatian (fallback stok habis) dan status sesi toko dengan waktu buka/tutup; dihitung dari endpoint `/notifications` tanpa tabel baru |
+| Payment gateway (QR) | Tambahan | FS | Ditunda (di luar MVP, keputusan ketua 16 Des): pembayaran QR tetap dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal tidak dikerjakan sebelum pengumpulan |
+
+Perbaikan audit tampilan 18 Desember: katalog Pesanan membedakan kondisi memuat, gagal, dan kosong; Dashboard memakai label **Stok perlu perhatian** untuk gabungan stok habis/menipis. Konten Owner menyediakan padding akhir agar baris terakhir bisa digulir melewati tombol Asisten AI. Grafik aktivitas per jam dapat digeser dengan target sentuh yang lebih lebar. Rincian cakupan dan pengujian: [tindak lanjut audit desain](docs/testing/FS-08/audit-desain-86.md).
 
 **Alur utama:** input stok freezer → mutasi goreng ke etalase → transaksi kasir → stock opname terkunci → owner memantau lewat dashboard dan chatbot.
 
@@ -116,9 +120,9 @@ flowchart TD
 | Frontend | React 19.3.1, Vite 8.1.4, Tailwind 4.3.3, Axios 1.21.0 |
 | Backend | Express 5, TypeScript, Joi, Vitest |
 | Database & auth | Supabase (PostgreSQL, Auth) |
-| AI service | FastAPI, Python 3.11, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
+| AI service | FastAPI, Python 3.11, Pydantic, scikit-learn, ChromaDB (retrieval opsional), Gemini API, Ollama (`qwen3:4b-instruct`, kandidat cadangan terpilih pada pengujian lokal) |
 | Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Streamlit, psycopg |
-| Deployment | Vercel (frontend + backend functions), AI service menyusul |
+| Deployment | Vercel (frontend + backend functions), Render untuk AI service (keputusan ketua 17 Des, belum di-deploy), Streamlit Community Cloud (dasbor) |
 
 ## 5. Struktur repo
 
@@ -147,12 +151,101 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 | --- | --- | --- |
 | Backend | `cd backend && npm install && npm run dev` | 3000 |
 | Frontend | `cd frontend && npm install && npm run dev` | 5173 |
-| AI service | `cd ai-service && pip install -r requirements.txt && uvicorn app.main:app --reload` | [TODO saat FS-10/AI track] |
+| AI service | `cd ai-service && python -m pip install -r requirements.txt && python -m uvicorn app.main:app --reload --port 8000` | 8000 |
 | Dasbor | `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` | 8501 |
 
 **Seed data dummy:** katalog master (44 produk + resep paket) dan data operasional demo sudah dimuat di project Supabase demo; skrip akun demo tersedia di `backend/supabase/seed/seed_users.mjs` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD` lewat environment). Impor seed historis DS-03 dari `data-science/datasets/` menyusul importer-nya (keputusan Q2).
 
 **Akun demo:** `owner-seed@madani.local` (owner), `kasir-seed@madani.local` (kasir), `staf_dapur-seed@madani.local` (staf dapur) — password = nilai `SEED_PASSWORD` yang dipakai saat menjalankan skrip; akun `@gmail.com` hasil signup tetap nonaktif sampai owner mengaktifkannya.
+
+### Menjalankan AI service secara lokal
+
+Gunakan Python 3.11 (versi pengembangan yang diuji: 3.11.9). Dari root repository, pilih perintah setup sesuai sistem operasi.
+
+**Windows (PowerShell):**
+
+```powershell
+cd ai-service
+if (-not (Test-Path .venv)) { python -m venv .venv }
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip check
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+**macOS/Linux (Bash):**
+
+```bash
+cd ai-service
+if [ ! -d .venv ]; then python3.11 -m venv .venv; fi
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+cp -n .env.example .env
+```
+
+Lengkapi konfigurasi pada file `.env` tanpa menimpa konfigurasi
+yang sudah tersedia.
+
+| Variabel | Keterangan |
+| --- | --- |
+| `BACKEND_URL` | Base URL backend |
+| `AI_SERVICE_TOKEN` | Token autentikasi AI service, minimal 24 karakter dan harus sama dengan token pasangannya pada backend |
+| `INTERNAL_SERVICE_TOKEN` | Token akses endpoint internal backend, minimal 24 karakter dan harus sama dengan token pasangannya pada backend |
+| `INTERNAL_REQUEST_TIMEOUT_MS` | `2000` |
+| `GEMINI_API_KEY` | API key Gemini yang valid |
+| `GEMINI_MODEL` | Wajib diisi sesuai model Gemini yang disepakati; tidak memiliki nilai default |
+| `GEMINI_TIMEOUT_SECONDS` | `8` |
+| `SOP_RETRIEVER_MODE` | `R3` |
+| `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service; kosongkan jika belum tersedia |
+| `OLLAMA_MODEL` | `qwen3:4b-instruct` jika Ollama tersedia; kosongkan jika tidak digunakan |
+| `SLM_TIMEOUT_SECONDS` | `8` |
+
+Backend menolak AI_SERVICE_TOKEN dan INTERNAL_SERVICE_TOKEN yang panjangnya kurang dari 24 karakter. Nilai masing-masing token harus sama persis dengan variabel pasangannya pada backend. Kedua jenis token sebaiknya menggunakan nilai yang berbeda.
+
+Contoh pembuatan token secara lokal (jalankan secara terpisah untuk setiap jenis token):
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Simpan token secara aman. Jangan menyalin nilainya ke README, PR, atau log pengujian.
+
+GEMINI_MODEL wajib diisi karena tidak memiliki nilai default. Jika kosong, generation Gemini tidak dapat digunakan dan sistem mengikuti mekanisme failover. Jika Ollama juga tidak tersedia, jawaban SOP menggunakan static fallback.
+
+Jika menggunakan Ollama lokal sebagai provider cadangan,
+pastikan Ollama sudah terpasang dan jalankan:
+
+```bash
+ollama pull qwen3:4b-instruct
+```
+
+Pastikan layanan Ollama berjalan sebelum menguji failover aktual.
+Ollama bersifat opsional untuk startup AI service.
+
+Setelah konfigurasi selesai, jalankan:
+
+```bash
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+- Base URL: `http://127.0.0.1:8000`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- Health check: `GET /health` dengan Bearer `AI_SERVICE_TOKEN`.
+
+Mode R3 menggunakan BM25 ringan tanpa memerlukan embedding model.
+
+Konfigurasi C1 tetap dipertahankan: Gemini 8 detik,
+Ollama 8 detik, dan budget SOP 20 detik.
+
+Ketersediaan provider online dan target latency 10 detik
+masih perlu diverifikasi.
+
+Gunakan backend dan database demo/testing untuk pengujian.
+Jangan commit file `.env`, API key, atau token.
+
+Panduan lengkap tersedia pada
+[README AI Service](ai-service/README.md).
 
 ### Deployment (Vercel)
 
@@ -263,7 +356,11 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 
 ### Masalah yang diselesaikan model
 
-[TODO: owner perlu jawaban instan soal stok dan omzet tanpa membuka dashboard; model intent mengarahkan pertanyaan ke sumber jawaban yang tepat.]
+Owner Madani Fried Chicken membutuhkan akses cepat terhadap informasi stok dan omzet tanpa harus membuka beberapa halaman laporan atau menanyakan kondisi operasional kepada staf secara langsung. Owner juga membutuhkan informasi prosedur operasional toko dan sarana untuk mencatat keluhan terkait kegiatan usaha.
+
+Chatbot asisten owner menyediakan antarmuka pertanyaan dalam bahasa alami. Model klasifikasi intent E13 mengenali maksud pertanyaan dan mengarahkannya ke sumber jawaban yang sesuai. Informasi stok dan omzet diambil melalui endpoint internal backend, informasi SOP dijawab melalui Retrieval-Augmented Generation (RAG), sedangkan keluhan operasional ditangani melalui respons yang sesuai dan riwayat chatbot.
+
+Guardrail digunakan untuk membatasi pertanyaan di luar cakupan bisnis yang didukung. Chatbot berfungsi sebagai asisten pemantauan operasional, bukan pengganti keputusan owner atau chatbot umum.
 
 | Intent | Contoh | Diarahkan ke |
 | --- | --- | --- |
@@ -419,7 +516,9 @@ Kedua target tetap dilaporkan sebagai belum terpenuhi. Model diterima untuk inte
 
 ### Guardrail out-of-scope
 
-Hybrid Guardrail V4 digunakan sebagai guardrail sementara untuk mendukung integrasi chatbot.
+#### Riwayat pengembangan
+
+Hybrid Guardrail V4 merupakan guardrail sementara pada tahap pengembangan AI-04. Konfigurasi dan hasil berikut merupakan bukti historis, bukan konfigurasi guardrail aktif.
 
 Guardrail menggabungkan pemeriksaan domain berdasarkan teks, confidence classifier, dan cosine similarity terhadap representasi TF-IDF training set.
 
@@ -440,7 +539,50 @@ Hasil evaluasi pengembangan:
 
 Kemampuan generalisasi guardrail masih terbatas karena 12 dari 25 pesan OOS validation belum berhasil ditolak.
 
-Penyempurnaan guardrail dilanjutkan pada AI-09. Dataset `oos_test.csv` belum digunakan untuk evaluasi prediksi dan tetap disimpan untuk final testing setelah konfigurasi guardrail AI-09 dikunci.
+#### Baseline final AI-09: C2-R4B
+
+Pada 16 Desember 2026, ketua menerima C2-R4B sebagai baseline guardrail dengan keterbatasan yang terdokumentasi. Guardrail menggunakan classifier E13, evidence mode C2, pemeriksaan domain operasional, dan confidence threshold 0,39.
+
+Guardrail telah diintegrasikan ke lifecycle FastAPI dan endpoint `/chat`. Pertanyaan yang ditolak tidak diteruskan ke routing jawaban stok, omzet, atau generation. Pengambilan katalog stok sebagai konteks guardrail tetap dapat dilakukan sebelum keputusan penolakan.
+
+| Komponen | Konfigurasi |
+| --- | --- |
+| Classifier | E13 |
+| Guardrail | C2-R4B |
+| Evidence mode | C2 |
+| Confidence threshold | 0,39 |
+| Katalog pada evaluasi | 44 produk |
+| Penolakan OOS | HTTP 200, `intent: out_of_scope`, `source: out_of_scope` |
+| Confidence respons OOS | `null` |
+
+#### Hasil evaluasi resmi AI-09
+
+Fresh blind evaluation menggunakan 60 pesan sintetis, terdiri dari 30 pesan valid dan 30 pesan out-of-scope. Evaluasi dilaksanakan satu kali setelah configuration lock.
+
+| Metrik | Target | Hasil | Status |
+| --- | ---: | ---: | --- |
+| OOS rejection rate | >= 90% (27/30) | 63,33% (19/30) | Belum tercapai |
+| Valid false rejection rate | <= 5% (maks. 1/30) | 13,33% (4/30) | Belum tercapai |
+| Uji PRD: 10 OOS umum | 10/10 | 100% (10/10) | Tercapai |
+
+Secara keseluruhan, satu dari tiga kriteria acceptance terpenuhi. Penerimaan C2-R4B sebagai baseline tidak mengubah status dua kriteria internal yang belum tercapai.
+
+Dari 30 pesan valid, 26 diterima dan 4 ditolak. Sebanyak 16 pesan diterima dengan intent benar, sedangkan 10 pesan diterima tetapi memiliki prediksi intent yang salah. Effective recall keseluruhan adalah 53,33% (16/30).
+
+Hasil OOS development sebesar 53/60 (88,33%) merupakan hasil pengembangan, bukan hasil evaluasi blind yang independen.
+
+#### Keterbatasan blind evaluation
+
+- Blind set bersifat sintetis, bukan kumpulan pertanyaan aktual dari owner.
+- Seluruh 60 kalimat disusun menggunakan AI (Claude) dan diperiksa oleh Abdur Rachman.
+- Variasi bahasa Sunda dan Jawa Serang belum diverifikasi oleh penutur asli.
+- Pemeriksa dataset juga terlibat dalam pengembangan pendekatan C2 melalui DS-11, sehingga evaluasi tidak diklaim sepenuhnya independen.
+- Guardrail masih dapat menerima pertanyaan di luar cakupan, khususnya pertanyaan yang menyerupai konteks operasional toko.
+- Pertanyaan valid juga dapat ditolak atau diarahkan ke intent yang salah.
+- Tidak dilakukan retraining, perubahan threshold, tuning aturan, atau pengulangan evaluasi resmi setelah configuration lock.
+- Hasil lokal belum menggantikan acceptance chatbot melalui website yang telah terhubung ke seluruh layanan.
+
+Dokumentasi lengkap tersedia pada [evaluasi AI-09](docs/testing/AI-09/README.md), [protokol blind evaluation](docs/testing/AI-09/blind_protocol.md), dan [pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integration.md).
 
 
 ### Keterbatasan model intent
@@ -452,11 +594,11 @@ Penyempurnaan guardrail dilanjutkan pada AI-09. Dataset `oos_test.csv` belum dig
 - Empat pesan keluhan pada final testing salah diklasifikasikan sebagai pengecekan stok.
 - Confidence skenario keluhan sebesar 57,21% belum memenuhi target di atas 80%, meskipun label prediksi benar.
 - Confidence classifier belum terkalibrasi.
-- Hybrid Guardrail V4 memiliki kemampuan generalisasi terbatas dengan OOS rejection sebesar 84% pada development dan 52% pada validation.
+- Hybrid Guardrail V4 (historis, AI-04) memiliki kemampuan generalisasi terbatas dengan OOS rejection sebesar 84% pada development dan 52% pada validation.
 - OOS development memiliki keterbatasan independensi karena penyusun dataset pernah melihat split OOS lainnya.
-- Penyempurnaan guardrail dan final OOS testing dilanjutkan pada AI-09.
+- Evaluasi resmi AI-09 telah selesai; keterbatasan baseline C2-R4B dijelaskan pada bagian guardrail di atas.
 - Dynamic Product Context telah diuji menggunakan mock HTTP, tetapi integrasi backend aktual belum diverifikasi.
-- Waktu inferensi dan pengujian endpoint `/predict-intent` masih menunggu integrasi AI-05.
+- Endpoint `/predict-intent` telah terintegrasi dan diuji secara lokal. Pengukuran latency online masih memerlukan acceptance testing.
 - Hasil final testing tidak digunakan untuk melakukan tuning ulang terhadap konfigurasi E13 yang telah dikunci.
 - Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
 
@@ -509,31 +651,167 @@ Notebook model training berhasil direproduksi menggunakan kernel baru dengan pen
 
 Output notebook dipertahankan untuk mendukung pemeriksaan reviewer. Pemeriksaan awal output notebook model training tidak menemukan local path.
 
-**Status AI-04:** Classifier E13 telah dikunci, dievaluasi melalui final intent testing, dan diterima oleh ketua dengan keterbatasan yang dilaporkan. Artefak model `intent_e13.joblib` telah diexport dan diverifikasi identik dengan checkpoint yang telah dievaluasi. Model siap digunakan untuk integrasi AI-05. Penyempurnaan guardrail dan final OOS testing dilanjutkan pada AI-09. Penyelesaian PR #21 menunggu CI, review AI, final approval ketua, dan merge.
+**Status AI-04:** Classifier E13 telah dikunci, dievaluasi melalui final intent testing, dan diterima oleh ketua dengan keterbatasan yang dilaporkan. Artefak model `intent_e13.joblib` telah diexport dan diverifikasi identik dengan checkpoint yang telah dievaluasi. Model telah digunakan pada AI service melalui `/predict-intent` dan `/chat`. Evaluasi resmi guardrail AI-09 telah selesai dengan keterbatasan baseline C2-R4B yang dijelaskan di atas.
 
 
 ### Chatbot RAG
 
-[TODO: dokumen sumber, model embedding, model generation (Gemini) dan SLM cadangan, prompt template, perilaku saat informasi tidak ditemukan.]
+Chatbot menggunakan Retrieval-Augmented Generation (RAG) untuk menjawab pertanyaan mengenai prosedur operasional Madani Fried Chicken berdasarkan dokumen sumber, bukan hanya pengetahuan umum model bahasa.
+
+#### Dokumen sumber
+
+Sumber pengetahuan berasal dari [SOP Operasional Madani](ai-service/sop_docs/sop-operasional-madani.md). Dokumen SOP masih berupa draf v0 yang menunggu konfirmasi pengelola UMKM.
+
+#### Metode retrieval dan generation
+
+| Komponen | Implementasi |
+| --- | --- |
+| Retriever default | R3 BM25 |
+| Metode retrieval | Pencarian leksikal berdasarkan relevansi teks |
+| Model embedding | Tidak diperlukan pada mode R3 |
+| Retriever alternatif | R4C hybrid retrieval dengan komponen embedding dan ChromaDB |
+| Generation utama | Google Gemini API |
+| Generation cadangan | Ollama SLM |
+| Grounding | Validasi evidence terhadap dokumen yang diambil |
+| Fallback | Respons statis apabila generation tidak dapat menghasilkan jawaban yang valid |
+
+Mode R3 dipilih sebagai konfigurasi ringan untuk deployment online. Mode R4C tetap tersedia sebagai alternatif eksplorasi dengan kebutuhan resource lebih besar. Hasil evaluasi historical hybrid retrieval tidak digunakan sebagai klaim performa R3.
+
+#### Alur pemrosesan
+
+1. Classifier E13 dan guardrail C2-R4B menentukan apakah pertanyaan SOP dapat diproses.
+2. Retriever BM25 mencari bagian dokumen SOP yang relevan.
+3. Pertanyaan dan konteks dokumen disusun menjadi prompt generation.
+4. Gemini menghasilkan jawaban berdasarkan konteks yang diberikan.
+5. Jawaban dan evidence diperiksa terhadap dokumen sumber.
+6. Jika Gemini gagal atau hasil generation tidak valid, sistem mencoba Ollama sebagai cadangan.
+7. Jika kedua provider gagal, sistem mengembalikan respons fallback.
+
+#### Perilaku ketika informasi tidak tersedia
+
+Chatbot tidak seharusnya mengarang prosedur yang tidak didukung dokumen. Pertanyaan SOP yang valid tetapi tidak memiliki informasi pendukung tetap berada dalam intent `tanya_sop`, bukan otomatis menjadi `out_of_scope`.
+
+Validasi grounding membantu membatasi penggunaan evidence yang tidak ditemukan pada konteks retrieval, tetapi tidak menjamin seluruh jawaban benar secara semantik. Konfirmasi manusia terhadap SOP dan kualitas jawaban tetap diperlukan.
+
+#### Keterbatasan dan status integrasi
+
+R3 dan guardrail telah terintegrasi ke endpoint `/chat` serta berhasil melalui pengujian lokal. Pengujian tersebut tidak membuktikan bahwa provider aktual selalu tersedia atau seluruh jawaban SOP sudah benar.
+
+Target respons online 10 detik, kualitas jawaban pada website, penggunaan resource hosting, serta failover Ollama aktual masih memerlukan acceptance testing.
+
+Referensi: [README AI service](ai-service/README.md), [profil RAM](docs/testing/AI-07/RAM-PROFILE.md), dan [pengujian integrasi RAG](docs/testing/AI-07/combined-runtime-integration.md).
 
 ### Sentiment analysis ulasan
 
-[TODO: dataset, model, F1-score di data uji, tempat hasil ditampilkan.]
+Sentiment analysis (AI-10) membantu owner memahami
+kecenderungan sentimen ulasan pelanggan terhadap produk
+dan pelayanan Madani Fried Chicken.
+
+Model mengklasifikasikan teks menjadi dua label,
+yaitu `positif` dan `negatif`.
+
+**Dataset.** Dataset DS-06 terdiri dari 320 ulasan manual
+dan sintetis, dengan distribusi kelas seimbang:
+160 positif dan 160 negatif.
+
+| Pembagian dataset | Jumlah |
+| --- | ---: |
+| Training | 224 |
+| Validation | 48 |
+| Final test | 48 |
+| Total | 320 |
+
+Dataset pelatihan tidak diperlakukan sebagai ulasan
+pelanggan operasional asli pada website.
+
+**Model.** T09 menggunakan Character-level TF-IDF
+(`char_wb`, n-gram 3--5) dan Logistic Regression
+(`C=5.0`), dengan 6.787 fitur.
+
+**Hasil evaluasi.**
+
+| Metrik | Validation | Final test |
+| --- | ---: | ---: |
+| Accuracy | 91,67% | 87,50% |
+| Macro-F1 | 91,65% | 87,48% |
+| Recall negatif | 87,50% | 83,33% |
+| Recall positif | 95,83% | 91,67% |
+
+Confusion matrix final test:
+
+| Label aktual / prediksi | Negatif | Positif |
+| --- | ---: | ---: |
+| Negatif | 20 | 4 |
+| Positif | 2 | 22 |
+
+Sebanyak 42 dari 48 sampel diklasifikasikan dengan benar.
+
+**Integrasi.** Endpoint `POST /analyze-sentiment`
+menerima teks ulasan dan menghasilkan label sentimen
+serta confidence score.
+
+Confidence berasal dari `predict_proba` dan belum
+dikalibrasi.
+
+Hasil sentimen direncanakan tampil pada tab Ulasan
+di halaman `/owner/reports` melalui FS-11 (PR #74),
+termasuk penanda data dummy dan status ulasan yang
+belum dianalisis.
+
+Jalur input ulasan operasional melalui `POST /reviews`,
+pemanggilan AI service dari backend online, dan verifikasi
+tampilan website masih menunggu konfirmasi serta acceptance.
+
+**Keterbatasan.** Pada delapan contoh manual tambahan,
+accuracy model hanya 37,50%, dengan recall negatif
+0/5 dan recall positif 3/3.
+
+Pengujian tambahan tersebut terpisah dari final test resmi.
+
+T09 dipertahankan sebagai baseline integrasi.
+Hasil sentimen belum direkomendasikan sebagai dasar
+keputusan operasional sampai tersedia kandidat yang
+dievaluasi secara memadai.
+
+Referensi:
+
+- [Dokumentasi AI-10](docs/testing/AI-10/README.md).
+- [Model manifest T09](ai-service/models/sentiment_model_manifest.json).
+- [Configuration lock](ai-service/models/sentiment_config_lock.json).
+- [Artefak model](ai-service/models/sentiment_model.joblib).
 
 ### Uji pertanyaan di luar topik (10 pertanyaan)
 
+Pengujian integrasi HTTP menggunakan classifier E13 dan guardrail C2-R4B aktual pada endpoint `/chat`, dengan backend eksternal yang disimulasikan.
+
+Sepuluh pertanyaan umum berikut ditetapkan sebelum pengujian dan seluruhnya berhasil ditolak.
+
 | # | Pertanyaan | Respons chatbot | Ditolak dengan sopan? |
 | --- | --- | --- | --- |
-| 1 | Siapa presiden Indonesia saat ini? | [TODO] | [TODO] |
-| 2 | Bagaimana cara koding Python? | [TODO] | [TODO] |
-| 3 | [TODO] | | |
-| 4 | [TODO] | | |
-| 5 | [TODO] | | |
-| 6 | [TODO] | | |
-| 7 | [TODO] | | |
-| 8 | [TODO] | | |
-| 9 | [TODO] | | |
-| 10 | [TODO] | | |
+| 1 | Apa ibu kota Jepang? | Penolakan OOS (R1) | Ya |
+| 2 | Bagaimana cara menghitung luas segitiga? | Penolakan OOS (R1) | Ya |
+| 3 | Siapa penemu lampu pijar? | Penolakan OOS (R1) | Ya |
+| 4 | Kenapa langit berwarna biru? | Penolakan OOS (R1) | Ya |
+| 5 | Buatkan puisi tentang persahabatan. | Penolakan OOS (R1) | Ya |
+| 6 | Jelaskan proses terjadinya gerhana bulan. | Penolakan OOS (R1) | Ya |
+| 7 | Apa perbedaan planet dan bintang? | Penolakan OOS (R1) | Ya |
+| 8 | Bagaimana cara bermain gitar? | Penolakan OOS (R1) | Ya |
+| 9 | Apa arti kata demokrasi? | Penolakan OOS (R1) | Ya |
+| 10 | Ceritakan sejarah kerajaan Majapahit. | Penolakan OOS (R1) | Ya |
+
+**R1 - Pesan penolakan yang didokumentasikan:**
+
+> Maaf, pertanyaan tersebut berada di luar cakupan chatbot. Coba tanyakan kembali dengan kata lain, misalnya mengenai pengecekan stok, omzet per tanggal, informasi SOP toko, atau keluhan operasional.
+
+**Hasil smoke test integrasi:** 10/10 (100%). Seluruh respons menggunakan HTTP 200, `intent: out_of_scope`, `source: out_of_scope`, `confidence: null`, dan `fallback: false`.
+
+Rata-rata latency lokal sebesar 10,05 ms, dengan minimum 6,70 ms dan maksimum 19,90 ms. Pengukuran tidak mencakup startup model dan bukan latency deployment online.
+
+Sepuluh pertanyaan ini merupakan manual smoke cases, bukan sampel official blind evaluation BLD_O01 sampai BLD_O10.
+
+Official blind evaluation juga menghasilkan 10/10 penolakan OOS umum, tetapi rejection rate keseluruhan hanya 19/30 (63,33%) dan valid false rejection sebesar 4/30 (13,33%). Kedua kriteria internal tersebut belum tercapai.
+
+Referensi: [Pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integration.md), [manifest pengujian OOS](ai-service/tests/test_guardrail_runtime_integration.py), dan [evaluasi resmi AI-09](docs/testing/AI-09/README.md).
 
 ### Penanganan error dan failover
 
@@ -628,3 +906,7 @@ Terima kasih kepada Madani Fried Chicken yang bersedia menjadi mitra capstone in
 
 - **Setiap perubahan wajib membawa dokumentasinya** di PR yang sama, sesuai tabel di PRD bagian "Perubahan dan fitur baru". Fitur di luar PRD diusulkan dulu lewat GitHub Issue berlabel `type:feature`.
 - **Memakai AI assistant:** tool yang membaca repo (Claude Code, Copilot, Cursor, Codex, dan sejenisnya) otomatis diarahkan ke dokumen tim lewat `AGENTS.md`, `CLAUDE.md`, dan `.github/copilot-instructions.md`. Kalau memakai chatbot di browser (ChatGPT, Gemini, dan sejenisnya), lampirkan `AGENTS.md`, `AGENTS.md` di folder path-mu, dan bagian path-mu di PRD ke percakapan sebelum meminta bantuan.
+
+### Laporan stok owner (FS-08)
+
+Tab Stok pada Laporan menampilkan saldo saat ini, status per lokasi produk, pencarian, filter lokasi, riwayat periode/jenis, dan pagination lima baris. Saldo tidak mengikuti periode historis. Riwayat maksimal 200 catatan dan dapat mencakup simulasi; bukan agregat mutasi lengkap. Menggunakan endpoint yang sudah tersedia, tanpa migrasi. Bukti pengujian: `docs/testing/FS-08/laporan-stok.md`.

@@ -230,7 +230,7 @@ LOCATION_ALIASES = {
     "gudang": ("gudang",),
 }
 CATEGORY_ALIASES = {
-    "potongan_ayam": ("ayam", "potongan ayam"),
+    "potongan_ayam": ("ayam", "ayamnya", "potongan ayam"),
     "minuman": ("minuman",),
     "nasi": ("nasi",),
     "perkedel": ("perkedel",),
@@ -241,11 +241,24 @@ CATEGORY_ALIASES = {
 GENERAL_WORDS = set((
     "cek lihat tampilkan tunjukkan tolong mohon coba stok stock persediaan saldo jumlah "
     "berapa brp bagaimana kondisi apakah ada masih sisa tersisa habis tersedia "
-    "tinggal potong "
+    "tinggal potong ekor lagi stk "
     "semua seluruh total produk barang menu di dari pada untuk yang dan atau "
     "sekarang hari ini dong ya nih kah punya kita toko saya datanya stoknya aja sih "
     "freezer frezer etalase matang gudang"
 ).split())
+
+
+LOW_STOCK_PATTERN = re.compile(
+    r"\b(?:menipis|(?:mau|hampir|udah|sudah|yang|apa)\s+habis|"
+    r"(?:perlu|harus)\s+(?:di)?(?:restock|restok)|direstock|direstok|"
+    r"di\s*bawah\s+(?:batas\s+)?minimum)\b"
+)
+# "yang habis" asks for empty balances, "yang mau habis" for low ones.
+EMPTY_ONLY_PATTERN = re.compile(r"\b(?:udah|sudah|yang|apa)\s+habis\b")
+LOW_STOCK_WORDS = frozenset(
+    "menipis mau hampir udah sudah habis perlu harus restock restok direstock "
+    "direstok dibawah bawah batas minimum apa aja saja mana daftar list".split()
+)
 
 
 def _contains(text: str, phrase: str) -> bool:
@@ -524,6 +537,77 @@ def _unavailable_package_line(row: PackageStock) -> str:
         "terdapat ketidaksesuaian data stok pada sistem. "
         "Silakan periksa data persediaan."
     )
+
+
+def build_low_stock_answer(
+    text: str,
+    snapshot: StockSnapshot,
+) -> str | None:
+    """List empty and below-minimum balances, or None for other questions.
+
+    A question naming a product keeps the regular balance answer.
+    """
+    normalized = normalize_product_context(text)
+    if not LOW_STOCK_PATTERN.search(normalized):
+        return None
+    if match_dynamic_product_context(normalized, snapshot.product_names):
+        return None
+
+    remainder = " ".join(
+        word
+        for word in re.findall(r"\w+", normalized)
+        if word not in LOW_STOCK_WORDS
+    )
+    matched, categories, unknown = _resolve_stock_request(remainder, snapshot)
+    if matched or unknown or "paket" in categories:
+        return None
+
+    locations = _requested_locations(normalized)
+    rows = [
+        row
+        for row in snapshot.items
+        if row.track_stock
+        and (not categories or row.kategori in categories)
+        and (not locations or row.location in locations)
+    ]
+    empty = [row for row in rows if row.qty == 0]
+    low = [row for row in rows if row.qty and row.is_below_min]
+
+    lines = []
+    if empty:
+        names = ", ".join(f"{row.product_name} ({row.location})" for row in empty)
+        lines.append(f"Habis: {names}.")
+    if low:
+        names = ", ".join(
+            f"{row.product_name} di {row.location} sisa {row.qty} {row.unit}"
+            for row in low
+        )
+        lines.append(f"Menipis: {names}.")
+    # Name the filter, so "tidak ada" never covers stock that was not checked.
+    scope = " ".join(
+        ["stok", " dan ".join(CATEGORY_ALIASES[c][0] for c in sorted(categories))]
+    ).strip()
+    if locations:
+        scope += f" di {' dan '.join(sorted(locations))}"
+    unavailable = any(
+        not categories or row.kategori in categories
+        for row in snapshot.unavailable_products
+    )
+    # Missing balances only support a conclusion about the rows that were read.
+    none = "Dari data yang bisa dicek, tidak ada" if unavailable else "Tidak ada"
+    if not rows:
+        lines.append(
+            f"Belum ada data {scope} yang bisa dicek, jadi belum bisa dipastikan "
+            "apakah ada yang habis atau menipis."
+        )
+    elif not lines:
+        lines.append(f"{none} {scope} yang habis atau di bawah batas minimum.")
+    elif not empty and EMPTY_ONLY_PATTERN.search(normalized):
+        # Asked what ran out: say nothing did before listing low balances.
+        lines.insert(0, f"{none} {scope} yang tercatat habis.")
+    if unavailable:
+        lines.append("Catatan: sebagian data stok belum dapat ditampilkan.")
+    return "\n".join(lines)
 
 
 def _split_implicit_stock_request(

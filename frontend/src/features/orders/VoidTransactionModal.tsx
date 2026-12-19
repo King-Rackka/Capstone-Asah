@@ -44,7 +44,7 @@ export default function VoidTransactionModal({ transaction, ojol, busy, error, a
       <p className="text-sm">#{transaction.id.slice(0, 8)} · {formatRupiah(Number(transaction.total))}</p>
       {sessionClosed
         ? <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Sesi tanggal transaksi ini sudah ditutup — pembatalan hanya melalui laporan owner. Transaksi pada sesi tertutup tidak bisa diubah agar laporan harian tetap akurat.</p>
-        : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Pembatalan dapat memengaruhi stok dan pencatatan kerugian sesuai aturan backend. Pastikan transaksi yang dipilih benar.</p>}
+        : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Stok tidak dikembalikan setelah pembatalan. Kerugian dicatat sesuai alasan pembatalan. Pastikan transaksi yang dipilih benar.</p>}
       {
         ojol
           ? <label className="block text-sm">Platform (opsional)<input

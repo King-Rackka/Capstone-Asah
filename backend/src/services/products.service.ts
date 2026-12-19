@@ -12,13 +12,13 @@ export interface ProductRow {
   track_stock: boolean;
 }
 
-export async function listProducts() {
+export async function listProducts(includeInactive = false) {
   const admin = supabaseAdmin();
-  const { data: products, error } = await admin
+  let query = admin
     .from('products')
-    .select('id, nama, kategori, unit, harga, is_active, track_stock')
-    .eq('is_active', true)
-    .order('nama');
+    .select('id, nama, kategori, unit, harga, is_active, track_stock');
+  if (!includeInactive) query = query.eq('is_active', true);
+  const { data: products, error } = await query.order('nama');
   if (error) throw error;
 
   const { data: thresholds, error: tErr } = await admin
@@ -104,7 +104,38 @@ export async function updateProduct(
     throw new AppError('VALIDATION_ERROR', 'Tidak ada perubahan yang dikirim');
   }
 
-  const { data, error } = await supabaseAdmin()
+  const admin = supabaseAdmin();
+  if (body.is_active === false) {
+    const { data: current, error: currentError } = await admin
+      .from('products')
+      .select('id, nama, unit, is_active')
+      .eq('id', id)
+      .maybeSingle();
+    if (currentError) throw currentError;
+    if (!current) throw new AppError('NOT_FOUND', 'Produk tidak ditemukan');
+
+    const product = current as { id: string; nama: string; unit: string; is_active: boolean };
+    if (product.is_active) {
+      const { data: balances, error: balanceError } = await admin
+        .from('stock_balances')
+        .select('location, qty')
+        .eq('product_id', id)
+        .gt('qty', 0);
+      if (balanceError) throw balanceError;
+
+      const positive = (balances ?? []) as { location: string; qty: number }[];
+      const total = positive.reduce((sum, row) => sum + Number(row.qty), 0);
+      if (total > 0) {
+        const locations = positive.map((row) => row.location).join(', ');
+        throw new AppError(
+          'PRODUCT_HAS_STOCK',
+          `Menu "${product.nama}" masih memiliki stok ${total} ${product.unit} di ${locations}. Kosongkan stok atau catat sisa etalase saat tutup toko sebelum menonaktifkan menu.`,
+        );
+      }
+    }
+  }
+
+  const { data, error } = await admin
     .from('products')
     .update(patch)
     .eq('id', id)

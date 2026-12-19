@@ -1,3 +1,4 @@
+import { StockReportPanel } from './StockReportPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode, WheelEvent } from 'react';
 import {
@@ -21,6 +22,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import api from '../../services/api';
+import { AssistantHistoryPanel, ForecastPanel, ReviewsPanel } from './ReportsInsightsPanels';
 
 type ApiResponse<T> = { success: true; data: T };
 type DailySales = { tanggal: string; jumlah_transaksi: number; total_omzet: number | string };
@@ -38,15 +40,15 @@ type TabId = 'sales' | 'products' | 'stock' | 'forecast' | 'reviews' | 'assistan
 const tabs: { id: TabId; label: string; icon: typeof BarChart3; ready: boolean; hint?: string }[] = [
   { id: 'sales', label: 'Penjualan', icon: TrendingUp, ready: true },
   { id: 'products', label: 'Produk', icon: ShoppingBag, ready: true },
-  { id: 'stock', label: 'Stok', icon: Package, ready: false, hint: 'Ringkasan stok dan pergerakan stok per periode.' },
-  { id: 'forecast', label: 'Prediksi', icon: Sparkles, ready: false, hint: 'Perkiraan kebutuhan stok harian dari model prediksi.' },
-  { id: 'reviews', label: 'Ulasan', icon: Star, ready: false, hint: 'Rangkuman sentimen dan ulasan pelanggan.' },
-  { id: 'assistant', label: 'Riwayat Asisten', icon: MessageSquareText, ready: false, hint: 'Riwayat pertanyaan yang diajukan ke Asisten Madani AI.' },
+  { id: 'stock', label: 'Stok', icon: Package, ready: true, hint: 'Ringkasan stok dan pergerakan stok per periode.' },
+  { id: 'forecast', label: 'Prediksi', icon: Sparkles, ready: true },
+  { id: 'reviews', label: 'Ulasan', icon: Star, ready: true },
+  { id: 'assistant', label: 'Riwayat Asisten', icon: MessageSquareText, ready: true },
 ];
 
 const card = 'min-w-0 rounded-2xl border border-gray-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6';
 const iconButton = 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-45';
-const zoomButton = 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40';
+const zoomButton = 'inline-flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40';
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand';
 
 const money = (value: number) => new Intl.NumberFormat('id-ID', {
@@ -121,7 +123,7 @@ function EmptyState({ icon, title, text }: { icon: ReactNode; title: string; tex
   return (
     <div className="grid min-h-44 place-items-center rounded-xl bg-gray-50/80 px-5 py-10 text-center">
       <div>
-        <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white text-gray-400 shadow-sm">{icon}</span>
+        <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-white text-gray-600 shadow-sm">{icon}</span>
         <p className="mt-3.5 text-sm font-medium text-gray-700">{title}</p>
         {text && <p className="mx-auto mt-1.5 max-w-sm text-xs leading-5 text-gray-500">{text}</p>}
       </div>
@@ -373,6 +375,8 @@ function TrendChart({ rows }: { rows: DayRow[] }) {
 }
 
 function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Map<number, number> }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const initialScrollDone = useRef(false);
   const hours = Array.from({ length: 24 }, (_, hour) => hour);
   const [selected, setSelected] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -383,6 +387,17 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
     ? hours.filter((hour) => (sales.get(hour) ?? 0) === peakQty)
     : [];
   const peak = peakHours[0] ?? 0;
+  // Centre the initial viewport on the busiest available hour; preserve user scroll afterwards.
+  useEffect(() => {
+    if (initialScrollDone.current) return;
+    const viewport = viewportRef.current;
+    const chart = viewport?.firstElementChild as HTMLElement | null;
+    if (!viewport || !chart) return;
+    const active = sales.size ? sales : frying;
+    const busiest = [...active].reduce((best, entry) => entry[1] > best[1] ? entry : best, [0, 0]);
+    viewport.scrollLeft = Math.max(0, ((busiest[0] + 0.5) / 24) * chart.offsetWidth - viewport.clientWidth / 2);
+    initialScrollDone.current = true;
+  }, [sales, frying]);
   const shown = selected ?? peak;
   const hh = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
   const bar = (value: number) => `${value ? Math.max((value / max) * 100, 4) : 0}%`;
@@ -433,8 +448,8 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
         </div>
       </div>
 
-      <div className="w-full overflow-x-auto pb-1">
-        <div style={{ width: `${zoom * 100}%`, minWidth: '100%' }}>
+      <div ref={viewportRef} className="w-full overflow-x-auto pb-1">
+        <div style={{ width: `${zoom * 100}%`, minWidth: `${1160 * zoom}px` }}>
           <div
             className="flex h-44 select-none items-end gap-1 border-b border-gray-200 px-1"
             role="group"
@@ -471,7 +486,7 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
               return (
                 <span key={hour} className="relative h-4 min-w-0 flex-1">
                   {hour % labelInterval === 0 && (
-                    <span className={`absolute left-1/2 -translate-x-1/2 text-[10px] text-gray-500 ${zoom >= 1.5 || hour % 6 === 0 ? '' : 'hidden sm:block'}`}>
+                    <span className="absolute left-1/2 -translate-x-1/2 text-[10px] text-gray-500">
                       {String(hour).padStart(2, '0')}
                     </span>
                   )}
@@ -483,7 +498,7 @@ function HourlyChart({ sales, frying }: { sales: Map<number, number>; frying: Ma
       </div>
 
       <p className="mt-2.5 text-xs leading-relaxed text-gray-500">
-        Geser atau sentuh batang untuk melihat detail per jam. Perbesar grafik jika batang terasa rapat di layar kecil.
+        Geser grafik ke samping untuk memilih jam. Sentuh batang untuk melihat detail penjualan dan penggorengan.
       </p>
     </div>
   );
@@ -548,6 +563,7 @@ export default function ReportsPage() {
   const [hourlyFrying, setHourlyFrying] = useState<HourlyFrying[]>([]);
   const [cancelled, setCancelled] = useState<CancelledTransaction[]>([]);
   const [dataContoh, setDataContoh] = useState(false);
+  const [auxRefresh, setAuxRefresh] = useState(0);
   const requestId = useRef(0);
 
   const load = useCallback(async () => {
@@ -646,6 +662,7 @@ export default function ReportsPage() {
   const visibleDayRows = showAllDays ? dayRows : dayRows.slice(0, 7);
   const visibleCancelled = showAllCancelled ? cancelled : cancelled.slice(0, 5);
   const activeTab = tabs.find((item) => item.id === tab) ?? tabs[0];
+  const usesSalesData = tab === 'sales' || tab === 'products';
 
   const exportCsv = () => {
     const rows = [['Tanggal', 'Transaksi', 'Omzet'], ...dailyChart.map((row) => [row.date, String(row.transactions), String(row.amount)])];
@@ -679,8 +696,8 @@ export default function ReportsPage() {
           </div>
           <p className="mt-1 text-xs leading-relaxed text-gray-500 sm:text-sm">
             Pantau penjualan & operasional · <span className="font-medium text-gray-700">{labelRange}</span>
-            {updatedAt && !loading && (
-              <span className="block text-gray-400 sm:inline">
+            {usesSalesData && updatedAt && !loading && (
+              <span className="block text-gray-600 sm:inline">
                 {' '}
                 · diperbarui {updatedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
               </span>
@@ -713,8 +730,8 @@ export default function ReportsPage() {
           </div>
           <button
             type="button"
-            onClick={() => void load()}
-            disabled={loading}
+            onClick={() => (usesSalesData ? void load() : setAuxRefresh((key) => key + 1))}
+            disabled={!activeTab.ready || (usesSalesData && loading)}
             aria-label="Perbarui laporan"
             title="Perbarui laporan"
             className={iconButton}
@@ -724,7 +741,7 @@ export default function ReportsPage() {
           <button
             type="button"
             onClick={exportCsv}
-            disabled={loading || !!error || totals.transactions === 0}
+            disabled={!usesSalesData || loading || !!error || totals.transactions === 0}
             aria-label="Unduh CSV"
             className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#A0251B] px-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-45 sm:px-4"
           >
@@ -813,7 +830,7 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <div id="report-panel" role="tabpanel" aria-labelledby={`report-tab-${tab}`} aria-busy={loading} className="space-y-5">
+      <div id="report-panel" role="tabpanel" aria-labelledby={`report-tab-${tab}`} aria-busy={usesSalesData && loading} className="space-y-5">
         {!activeTab.ready && (
           <section className={card}>
             <EmptyState
@@ -824,7 +841,7 @@ export default function ReportsPage() {
           </section>
         )}
 
-        {activeTab.ready && error && (
+        {activeTab.ready && usesSalesData && error && (
           <div
             role="alert"
             className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"
@@ -836,7 +853,7 @@ export default function ReportsPage() {
           </div>
         )}
 
-        {activeTab.ready && loading && !error && (
+        {activeTab.ready && usesSalesData && loading && !error && (
           <>
             <SkeletonCard height="h-72" />
             <div className={twoColumns}>
@@ -878,8 +895,8 @@ export default function ReportsPage() {
 
               <section className={card}>
                 <CardHeader title="Produk terlaris" note={`Pada ${labelRange}`} icon={<ShoppingBag size={18} className="text-brand" />} />
-                {periodItems.length ? (
-                  <ProductList items={periodItems} limit={5} />
+                {periodItems.some((item) => Number(item.qty) > 0) ? (
+                  <ProductList items={periodItems.filter((item) => Number(item.qty) > 0)} limit={5} />
                 ) : (
                   <EmptyState icon={<ShoppingBag size={20} />} title="Belum ada produk terjual" text="Belum ada penjualan pada periode ini." />
                 )}
@@ -910,7 +927,7 @@ export default function ReportsPage() {
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {visibleDayRows.map((row) => (
-                        <tr key={row.date} className={row.amount === 0 ? 'text-gray-400' : 'text-gray-700'}>
+                        <tr key={row.date} className={row.amount === 0 ? 'text-gray-600' : 'text-gray-700'}>
                           <td className="px-4 py-3.5 sm:px-6">
                             <span className="whitespace-nowrap">{parseDate(row.date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
                             {row.date === bestDate && (
@@ -1064,6 +1081,11 @@ export default function ReportsPage() {
             )}
           </section>
         )}
+
+        {tab === 'stock' && <StockReportPanel key={`${range.from}-${range.to}-${auxRefresh}`} from={range.from} to={range.to} refreshKey={auxRefresh} />}
+        {tab === 'forecast' && <ForecastPanel refreshKey={auxRefresh} />}
+        {tab === 'reviews' && <ReviewsPanel from={range.from} to={range.to} refreshKey={auxRefresh} />}
+        {tab === 'assistant' && <AssistantHistoryPanel from={range.from} to={range.to} refreshKey={auxRefresh} />}
       </div>
     </section>
   );

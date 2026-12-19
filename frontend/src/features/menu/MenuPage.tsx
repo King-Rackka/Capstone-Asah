@@ -127,6 +127,7 @@ export default function MenuPage() {
         const data = await getMenuData(
           accessToken,
           controller.signal,
+          true,
         );
 
         if (controller.signal.aborted) return;
@@ -365,8 +366,8 @@ export default function MenuPage() {
       await updatePackageRecipe(id, item.items.map(component => ({
         product_id: component.component_product_id, qty: component.qty,
       })), accessToken);
-      if (existing && !item.is_active) {
-        await updateProduct(id, { is_active: false }, accessToken);
+      if (existing && item.is_active !== existing.is_active) {
+        await updateProduct(id, { is_active: item.is_active }, accessToken);
       }
     } catch (error) {
       handleClosePackageModal();

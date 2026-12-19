@@ -53,4 +53,8 @@ router.get('/current', async (_req, res) => {
   ok(res, await storeService.currentSession());
 });
 
+router.get('/closing-items', async (_req, res) => {
+  ok(res, { items: await storeService.closingItems() });
+});
+
 export default router;

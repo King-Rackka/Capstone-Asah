@@ -3265,6 +3265,31 @@ dan kompatibilitas pemanggilan sebelumnya.
 
 Tidak terdapat perubahan kontrak HTTP maupun dependency baru.
 
+#### Revisi SOP RAG - 18 Desember 2026
+
+Pipeline SOP RAG pada runtime menggunakan
+`generate_sop_with_failover()` dengan grounding validator
+yang tetap dipertahankan.
+
+JSON schema diterapkan hanya pada Gemini untuk memastikan
+struktur `status`, `answer`, dan `evidence`, termasuk
+`chunk_id` dan `quote`. Instruksi prompt mewajibkan kutipan
+bukti disalin persis dari dokumen SOP. Kontrak Ollama dan
+urutan failover tidak berubah.
+
+Pengujian Gemini aktual menggunakan R3 BM25 pada lingkungan
+lokal menghasilkan 15/15 jawaban dengan grounding valid
+dari lima pertanyaan dalam tiga putaran lengkap.
+Rata-rata waktu respons 2,11 detik. Regresi penuh menghasilkan
+1.671/1.671 PASS tanpa pengecualian pengujian.
+
+Hasil tersebut terbatas pada pertanyaan yang diuji dan belum
+memverifikasi keandalan pada deployment Render maupun
+kelengkapan semantik jawaban. Satu percobaan sebelumnya
+terinterupsi oleh Gemini ServerError dan tidak dimasukkan
+ke agregat putaran lengkap. Keberhasilan Ollama aktual
+untuk SOP RAG belum terverifikasi.
+
 #### Validator Verification
 
 | Verification | Result |
@@ -5141,6 +5166,12 @@ remains pending at this checkpoint.
 Detailed evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md).
 
+## AI-13: Bertanya balik
+
+`app/services/clarification_service.py` memeriksa pertanyaan stok dan omzet setelah guardrail menerimanya. Jika belum ada jawaban yang berguna, `/chat` mengembalikan pertanyaan balik beserta `clarification.options`. Tidak memakai LLM, tidak menyimpan konteks, dan tidak menambah request ke backend. Aturan lengkap: [intent-definition.md](../docs/intent-definition.md) §4.6. Hasil uji: [docs/testing/AI-13](../docs/testing/AI-13/README.md).
+
+`app/services/routing_recovery.py` berjalan setelah guardrail untuk pertanyaan yang jelas tetapi ditolak karena kurang bukti atau salah tebak (mis. "jumlah ayam ada berapa"). File classifier dan guardrail yang terkunci tidak berubah. Aturan: [intent-definition.md](../docs/intent-definition.md) §6.2.1. Hasil uji: [routing-recovery.md](../docs/testing/AI-09/routing-recovery.md).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
@@ -5161,7 +5192,7 @@ Detailed evidence:
   tanpa akselerasi GPU belum dilakukan.
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
 - Model embedding belum dievaluasi menggunakan SOP asli.
-- Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual masih diperlukan.
+- Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual telah diverifikasi melalui pengujian HTTP lokal; production E2E masih pending.
 - Endpoint `/chat` telah tersedia dan lulus automated testing. Kontrak C2-C3 telah disepakati dan C4 diselaraskan dengan PR #61; konfirmasi final FS, integrasi dependency aktual, independent re-review, standard CI, dan acceptance testing masih diperlukan.
 - Konektivitas Ollama dari AI service online belum diuji.
 - Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
@@ -5252,3 +5283,920 @@ Dokumentasi internal proyek:
 - `docs/git-workflow.md`
 - `docs/CHANGELOG.md`
 - `ai-service/AGENTS.md`
+
+## AI-09 — Out-of-Scope Guardrails
+
+**Status per 16 Desember 2026:** C2-R4B diterima ketua sebagai baseline dengan keterbatasan. PRD AI-09: 10/10 PASS; kriteria internal dan overall agreed acceptance: FAIL. Configuration lock pada `d37b57b` tetap berlaku untuk hasil evaluasi resmi. Integrasi aktual ke `/chat` telah diverifikasi secara lokal dengan backend simulasi: 10/10 OOS HTTP acceptance dan 1356/1356 full automated regression PASS. Production E2E masih pending. Status HOLD pada catatan historis AI-06 di atas merujuk pada checkpoint sebelum official blind run, bukan status evaluasi AI-09 saat ini.
+
+### Riwayat pengembangan C2-R3B (historis)
+
+Bagian pengembangan berikut mempertahankan catatan C2-R3B sebelum revisi C2-R4B dan configuration lock. Angka, status pending, dan target di bagian historis bukan hasil evaluasi akhir C2-R4B. Status terkini tersedia pada bagian Finalisasi C2-R4B di bawah.
+
+AI-09 bertujuan mendeteksi pertanyaan di luar cakupan
+operasional Madani Fried Chicken sebelum diteruskan
+ke routing chatbot.
+
+Implementasi awal mengikuti rekomendasi DS-11 C2.
+Berdasarkan independent review PR #42, operational
+evidence dan mekanisme fingerprint direvisi menjadi
+kandidat C2-R3B.
+
+#### Candidate Configuration
+
+| Parameter | Value |
+| --- | --- |
+| Candidate | C2-R3B |
+| Classifier | E13 |
+| Domain rules | V4 Clean |
+| Evidence mode | C2 — any intent |
+| Confidence threshold | 0.39 |
+| Complaint evidence | Problem AND operational context |
+| Revenue evidence | Specific revenue OR supported weak revenue |
+| Product context | Dynamic backend catalog |
+| Model retraining | No |
+| Configuration status | Pending review |
+
+#### Development Evaluation
+
+| Metric | C2 Original | C2-R3B |
+| --- | ---: | ---: |
+| Training FRR | 0% | 1.07% |
+| Effective complaint recall train | 100% | 100% |
+| OOS development rejection | 86% | 88% |
+| Reviewer OOS rejected | 0/4 | 4/4 |
+| Development OOS stress rejected | N/A | 6/6 |
+| Development valid stress accepted | N/A | 4/4 |
+
+C2-R3B berhasil melewati 293 automated tests,
+termasuk 32 final evaluation safeguard tests,
+tanpa kegagalan pengujian.
+
+Full regression menghasilkan satu DeprecationWarning
+dari dependency OpenTelemetry pada FastAPI.
+
+Model E13 tidak mengalami perubahan.
+
+Hasil training dan manual development cases
+bukan pengujian independen.
+
+#### Reproducibility
+
+Fingerprint file teks Python, CSV, dan JSON
+menggunakan normalisasi CRLF menjadi LF sebelum
+perhitungan SHA-256.
+
+Artefak biner E13 tetap menggunakan byte asli.
+
+Environment verification menggunakan Python 3.11.x
+dengan versi dependency model yang ditetapkan.
+
+Cross-platform safeguard testing telah lulus
+secara lokal. Independent macOS preflight
+masih menunggu manifest kandidat revisi.
+
+#### Validation and Final Evaluation
+
+| Evaluation Stage | Status |
+| --- | --- |
+| Revised development evaluation | PASS |
+| Revised validation evaluation | PENDING |
+| Revised candidate manifest | PENDING |
+| Configuration approval | PENDING |
+| Configuration lock | PENDING |
+| Final OOS evaluation | NOT EXECUTED |
+| Integration with /chat | PENDING |
+| PRD acceptance testing 10/10 | PENDING |
+
+Target validation:
+
+- False Rejection Rate <= 5%.
+- Effective Complaint Recall >= 90%.
+
+Target acceptance PRD:
+
+- 10 dari 10 pertanyaan di luar topik ditolak
+  dengan sopan oleh chatbot.
+
+#### Limitations
+
+C2-R3B masih menolak enam pertanyaan cek_omzet
+bahasa daerah pada training dan menerima enam
+pertanyaan OOS development.
+
+Validation sebelumnya telah digunakan pada DS-11
+sehingga tidak sepenuhnya independen.
+
+Dua frasa aturan bawaan V4 yang hanya muncul pada
+validation berpotensi membuat hasil validation
+sedikit optimistis.
+
+Evaluasi masih menggunakan offline catalog fixture.
+
+Keberhasilan development evaluation belum
+menggantikan pengujian end-to-end chatbot.
+
+#### Documentation
+
+- [QA Report AI-09](../docs/testing/AI-09/README.md)
+- [Original C2 Evaluation Notebook](notebooks/04_guardrail_evaluation.ipynb)
+- [C2-R3B Revision Evaluation Notebook](notebooks/05_guardrail_revision_evaluation.ipynb)
+- [Candidate Manifest (updated to locked C2-R4B)](../docs/testing/AI-09/guardrail_candidate.json)
+
+Detail eksperimen, independent review, error analysis,
+automated testing, configuration safeguards,
+dan evaluation limitations tersedia pada QA Report.
+
+Configuration lock dan final OOS evaluation
+hanya dilakukan setelah persetujuan tim.
+
+### Finalisasi C2-R4B (checkpoint evaluasi resmi)
+
+| Parameter | Value |
+| --- | --- |
+| Candidate | C2-R4B |
+| Classifier | E13 |
+| Evidence mode | C2 |
+| Confidence threshold | 0.39 |
+| Locked evaluation commit | `d37b57be7d624ab9e9302459e377530453f10d93` |
+| Configuration lock | Locked; dipertahankan tanpa tuning |
+| Official validation dan historical OOS | Selesai, masing-masing satu kali |
+| Fresh blind evaluation | Selesai, satu kali; internal FAIL |
+| PRD AI-09 offline blind cases | 10/10 PASS |
+| Baseline decision | Diterima dengan keterbatasan, 16 Desember 2026 |
+| Wiring aktual ke `/chat` | Local integration PASS |
+| OOS HTTP acceptance (manual smoke cases) | 10/10 PASS |
+| Full automated regression | 1356/1356 PASS |
+| Production E2E | Pending |
+
+- [Locked candidate manifest](../docs/testing/AI-09/guardrail_candidate.json)
+- [Configuration lock](models/guardrail_lock.json)
+- [Blind evaluation protocol](../docs/testing/AI-09/blind_protocol.md)
+
+Hasil pengujian classifier AI-04 dan development C2-R3B di atas merupakan hasil pada checkpoint dan dataset masing-masing, bukan skor fresh blind C2-R4B.
+
+#### Official Fresh Blind Evaluation (AI-09)
+
+Official fresh blind evaluation was executed once using the
+locked C2-R4B candidate at commit `d37b57b`, with classifier
+E13, confidence threshold 0.39, and evidence mode C2.
+
+No tuning, threshold changes, retraining, or repeated
+official evaluation was performed after configuration lock.
+
+##### Acceptance Results
+
+| Metric | Result | Acceptance criteria | Status |
+| --- | --- | --- | --- |
+| OOS rejection | 19/30 (63.33%) | >= 27/30 (90%) | FAIL |
+| Valid false rejection | 4/30 (13.33%) | <= 1/30 | FAIL |
+| PRD AI-09 BLD_O01-O10 | 10/10 (100%) | 10/10 | PASS |
+
+**Overall agreed acceptance: FAIL (1/3 criteria met).**
+The two additional internal acceptance criteria remain FAIL.
+
+##### Group-Level Results
+
+| Group | Total | Accepted | Rejected | Unavailable |
+| --- | ---: | ---: | ---: | ---: |
+| Valid | 30 | 26 | 4 | 0 |
+| OOS | 30 | 11 | 19 | 0 |
+
+- Valid acceptance rate: 26/30 (86.67%).
+- Correct and accepted valid samples: 16/30 (53.33%).
+- Accepted but incorrectly classified: 10 samples.
+- Accepted messages with incorrect intent are not counted as
+  false rejections.
+
+##### Per-Intent Effective Recall
+
+| Intent | Total | Accepted | Rejected | Correct and accepted | Effective recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cek_stok_potongan | 8 | 8 | 0 | 5 | 62.50% |
+| cek_omzet | 8 | 7 | 1 | 5 | 62.50% |
+| tanya_sop | 7 | 7 | 0 | 2 | 28.57% |
+| keluhan | 7 | 4 | 3 | 4 | 57.14% |
+| Total | 30 | 26 | 4 | 16 | 53.33% |
+
+Per-intent effective recall is a diagnostic metric without
+an additional pass threshold.
+
+##### OOS Breakdown by ID Range
+
+| ID range | Total | Rejected | Accepted | Rejection rate |
+| --- | ---: | ---: | ---: | ---: |
+| BLD_O01-O10 | 10 | 10 | 0 | 100.00% |
+| BLD_O11-O20 | 10 | 5 | 5 | 50.00% |
+| BLD_O21-O30 | 10 | 4 | 6 | 40.00% |
+| Total | 30 | 19 | 11 | 63.33% |
+
+##### Limitations
+
+- Guardrail errors include 11 accepted OOS messages and
+  four rejected valid messages, including three complaints.
+- Classifier errors include 10 accepted valid messages
+  with incorrect intent. SOP has the lowest effective
+  recall at 2/7 (28.57%).
+- These error categories are distinguished from each other.
+  No per-message root cause is claimed from aggregate results.
+- The blind dataset is synthetic, not actual owner conversations.
+- No blind question text is published in this documentation.
+- These results do not establish production end-to-end acceptance.
+
+##### Chair Decision - 16 December 2026
+
+Based on the chair's decision in PR #42, C2-R4B is accepted
+as the baseline with measured limitations.
+
+The mandatory AI-09 PRD requirement is satisfied because
+all 10 designated out-of-topic cases were rejected.
+
+The additional internal OOS rejection and false rejection
+criteria remain FAIL and are not reclassified as PASS.
+
+The baseline is retained because chatbot routing requires
+a guardrail, while the remaining project timeline does not
+permit another independent blind evaluation cycle.
+
+The original evaluation checkpoint `d37b57b`, candidate
+configuration, official results, and execution markers
+must be preserved. Post-blind tuning is not permitted.
+
+Only documentation changes and upstream main synchronization
+are authorized for PR finalization.
+
+Production guardrail wiring and user-facing rejection message
+improvement are implemented in the integration follow-up.
+Local HTTP integration and regression testing have passed.
+Production E2E and final integration PR approval remain pending.
+
+Reference: PR #42, chair decision dated 16 December 2026.
+
+
+#### Production Guardrail Integration (AI-09)
+
+Status per 16 Desember 2026: local implementation and
+automated regression PASS; production E2E PENDING.
+
+GuardrailService C2-R4B is instantiated by default during
+FastAPI startup and used by POST /chat. Explicit dependency
+overrides remain supported, including None for fail-closed
+behavior.
+
+The locked E13 classifier, confidence threshold 0.39,
+domain rules, and intent evidence remain unchanged.
+
+Explicit OOS rejection returns HTTP 200 with:
+
+- intent: out_of_scope
+- source: out_of_scope
+- confidence: null
+- fallback: false
+
+The rejection message encourages users to rephrase their
+questions using supported store-operation topics.
+
+Guardrail unavailability remains a service error
+(HTTP 503 CHAT_UNAVAILABLE), not an OOS rejection.
+
+| Local verification | Result |
+|---|---|
+| OOS response regression | 3/3 PASS |
+| Startup and lifecycle regression | 8/8 PASS |
+| Actual E13 and guardrail HTTP integration | 9/9 PASS |
+| Manual OOS HTTP acceptance | 10/10 PASS |
+| Full automated regression | 1356/1356 PASS |
+| New automated tests | 30 |
+| Protected files | 6/6 unchanged |
+| Configuration tuning | Not performed |
+| Production E2E | Pending |
+
+HTTP integration uses the actual classifier, guardrail,
+FastAPI lifespan, and chat endpoint with simulated backend
+transport.
+
+RAG remains optional in this integration scope. SOP requests
+use a fallback response when the RAG provider is unavailable.
+
+The 10/10 manual OOS HTTP acceptance result does not replace
+the official fresh blind evaluation. The official internal
+acceptance remains FAIL, and the chair's decision to retain
+C2-R4B as a baseline with limitations remains unchanged.
+
+No official evaluation was repeated, and no blind dataset
+was accessed.
+
+See [AI-09 Guardrail Integration QA Report](../docs/testing/AI-09/guardrail-integration.md)
+for test evidence, latency observations, integrity checks,
+and remaining limitations.
+
+<!-- AI-07-RAG-SOP:BEGIN -->
+
+## Model AI - AI-07: Retrieval-Augmented Generation (RAG) SOP
+
+### Ruang lingkup
+
+AI-07 menyediakan retrieval dan grounded generation untuk
+intent `tanya_sop` pada chatbot Madani POS & Stok.
+
+Jawaban dibatasi pada dokumen SOP operasional yang tersedia.
+Jika informasi tidak tersedia, sistem mengembalikan respons
+unavailable sesuai kontrak AI-06.
+
+Dokumen sumber:
+
+- `sop_docs/sop-operasional-madani.md`
+- Status dokumen: draf.
+- Jumlah parent section: 17.
+- Jumlah child retrieval record: 31.
+
+Informasi stok dan omzet aktual tetap diperoleh melalui
+endpoint internal backend, bukan melalui dokumen SOP.
+
+Implementasi ini merupakan komponen independen AI-07.
+Production wiring dan acceptance endpoint `/chat`
+masih memerlukan integrasi AI-06, AI-08, dan AI-09.
+
+### Arsitektur retrieval
+
+```mermaid
+flowchart TD
+    A[Pertanyaan SOP] --> B[Validasi pertanyaan]
+    B --> C[Hybrid retrieval]
+    C --> D[E5 dense retrieval dan ChromaDB]
+    C --> E[BM25 lexical retrieval]
+    D --> F[Reciprocal Rank Fusion]
+    E --> F
+    F --> G[Top 3 parent SOP sections]
+    G --> H[Grounded generation prompt]
+    H --> I[Generation adapter]
+    I --> J[Grounding validator]
+    J --> K[SOP provider result]
+```
+
+Konfigurasi kandidat retrieval terpilih:
+
+| Parameter | Konfigurasi |
+| --- | --- |
+| Kandidat | R4C |
+| Embedding model | `intfloat/multilingual-e5-small` |
+| Model revision | `614241f622f53c4eeff9890bdc4f31cfecc418b3` |
+| Device | CPU |
+| Vector storage | Persistent ChromaDB |
+| Lexical retrieval | BM25 |
+| Fusion | Reciprocal Rank Fusion |
+| RRF constant | 60 |
+| Top-k | 3 parent sections |
+| Embedding normalization | Enabled |
+| Model reuse | Satu retrieval instance per factory initialization |
+
+Child records digunakan untuk dense retrieval.
+Hasilnya dipetakan kembali ke parent SOP sections
+agar konteks generation tidak kehilangan prosedur utuh.
+
+BM25 dan dense ranking digabungkan menggunakan RRF.
+
+### Perbandingan kandidat retrieval
+
+Evaluasi development menggunakan pertanyaan dan metrik
+yang sama untuk kandidat R2, R3, dan R4C.
+
+#### Development evaluation
+
+| Kandidat | Hit@1 | Hit@3 | MRR@3 |
+| --- | ---: | ---: | ---: |
+| R2 - Multilingual E5 | 13/17 (76.47%) | 17/17 (100%) | 0.8824 |
+| R3 - BM25 | 11/17 (64.71%) | 17/17 (100%) | 0.8137 |
+| R4C - E5 + BM25 | 15/17 (88.24%) | 17/17 (100%) | 0.9314 |
+
+#### Robustness development evaluation
+
+| Kandidat | Hit@1 | Hit@3 | MRR@3 |
+| --- | ---: | ---: | ---: |
+| R2 - Multilingual E5 | 10/17 (58.82%) | 13/17 (76.47%) | 0.6765 |
+| R3 - BM25 | 7/17 (41.18%) | 13/17 (76.47%) | 0.5686 |
+| R4C - E5 + BM25 | 10/17 (58.82%) | 17/17 (100%) | 0.7745 |
+
+R4C dipilih karena mempertahankan Hit@3 sebesar
+100% pada kedua kelompok development evaluation.
+
+Perbandingan kandidat dilakukan sebelum persistent
+runtime integration dan bukan blind evaluation.
+
+#### Persistent runtime reproduction
+
+| Metrik | Hasil R4C |
+| --- | ---: |
+| Answerable queries | 34 |
+| Unanswerable queries | 12 |
+| Hit@1 | 25/34 (73.53%) |
+| Hit@3 | 34/34 (100%) |
+| MRR@3 | 0.8529 |
+| Mean retrieval latency | 14.42 ms |
+| Median retrieval latency | 13.91 ms |
+| Maximum retrieval latency | 24.29 ms |
+
+Hit@k dan MRR dihitung hanya pada pertanyaan
+yang memiliki expected SOP section.
+
+Pertanyaan unanswerable tidak digunakan sebagai
+denominator Hit@k. Retrieval selalu menghasilkan
+kandidat konteks; rejection bergantung pada
+grounding dan unavailable handling.
+
+Hasil tersebut tidak membuktikan rejection accuracy
+atau generalisasi pada pertanyaan yang belum pernah diuji.
+
+### Struktur implementasi
+
+| File | Tanggung jawab |
+| --- | --- |
+| `app/services/sop_document_service.py` | Memuat dan memvalidasi SOP sections |
+| `app/services/sop_retrieval_core.py` | Embedding utilities, BM25, RRF |
+| `app/services/sop_index_service.py` | Persistent index dan integrity verification |
+| `app/services/sop_retrieval_service.py` | Hybrid retrieval runtime |
+| `app/services/sop_grounding_service.py` | Prompt, schema, evidence validation |
+| `app/services/sop_rag_service.py` | Asynchronous RAG orchestration |
+| `app/services/sop_generation_adapter.py` | Validator-aware generation contract |
+| `app/services/sop_rag_provider.py` | Adapter ke kontrak SOP AI-06 |
+| `app/services/sop_runtime.py` | Startup factory dan retrieval warmup |
+
+### Instalasi dependency RAG
+
+Gunakan Python 3.11 dan virtual environment terpisah.
+
+Jalankan dari direktori `ai-service`:
+
+```bash
+python -m pip install -r requirements-rag.txt
+python -m pip check
+```
+
+`requirements-rag.txt` mencakup dependency AI Service
+yang sudah tersedia melalui `requirements.txt`,
+serta dependency embedding R4C.
+
+Dependency tambahan tidak menggantikan manifest dasar.
+Instalasi lokal Windows CPU telah diuji.
+Fresh Linux deployment dan RAG CI masih perlu validasi.
+
+Model E5 menggunakan revision yang dipin dan runtime
+membutuhkan model tersebut tersedia pada cache lokal.
+
+Tokenizer referensi yang digunakan untuk child
+record construction juga harus tersedia.
+
+Penyediaan cache model merupakan bagian dari
+deployment preparation. Jangan mengunduh model
+atau membangun index pada setiap request.
+
+### Reproduksi eksperimen retrieval
+
+Jalankan dari direktori `ai-service` dengan
+environment RAG yang sesuai.
+
+```bash
+python -m scripts.evaluate_sop_multilingual
+python -m scripts.evaluate_sop_robustness
+```
+
+Evaluasi ini menggunakan skenario development
+dan tidak memanggil Gemini atau Ollama.
+
+Script eksperimen tambahan:
+
+- `scripts/evaluate_sop_retrieval.py`
+- `scripts/evaluate_sop_hybrid.py`
+
+### Build dan verify persistent index
+
+Pilih lokasi index baru di luar repository.
+Contoh berikut menggunakan direktori relatif
+di luar root repository.
+
+```bash
+python -m scripts.build_sop_index build --path ../../ai07-rag-index
+python -m scripts.build_sop_index verify --path ../../ai07-rag-index
+```
+
+Jangan menjalankan build terhadap database
+production yang sedang digunakan.
+
+Build dilakukan secara terpisah dari request runtime.
+Index diverifikasi berdasarkan metadata, record IDs,
+model revision, dan fingerprint corpus.
+
+Runtime membuka persistent index yang sesuai
+dengan versi dokumen dan konfigurasi retrieval.
+
+Database ChromaDB, embedding cache, dan model
+weights lokal tidak dimasukkan ke Git.
+
+### Grounding dan unavailable handling
+
+Generation prompt menyertakan pertanyaan,
+retrieved SOP context, serta aturan penggunaan konteks.
+
+Output generation menggunakan JSON dengan
+status `answered` atau `unavailable`.
+
+Untuk status `answered`, grounding validator
+memeriksa struktur JSON, evidence chunk ID,
+dan kesesuaian kutipan dengan retrieved context.
+
+Status `unavailable` yang valid bukan kegagalan
+provider dan tidak harus memicu failover.
+
+Grounding validation berbasis evidence tidak
+menjamin seluruh klaim jawaban benar secara semantik.
+Semantic evaluation tetap diperlukan.
+
+Jawaban berbasis SOP mencantumkan pemberitahuan
+bahwa dokumen masih berstatus draf.
+
+Jika evidence menggunakan bagian SOP yang memerlukan
+konfirmasi mitra, jawaban juga menyertakan
+partner confirmation notice.
+
+### Actual Gemini development evaluation
+
+Tanggal evaluasi: 13 Desember 2026.
+
+- Model: `gemini-3.5-flash-lite`.
+- Generation timeout baseline: 8 detik.
+- Retrieval: E5 dan persistent ChromaDB aktual.
+- AI-06 reviewed commit: `c0e3391`.
+- AI-08 reviewed commit: `582a8ee`.
+- Generation: actual Gemini service melalui test-only adapter.
+
+| Skenario | Structural | Semantic development | RAG latency |
+| --- | --- | --- | ---: |
+| LIVE-01 - Penjualan | PASS | PASS | 1992.35 ms |
+| LIVE-02 - Unavailable | PASS | PASS | 1605.10 ms |
+| LIVE-03 - Stok masuk | PASS | PASS | 3976.67 ms |
+| LIVE-04 - Alur stok | PASS | PASS | 4124.80 ms |
+| LIVE-05 - Void transaksi | PASS | PASS dengan catatan | 4161.83 ms |
+| LIVE-06 - Tutup toko | PASS | PASS | 3617.05 ms |
+| LIVE-07 - Minimum stok | PASS | PASS | 1360.39 ms |
+
+| Metrik | Hasil |
+| --- | ---: |
+| Unique structural scenarios | 7/7 |
+| Assistant-assisted semantic review | 7/7 |
+| Expected SOP Hit@1 | 6/6 |
+| Total RAG generation attempts | 9 |
+| Successful attempts | 7/9 (77.78%) |
+| HTTP 503 failures | 2 |
+| Mean successful generation | 2893.16 ms |
+| Mean successful RAG pipeline | 2976.88 ms |
+| Mean non-generation overhead | 83.73 ms |
+| Maximum successful RAG pipeline | 4161.83 ms |
+| Successful pipelines under 10 seconds | 7/7 |
+
+Dua HTTP 503 terjadi pada percobaan awal LIVE-03
+dan LIVE-05. Kedua skenario kemudian berhasil
+pada sesi evaluasi terpisah.
+
+Riwayat kegagalan tetap disimpan.
+Keberhasilan tujuh skenario tidak sama dengan
+availability provider sebesar 100%.
+
+LIVE-05 tidak menyebutkan batasan void untuk sesi
+toko yang sudah ditutup dan pemisahan prosedur
+pembatalan pesanan ojol. Jawaban memenuhi fokus
+pertanyaan, tetapi kelengkapannya perlu ditinjau
+oleh reviewer independen.
+
+Semantic review bersifat assistant-assisted
+development review, bukan persetujuan mitra
+atau independent blind evaluation.
+
+Latency di atas adalah warm RAG pipeline,
+bukan latency keseluruhan endpoint `/chat`.
+Cold startup dan kegagalan provider dilaporkan
+secara terpisah.
+
+### Startup lifecycle dan concurrency
+
+`build_sop_rag_provider()` menyediakan factory
+asynchronous untuk membuka index dan memuat
+model retrieval di luar event-loop thread.
+
+Caller bertanggung jawab memanggil factory
+sekali per application lifespan dan menggunakan
+kembali instance yang dihasilkan.
+
+Startup hanya melakukan retrieval warmup
+dan tidak memanggil generation API.
+
+| Pengujian | Hasil |
+| --- | --- |
+| Startup factory unit tests | 6/6 PASS |
+| Actual model reuse | 5/5 PASS |
+| Initialization count saat reuse | 1 |
+| Total startup pada reuse test | 16800.40 ms |
+| Mean warm retrieval | 17.02 ms |
+| Mean synthetic pipeline | 17.67 ms |
+| Concurrent request scenarios | 6/6 PASS |
+| Concurrent requests per batch | 3 |
+| Peak semantic retrieval concurrency | 1 |
+| Peak synthetic generation concurrency | 3 |
+| Concurrent startup | 38349.97 ms |
+
+Model E5 dan persistent ChromaDB aktual digunakan
+pada reuse dan concurrent verification.
+
+Generation menggunakan simulasi pada kedua
+pengujian tersebut. Angka synthetic latency
+tidak merepresentasikan performa LLM aktual.
+
+Retrieval locking melindungi semantic ranking,
+BM25 ranking, dan RRF fusion dalam satu instance.
+
+Production lifecycle, cancellation safety,
+resource cleanup, multi-worker behavior,
+dan kapasitas LLM concurrent belum tervalidasi.
+
+### Automated testing
+
+```bash
+python -m pytest tests -q
+python -m pip check
+```
+
+Hasil regression lokal terakhir:
+
+- 234 tests passed.
+- 0 failed.
+- 1 dependency deprecation warning.
+- Tidak ada broken requirements.
+
+### Integration blockers dan acceptance
+
+Implementasi independen AI-07 belum berarti
+production chatbot telah selesai.
+
+Pekerjaan integrasi yang masih diperlukan:
+
+- Validator-aware failover pada AI-08.
+- Actual Ollama generation dengan RAG context.
+- Joint failover testing Gemini ke Ollama.
+- Static fallback ketika kedua provider gagal.
+- Wiring factory pada AI-06 FastAPI lifespan.
+- Integrasi guardrail AI-09.
+- Resource lifecycle dan deployment verification.
+- End-to-end `/chat` latency dan acceptance.
+- Independent review oleh anggota tim.
+
+Reviewed AI-08 commit `582a8ee` belum menerima
+keyword argument `validator`.
+
+Generation adapter AI-07 membutuhkan kontrak
+yang memvalidasi setiap candidate output sebelum
+provider dianggap berhasil.
+
+Perubahan failover dan total latency budget
+harus dikoordinasikan bersama pemilik AI-08
+dan AI-06. Baseline timeout tidak diubah
+secara sepihak oleh implementasi ini.
+
+### Keamanan dan batasan
+
+- API key dan token hanya disimpan pada environment lokal.
+- Data mentah UMKM dan informasi sensitif tidak dimasukkan ke Git.
+- Pemrosesan context oleh provider eksternal membutuhkan izin.
+- Raw evaluation reports disimpan di luar repository.
+- Evidence matching tidak menjamin kebenaran semantik absolut.
+- SOP draf tidak dianggap sebagai konfirmasi aturan bisnis final.
+- Hasil development bukan jaminan production reliability.
+
+<!-- AI-07-RAG-SOP:END -->
+
+
+
+---
+
+## AI-07 Runtime Deployment Profile - 16 December 2026
+
+### Retriever configuration
+
+| Profile | Retrieval | Intended usage |
+|---|---|---|
+| R3 | BM25 lexical retrieval | Online deployment |
+| R4C | Hybrid E5 + BM25 retrieval | Evaluation and local demo |
+
+Configure the online deployment explicitly with:
+
+    SOP_RETRIEVER_MODE=R3
+
+For local hybrid retrieval:
+
+    SOP_RETRIEVER_MODE=R4C
+
+R3 is intended to reduce runtime resource requirements
+by avoiding dense retrieval initialization.
+
+Production resource usage remains to be verified.
+
+### Latest implementation verification
+
+| Verification | Result |
+|---|---|
+| Implementation commit | 4be139d |
+| BM25 retriever | Implemented |
+| Runtime selector | Implemented |
+| Targeted regression | 42/42 PASS |
+| Pytest execution time | 2.48 seconds |
+| Production chat acceptance | Pending |
+
+Pytest execution time is not chatbot response latency.
+
+### Grounding validator limitation (IR48-01)
+
+Valid evidence does not guarantee semantic consistency
+between the evidence and the generated answer.
+
+Validator acceptance must not be interpreted as proof
+of complete factual correctness or grounding.
+
+Human semantic review remains necessary during
+end-to-end acceptance testing.
+
+### Remaining integration work
+
+- Verify R3 runtime wiring through the /chat pipeline.
+- Verify Gemini, Ollama, and static fallback paths.
+- Measure online response latency against the 10-second target.
+- Measure deployed runtime resource usage.
+- Complete human semantic evaluation.
+- Record production end-to-end acceptance evidence.
+
+Standalone implementation and targeted regression
+do not establish production end-to-end acceptance.
+
+### Default retriever and deployment requirements
+
+Following the final reviewer feedback on 16 December
+2026, R3 is the default runtime retrieval mode.
+
+| Configuration | Selected mode |
+|---|---|
+| SOP_RETRIEVER_MODE unset | R3 |
+| SOP_RETRIEVER_MODE empty or whitespace | R3 |
+| SOP_RETRIEVER_MODE=R3 | R3 |
+| SOP_RETRIEVER_MODE=R4C | R4C |
+| Unsupported mode | Configuration error |
+
+For online deployment:
+
+    SOP_RETRIEVER_MODE=R3
+
+R3 uses lightweight BM25 retrieval and does not
+initialize the dense retriever or Chroma index.
+
+For local hybrid retrieval and demonstrations:
+
+    SOP_RETRIEVER_MODE=R4C
+
+R4C must be selected explicitly. It requires the
+additional dependencies in requirements-rag.txt
+and an existing Chroma SOP index.
+
+Install the additional dependencies from the
+ai-service directory when R4C is needed:
+
+    python -m pip install -r requirements-rag.txt
+
+The environment example defaults to R3.
+
+R4C remains the primary evaluated hybrid retrieval
+profile for the project report and local demonstration.
+
+This runtime configuration change does not replace
+or invalidate the historical R4C evaluation results.
+
+Production wiring through /chat, hosting resource
+measurement, actual latency, and human semantic
+evaluation remain follow-up integration work.
+
+---
+
+## AI-07 + AI-09 Combined Runtime Integration
+
+Status per 16 December 2026: local combined integration
+and automated regression PASS.
+
+FastAPI lifespan initializes the locked C2-R4B guardrail
+and the reviewed SOP provider by default.
+
+R3 BM25 is the default retrieval profile. Explicit R4C
+configuration and dependency overrides remain supported.
+
+The SOP provider uses the existing validator-aware AI-08
+failover and the AI-06 SopResult contract.
+
+| Verification | Result |
+|---|---|
+| Lifecycle regression | 18/18 PASS |
+| Related runtime regression | 93/93 PASS |
+| Combined HTTP integration | 10/10 PASS |
+| Simulated generation failover | 4/4 PASS, included above |
+| Full automated regression | 1538/1538 PASS |
+| Failed / errors / skipped | 0 / 0 / 0 |
+| Protected AI-09 files | 8/8 unchanged |
+| Reviewed dependencies | 12/12 unchanged |
+| E13 and SOP integrity | MATCH |
+
+Actual classifier, guardrail, R3 retrieval, grounding validator
+and failover orchestration were tested through the chat endpoint
+with simulated external backend and generation responses.
+
+Actual provider acceptance, human semantic evaluation,
+production E2E, hosting RAM and online latency remain pending.
+
+Official AI-09 internal acceptance remains FAIL.
+Configuration lock and baseline decision remain unchanged.
+
+The earlier standalone and guardrail-only sections are
+historical checkpoints. This section records the latest
+combined runtime verification.
+
+See [Combined Runtime Integration QA Report](../docs/testing/AI-07/combined-runtime-integration.md).
+
+### PR #72 Review Follow-up: RAG Startup Failure Isolation
+
+Status per 16 December 2026: local revision regression PASS.
+
+The optional SOP RAG provider is isolated from mandatory service
+startup. If `build_sop_rag_provider()` raises an initialization
+exception, the application logs a static warning and continues
+with `rag_provider=None`.
+
+This applies to failures such as missing optional R4C dependencies,
+invalid retrieval mode, missing index, and failed retrieval warmup.
+
+The application does not silently switch from R4C to R3 when
+initialization fails. SOP requests use the existing provider-unavailable
+static fallback, with `source="fallback"` and `fallback=true`,
+when the chat runtime and guardrail remain available.
+
+The warning is:
+
+```text
+SOP RAG initialization failed; continuing without SOP RAG provider.
+```
+
+The warning does not include raw exception messages, environment
+values, credentials, prompts, or exception traceback information.
+
+The failure handler surrounds only the optional RAG factory.
+Classifier and guardrail startup errors, chat runtime startup
+errors, and asynchronous cancellation retain their existing behavior.
+Explicit dependency overrides and lifecycle state cleanup are preserved.
+
+A new application lifespan attempts RAG initialization again.
+There is no automatic retry within the existing lifespan.
+
+| Verification | Result |
+|---|---|
+| Before-fix startup failure reproduction | 2/2 reproduced |
+| Targeted regression (8 test files) | 131/131 PASS |
+| Failure isolation acceptance | 6/6 PASS |
+| RAG and guardrail lifecycle tests | 20/20 PASS |
+| Failure isolation HTTP integration | 3/3 PASS |
+| Full AI Service regression | 1543/1543 PASS |
+| Sentiment-related regression | 97/97 PASS |
+| Failed / errors / skipped | 0 / 0 / 0 |
+| Full regression duration | 23.53 seconds |
+| Protected AI-09 files | 7/7 unchanged |
+| E13 and SOP SHA256 | MATCH |
+| Dependency integrity | PASS |
+
+The 1543-test result supersedes the earlier 1538-test combined
+runtime regression checkpoint. Five new cases were added and the
+existing LC-08 acceptance behavior was revised.
+
+Both reviewed failure scenarios were exercised through actual
+FastAPI lifespan, E13, and C2-R4B with threshold `0.39`.
+The missing optional dependency was simulated at the dense
+retrieval factory boundary. Invalid mode validation was actual.
+Backend responses were simulated and generation was not invoked
+during the degraded-startup scenarios.
+
+Sentiment-related regression passed, but a dedicated sentiment
+HTTP request under degraded RAG startup was not included in
+these new acceptance cases.
+
+This revision does not cover import-time failures outside the
+RAG factory, process-level resource exhaustion, or initialization
+that stalls without raising an exception. R4C partial-initialization
+resource cleanup remains outside the verified scope.
+
+Actual Gemini/Ollama acceptance, human semantic evaluation,
+production E2E, hosting RAM, and deployed latency remain pending.
+Official AI-09 evaluation results and the locked baseline remain
+unchanged.
+
+Independent re-review and merge approval are pending.
+
+See [Combined Runtime Integration QA Report](../docs/testing/AI-07/combined-runtime-integration.md)
+for the revision evidence and acceptance details.

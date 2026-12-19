@@ -14,9 +14,9 @@ import PaymentModal from './PaymentModal';
 import PaymentSuccessModal from './PaymentSuccessModal';
 import StoreModal from './StoreModal';
 import { isAxiosError } from 'axios';
-import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled } from './services/orders.service';
+import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled } from './services/orders.service';
 import { buildTransactionRequest, newClientRef, calculateCartTotal, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, sortTransactions, validateCart, wibDate } from './orders.utils';
-import type { CloseStoreRequest, CreateTransactionRequest, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason } from './types/orders.types';
+import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason } from './types/orders.types';
 export default function OrdersPage() {
   const { accessToken, user } = useAuth();
   const navigate = useNavigate();
@@ -36,6 +36,7 @@ export default function OrdersPage() {
   const [retry, setRetry] = useState<CreateTransactionRequest | null>(null);
   const lock = useRef(false);
   const [catalog, setCatalog] = useState<OrderProduct[]>([]);
+  const [closingItems, setClosingItems] = useState<ClosingItem[]>([]);
   const [rows, setRows] = useState<TransactionHistoryItem[]>([]);
   const [store, setStore] = useState<StoreCurrent | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,26 +56,32 @@ export default function OrdersPage() {
   const [historySize, setHistorySize] = useState(5);
   const [historySearch, setHistorySearch] = useState('');
   const [tab, setTab] = useState<'catalog' | 'cart' | 'history'>('catalog');
-  useEffect(
-    () => {
-      if (!accessToken)
-        return; const controller = new AbortController(); const signal = controller.signal; Promise.all([getOrderCatalog(accessToken, signal), getStoreCurrent(signal).then(async (s) => ({ s, t: await getTransactions(s.sesi_tertunda && s.sesi ? s.sesi.business_date : wibDate(), signal) }))]).then(([c, { s, t }]) => {
-          if (!signal.aborted) {
-            setCatalog(c);
-            setStore(s);
-            setRows(t);
-            setError('');
-          }
-        }).catch(e => {
-          if (!signal.aborted)
-            setError(getOrdersError(e));
-        }).finally(() => {
-          if (!signal.aborted)
-            setLoading(false);
-        }); return () => controller.abort();
-    },
-    [accessToken, revision]
-  );
+  useEffect(() => {
+    if (!accessToken) return;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    Promise.all([
+      getOrderCatalog(accessToken, signal),
+      getStoreCurrent(signal).then(async (s) => ({
+        s,
+        t: await getTransactions(s.sesi_tertunda && s.sesi ? s.sesi.business_date : wibDate(), signal),
+      })),
+      getClosingItems(signal),
+    ]).then(([c, { s, t }, closing]) => {
+      if (!signal.aborted) {
+        setCatalog(c);
+        setClosingItems(closing);
+        setStore(s);
+        setRows(t);
+        setError('');
+      }
+    }).catch(e => {
+      if (!signal.aborted) setError(getOrdersError(e));
+    }).finally(() => {
+      if (!signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [accessToken, revision]);
   const filtered = catalog.filter(p => (category === 'all' || p.kategori === category)
     && p.nama.toLocaleLowerCase('id').includes(search.trim().toLocaleLowerCase('id'))).sort((a, b) => sort === 'priceAsc'
       ? a.harga - b.harga
@@ -278,6 +285,8 @@ export default function OrdersPage() {
             }}
           />
           <ProductCatalog
+            loading={loading && catalog.length === 0}
+            failed={!!error && catalog.length === 0}
             products={filtered}
             catalog={catalog}
             cart={cart}
@@ -451,7 +460,7 @@ export default function OrdersPage() {
                     setStoreMode(null);
                     navigate('/owner/inventory');
                   }}
-                  catalog={catalog}
+                  closingItems={closingItems}
                   rows={rows}
                   date={store?.sesi?.business_date ?? store?.business_date ?? wibDate()}
                   busy={busy}

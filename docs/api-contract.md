@@ -29,7 +29,7 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | PATCH | /users/:id | owner | Ubah nama/role/nonaktifkan | 05 |
 | PATCH | /users/:id/password | owner | Reset kata sandi karyawan | 05 |
 | DELETE | /users/:id | owner | Hapus karyawan tanpa riwayat aktivitas | 05 |
-| GET | /products | semua | Menu, harga, ambang, komposisi paket, ketersediaan | 06 |
+| GET | /products?include_inactive=true | semua (flag hanya owner) | Menu, harga, ambang, komposisi paket, ketersediaan; owner dapat menyertakan produk nonaktif | 06 |
 | POST | /products | owner | Tambah menu/bahan | 06 |
 | PUT | /products/:id | owner | Ubah menu/bahan | 06 |
 | DELETE | /products/:id | owner | Hapus fisik (ditolak bila berjejak) | 06 |
@@ -55,6 +55,8 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | POST | /store/close | kasir, owner | Tutup toko: sisa → perkedel, kunci penjualan | 06 |
 | POST | /store/reopen | kasir, owner | Buka ulang, alasan wajib (≥5 karakter) | 06 |
 | GET | /store/current | kasir, owner | Status buka/tutup hari ini | 06 |
+| GET | /store/closing-items | kasir, owner | Ayam bersaldo etalase (termasuk nonaktif) untuk form tutup toko | 06 |
+| GET | /notifications | semua role | Notifikasi ringan: stok perlu perhatian dan status sesi toko sesuai role | 13 |
 | GET | /reports/daily?date= | owner | Omzet, item terlaris, kerugian | 08 |
 | GET | /reports/hourly?from=&to= | owner | Penjualan + penggorengan per jam | 08 |
 | GET | /reports/losses?from=&to= | owner | Kerugian kasir vs toko per kode alasan | 08 |
@@ -90,6 +92,7 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | 409 | OPNAME_ALREADY_OPEN | Sesi opname `draft` masih ada |
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus/ubah produk yang sudah berjejak |
+| 409 | PRODUCT_HAS_STOCK | Menonaktifkan produk yang masih memiliki stok lebih dari 0 |
 | 422 | (Pydantic) | Input ditolak AI service → dipetakan `VALIDATION_ERROR` |
 | 429 | RATE_LIMITED | Terlalu banyak percobaan login/refresh dari satu IP |
 | 502 | AI_ERROR | AI service gagal memproses atau respons tidak sesuai kontrak |
@@ -147,7 +150,8 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 
 // POST /chat (owner)
 { "text": "Paha atas di freezer sisa berapa?" }
-// → { "success": true, "data": { "intent", "confidence", "answer", "source", "fallback", "latency_ms" } }
+// → { "success": true, "data": { "intent", "confidence", "answer", "source", "fallback", "latency_ms", "chat_log_id", "clarification" } }
+//   clarification: null, atau { "options": [{ "label", "text" }] } saat chatbot bertanya balik (AI-13)
 ```
 
 Bentuk lengkap endpoint internal dan skema AI service: `system-design.md` bagian

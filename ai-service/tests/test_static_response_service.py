@@ -23,8 +23,9 @@ from app.services.static_response_service import (
             build_out_of_scope_response,
             "out_of_scope",
             "Maaf, pertanyaan tersebut berada di luar cakupan chatbot. "
-            "Saya dapat membantu pengecekan stok, omzet per tanggal, "
-            "informasi SOP toko, dan pencatatan keluhan operasional.",
+            "Coba tanyakan kembali dengan kata lain, misalnya mengenai "
+            "pengecekan stok, omzet per tanggal, informasi SOP toko, "
+            "atau keluhan operasional.",
         ),
     ],
 )

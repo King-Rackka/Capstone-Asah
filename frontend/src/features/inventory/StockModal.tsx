@@ -222,7 +222,7 @@ export default function StockModal({ action, products, stock, initialId, onClose
               <div className="rounded-lg bg-white p-3"><p className="text-xs text-gray-500">Pemotongan ayam</p><p className="text-lg font-bold">{alloc?.alokasi_perkedel ?? '—'} <span className="text-xs font-normal">potong</span></p></div>
               <div className="rounded-lg bg-white p-3"><p className="text-xs text-gray-500">Sisa ayam goreng</p><p className="text-lg font-bold">{alloc?.sisa_ke_perkedel ?? '—'} <span className="text-xs font-normal">potong</span></p></div>
             </div>
-            {!alloc && <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-xs">{allocError ? 'Saldo gagal dimuat. Periksa koneksi backend.' : 'Memuat saldo…'}{allocError && <button type="button" className="rounded-lg border border-brand px-3 py-2 font-semibold text-brand" onClick={() => { setAllocError(false); setBalanceAttempt(v => v + 1); }}>Coba lagi</button>}</div>}
+            {!alloc && <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-xs">{allocError ? 'Saldo gagal dimuat. Periksa koneksi lalu coba lagi.' : 'Memuat saldo…'}{allocError && <button type="button" className="rounded-lg border border-brand px-3 py-2 font-semibold text-brand" onClick={() => { setAllocError(false); setBalanceAttempt(v => v + 1); }}>Coba lagi</button>}</div>}
           </section>
           <div className="space-y-2">
             <p className="font-semibold">Sumber bahan *</p>

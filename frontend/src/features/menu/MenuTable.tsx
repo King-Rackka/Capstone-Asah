@@ -111,7 +111,7 @@ export default function MenuTable({
             Menu tidak ditemukan
           </p>
 
-          <p className="mt-1 text-sm text-gray-400">
+          <p className="mt-1 text-sm text-gray-600">
             Coba ubah kata kunci atau filter.
           </p>
         </div>
@@ -199,7 +199,7 @@ export default function MenuTable({
                       </p>
 
                       {product.lokasi && (
-                        <p className="mt-0.5 text-xs text-gray-400">
+                        <p className="mt-0.5 text-xs text-gray-600">
                           {LOCATION_LABELS[product.lokasi]}
                         </p>
                       )}
@@ -216,7 +216,7 @@ export default function MenuTable({
                         aria-label={`Edit ${product.nama}`}
                         title={`Edit ${product.nama}`}
                         className="
-                          inline-flex h-8 w-8
+                          inline-flex h-11 w-11
                           items-center justify-center
                           rounded-lg border border-gray-200
                           text-brand transition-colors
@@ -277,7 +277,7 @@ export default function MenuTable({
                   justify-between gap-3
                 ">
                   <div>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-gray-600">
                       Harga
                     </p>
 
@@ -287,7 +287,7 @@ export default function MenuTable({
                   </div>
 
                   <div>
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-gray-600">
                       Stok Jual
                     </p>
 

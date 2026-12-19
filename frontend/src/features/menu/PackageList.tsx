@@ -150,7 +150,7 @@ export default function PackageList({
                     onClick={() => onEdit(item)}
                     aria-label={`Edit ${item.nama}`}
                     className="
-                      flex h-8 w-8 shrink-0
+                      flex h-11 w-11 shrink-0
                       items-center justify-center
                       rounded-lg border border-gray-200
                       text-brand hover:bg-brand-soft

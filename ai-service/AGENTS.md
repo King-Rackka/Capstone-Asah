@@ -1,6 +1,6 @@
 # AGENTS.md — ai-service/ (Gen AI: Ulya, Meiza)
 
-Baca `AGENTS.md` di root dulu. Tugas folder ini ada di `docs/PRD.md` bagian Gen AI (AI-01 s.d. AI-12).
+Baca `AGENTS.md` di root dulu. Tugas folder ini ada di `docs/PRD.md` bagian Gen AI (AI-01 s.d. AI-13).
 
 Bagian dokumen yang relevan: `docs/system-design.md` → Keputusan arsitektur (D3, D4), Alur utama (routing chatbot), Kontrak API (AI service), Penanganan kegagalan.
 

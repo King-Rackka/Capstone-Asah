@@ -1,0 +1,145 @@
+{
+  "task": "AI-09",
+  "project": "Madani POS & Stok",
+  "team": "A26-CS177",
+  "status": "pending_review",
+  "created_at": "2026-12-09T17:15:21.124680+00:00",
+  "references": {
+    "intent_model_pr": 21,
+    "guardrail_spike_pr": 38,
+    "ds11_dataset_commit": "55850aa"
+  },
+  "configuration": {
+    "classifier": "E13",
+    "model_sha256": "7d172d7acd1a9554b717cb5d9b381bd1e54b3c0d4e3ed554b095b8eb2e27b5df",
+    "domain_rules": "V4 Clean",
+    "evidence_mode": "C2",
+    "confidence_threshold": 0.39,
+    "confidence_margin_threshold": 0.0,
+    "similarity_threshold": 0.0,
+    "embedding_enabled": false,
+    "model_retraining": false,
+    "status": "candidate"
+  },
+  "model": {
+    "filename": "intent_e13.joblib",
+    "sha256": "7d172d7acd1a9554b717cb5d9b381bd1e54b3c0d4e3ed554b095b8eb2e27b5df",
+    "size_bytes": 169548,
+    "classes": [
+      "cek_omzet",
+      "cek_stok_potongan",
+      "keluhan",
+      "tanya_sop"
+    ]
+  },
+  "implementation_sha256": {
+    "ai-service/app/services/domain_rules.py": "7d543567024adbfa7c85768209e15421c4db37c2d3085c046bcba00b9c04a630",
+    "ai-service/app/services/intent_evidence.py": "50787ec0c966b1685f9ff003b7b9969ec743627af90b6e1d8eef0f9e1f81ab7a",
+    "ai-service/app/services/guardrail_service.py": "910b4bc15af99be1bdb6751d4a793d93b4d70c875e1d99986d0a4ab62b794e19",
+    "ai-service/app/services/product_context_service.py": "6833457da8693c7a2035710e5ca6447e30ec5d818f27bddd75aa4325602e2614",
+    "ai-service/app/services/backend_client.py": "0d7698049d96e623a561dd295b6a4cc33190823554597b914d7dabe2a1ce61e8"
+  },
+  "environment": {
+    "Python": "3.11.9",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0"
+  },
+  "evaluation_catalog": {
+    "type": "offline_seed_fixture",
+    "total_products": 44,
+    "products": [
+      "paket hemat dada bawah",
+      "paket hemat paha bawah",
+      "paket besar dada atas",
+      "paket besar paha atas",
+      "chocolate original",
+      "choco hazelnut",
+      "lychee yakult",
+      "choco almond",
+      "choco cheese",
+      "french fries",
+      "mango yakult",
+      "kopi legend",
+      "mix platter",
+      "paket sayap",
+      "bubble gum",
+      "dada bawah",
+      "lychee tea",
+      "paha bawah",
+      "dada atas",
+      "green tea",
+      "ice cream",
+      "kopi 2002",
+      "lemon tea",
+      "paha atas",
+      "prima cup",
+      "prima pet",
+      "hazelnut",
+      "hot lava",
+      "perkedel",
+      "tbl kaca",
+      "tbl pack",
+      "thai tea",
+      "es rasa",
+      "ft kaca",
+      "ft pack",
+      "tbl pet",
+      "cheese",
+      "es teh",
+      "ft pet",
+      "nugget",
+      "sayap",
+      "sosis",
+      "nasi",
+      "taro"
+    ],
+    "sha256": "ec986e5460fa9791a5964dc6b31d81b3db7fba4258fdf0a2c69f722475a48d65"
+  },
+  "development": {
+    "dataset": "oos_dev.csv",
+    "dataset_sha256": "98ff70b44fa8590dc39be3bf9e23968fd84f584920d6942683cdd35f48ba7ccf",
+    "total": 50,
+    "rejected": 43,
+    "accepted": 7,
+    "rejection_rate": 0.86,
+    "decision_agreement": 1.0
+  },
+  "validation_datasets": [
+    {
+      "Dataset": "intent_val.csv",
+      "Rows": 135,
+      "SHA-256": "a6dd9a5f0887ef06dfa1424467de79184ef184f129711b5239a678da80b04310",
+      "Identical to DS-11": true
+    },
+    {
+      "Dataset": "oos_val.csv",
+      "Rows": 25,
+      "SHA-256": "2dd4128288741232bcdf9c9cd49e3b8b2d9feaa86381572784f89e4f1c378cc0",
+      "Identical to DS-11": true
+    }
+  ],
+  "validation_metrics": {
+    "Valid Total": 135,
+    "Valid Accepted": 129,
+    "Valid Rejected": 6,
+    "False Rejection Rate (%)": 4.444444444444445,
+    "Coverage (%)": 95.55555555555556,
+    "Accepted Accuracy (%)": 97.67441860465115,
+    "Complaint Total": 35,
+    "Complaint Correct and Accepted": 33,
+    "Effective Recall Keluhan (%)": 94.28571428571428,
+    "OOS Total": 25,
+    "OOS Rejected": 21,
+    "OOS Accepted": 4,
+    "OOS Rejection Rate (%)": 84.0
+  },
+  "protocol": {
+    "model_retrained": false,
+    "validation_tuning": false,
+    "validation_independent": false,
+    "configuration_locked": false,
+    "final_test_executed": false
+  }
+}

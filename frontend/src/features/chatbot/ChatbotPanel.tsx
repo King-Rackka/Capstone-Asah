@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 
+type Option = { label: string; text: string };
 type Entry = {
   id: string;
   question: string;
@@ -19,6 +20,8 @@ type Entry = {
   confidence: number | null;
   source: string;
   created_at: string;
+  // Hanya ada pada jawaban yang baru diterima; riwayat dari server tidak menyimpannya.
+  options?: Option[];
 };
 type Answer = {
   answer: string;
@@ -26,6 +29,7 @@ type Answer = {
   source: string;
   fallback: boolean;
   chat_log_id: string;
+  clarification?: { options: Option[] } | null;
 };
 
 const today = () => new Intl.DateTimeFormat('en-CA', {
@@ -118,9 +122,13 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
     setRefresh((value) => value + 1);
   }
 
-  async function send(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const question = text.trim();
+    void send(text, true);
+  }
+
+  async function send(value: string, fromInput = false) {
+    const question = value.trim();
     if (sending.current || loading || !question || question.length > 2000) return;
 
     sending.current = true;
@@ -133,7 +141,8 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
         { timeout: 35_000 },
       );
       const answer = response.data.data;
-      setText('');
+      // Memilih tombol tidak menghapus teks yang sedang diketik owner.
+      if (fromInput) setText('');
 
       if (date === today()) {
         setEntries((previous) => [...previous, {
@@ -143,6 +152,7 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
           confidence: answer.confidence,
           source: answer.fallback ? 'fallback' : answer.source,
           created_at: new Date().toISOString(),
+          options: answer.clarification?.options,
         }]);
       } else {
         reload(today());
@@ -261,7 +271,7 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          {entries.map((entry) => (
+          {entries.map((entry, index) => (
             <article key={entry.id} className="space-y-2.5">
               <div className="ml-7 max-w-[88%] break-words rounded-2xl rounded-tr-md bg-[#A0251B] px-3.5 py-2.5 text-sm leading-relaxed text-white shadow-sm">
                 <p className="whitespace-pre-wrap">{entry.question}</p>
@@ -279,6 +289,21 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
                 )}
                 <time className="mt-1.5 block text-right text-[10px] text-gray-400">{timeLabel(entry.created_at)} WIB</time>
               </div>
+              {index === entries.length - 1 && entry.options && entry.options.length > 0 && (
+                <div role="group" aria-label="Pilihan jawaban" className="mr-7 flex flex-wrap gap-2">
+                  {entry.options.map((option, optionIndex) => (
+                    <button
+                      key={`${optionIndex}-${option.text}`}
+                      type="button"
+                      disabled={busy || loading}
+                      onClick={() => void send(option.text)}
+                      className="min-h-11 rounded-xl border border-[#A0251B]/30 bg-white px-3.5 py-2 text-left text-sm font-medium text-[#A0251B] transition hover:bg-[#A0251B]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A0251B] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </article>
           ))}
 
@@ -293,7 +318,7 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
 
         <div className="shrink-0 border-t border-gray-100 bg-white px-3 py-3 sm:px-4">
           <p className="mb-2 px-1 text-[10px] leading-relaxed text-gray-500">Riwayat percakapan tersimpan dan hanya dapat diakses Owner.</p>
-          <form onSubmit={(event) => void send(event)} className="flex items-end gap-2">
+          <form onSubmit={submit} className="flex items-end gap-2">
             <label className="sr-only" htmlFor="madani-chat-question">Tulis pertanyaan</label>
             <textarea
               id="madani-chat-question"

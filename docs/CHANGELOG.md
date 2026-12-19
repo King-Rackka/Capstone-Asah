@@ -6,6 +6,38 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-18 · [FS-11] Tampilkan prediksi DS, ringkasan sentimen, dan riwayat Asisten di `/owner/reports` (bukti dari DB testing); riwayat berisi data dan sentimen aktual diuji setelah AI service terhubung · README, frontend/README, user-guide, docs/testing/FS-11
+
+- 2026-12-18 · [AI-12] Lengkapi dokumentasi sentimen T09, model Ollama, panduan AI service lintas sistem operasi, dan konfigurasi provider · README
+
+- 2026-12-18 · [AI-12] Lengkapi dokumentasi evaluasi intent, guardrail, keterbatasan blind set, RAG, dan pengujian OOS · README
+
+- 2026-12-17 · [AI-11] Tambah dependencies minimal dan panduan deployment AI service ke Render (belum termasuk deploy) · ai-service/DEPLOYMENT
+
+- 2026-12-17 · [DS-09] Tambah URL deploy dasbor Streamlit · README
+
+- 2026-12-17 · [AI-13] Chatbot bertanya balik dengan tombol pilihan saat pertanyaan stok atau omzet kurang jelas (field `clarification` di `/chat`), tanpa LLM, migrasi, atau perubahan guardrail · PRD, intent-definition, system-design, api-contract, openapi-ai-service.json, user-guide, README, ai-service/README, docs/testing/AI-13
+
+- 2026-12-17 · [docs] Hosting AI service ditetapkan Render (Free) dengan mode R3 dan deploy dari branch `main` (keputusan ketua); cadangan Hugging Face Spaces · system-design, README
+
+- 2026-12-17 · [DS-10] Script impor prediksi DS-08 (`ridge-v1`, 1–31 Des) ke `stock_forecasts` untuk tab Prediksi FS-11 · backend/supabase/seed/README, data-science/README
+
+- 2026-12-16 · [docs] Q3 void ditutup (keputusan ketua): untuk MVP stok tidak kembali saat void di semua kasus, `void_kembali` tidak ditambahkan, dan konfirmasi mitra tidak dilanjutkan · open-questions, database-schema
+
+- 2026-12-16 · [AI-07][AI-09] Guardrail C2-R4B dan RAG SOP R3 terpasang ke runtime `/chat`, dengan failover generasi yang memeriksa hasil validator, startup tetap jalan kalau RAG gagal dimuat, dan logging aman; regresi 1.543/1.543 lulus; uji provider asli dan acceptance produksi masih menunggu deploy · ai-service/README, docs/testing/AI-07, docs/testing/AI-09
+
+- 2026-12-16 · [docs] Payment gateway QR otomatis ditunda karena di luar MVP (keputusan ketua); konfirmasi QR manual tetap berjalan · README
+
+- 2026-12-16 · [AI-11] Test integrasi backend chatbot dan riwayat chat (24 test, mock AI service dan Supabase), termasuk pemetaan error terstruktur C4 ke 503 `AI_UNAVAILABLE`; acceptance end-to-end di web masih menyusul · backend/tests, docs/testing/AI-11
+
+- 2026-12-16 · [AI-07] Pipeline RAG SOP: hybrid E5 + BM25 dengan index Chroma (R4C) untuk evaluasi dan demo lokal, serta mode BM25 ringan (R3) sebagai default untuk deploy online lewat `SOP_RETRIEVER_MODE`; grounding, validasi jawaban, evaluasi Gemini, dan profil RAM; belum dipasang ke `/chat` · ai-service/README, .env.example, docs/testing/AI-07
+
+- 2026-12-16 · [FS-10] Panel Asisten Madani AI untuk owner: riwayat percakapan per tanggal WIB, confidence (disembunyikan untuk `null`), tombol muat ulang, launcher kanan bawah, dan sidebar tablet yang bisa dibuka-tutup · frontend/README, user-guide, docs/testing/FS-10
+
+- 2026-12-16 · [AI-09] Guardrail out-of-scope C2-R4B (E13, threshold 0.39) dengan configuration lock dan evaluasi resmi: syarat PRD 10/10 lolos, kriteria internal blind gagal (OOS ditolak 19/30, valid salah ditolak 4/30) dan dipakai sebagai baseline dengan keterbatasan (keputusan ketua 16 Des); belum dipasang ke `/chat` · ai-service/README, docs/testing/AI-09
+
+- 2026-12-16 · [FS-08] Dashboard halaman awal per role: ringkasan penjualan, stok, pesanan, bahan perkedel, dan penanda data contoh di Owner dengan shortcut operasional · user-guide, docs/testing/FS-08
+
 - 2026-12-15 · [AI-08] Status keputusan C6 (`/health` pakai Bearer `AI_SERVICE_TOKEN`, `/` tetap public) diselaraskan jadi sudah dikonfirmasi tertulis oleh Fawwaz di PR #43, di 12 referensi; tanpa perubahan kode maupun kontrak API · ai-service/README, open-questions, system-design, docs/testing/AI-08
 
 - 2026-12-15 · [FS-12] Backend memetakan `detail.code` `CHAT_UNAVAILABLE`/`BACKEND_UNAVAILABLE` dari AI service menjadi 503 `AI_UNAVAILABLE` (C4); error 5xx lain memakai pesan umum tanpa meneruskan pesan mentah AI service · api-contract
