@@ -320,7 +320,7 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
                     </span>
                     <time className="text-[11px] text-gray-400">{timeLabel(entry.created_at)} WIB</time>
                   </div>
-                  <ChatAnswer text={entry.answer || 'Jawaban tidak tersedia.'} source={entry.source} question={entry.question} />
+                  <ChatAnswer text={entry.answer || 'Jawaban tidak tersedia.'} source={entry.source} question={entry.question} onNavigate={onClose} />
                   {entry.source === 'fallback' && (
                     <p className="mt-2.5 text-xs leading-5 text-gray-500">Jawaban umum, belum tentu berdasarkan data toko.</p>
                   )}

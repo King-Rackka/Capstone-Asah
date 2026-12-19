@@ -28,9 +28,12 @@ function inline(text: string): ReactNode[] {
 /* ---------- Normalisasi teks mentah dari AI ---------- */
 function normalize(text: string) {
   let value = text.replace(/\r\n/g, '\n').trim();
-  // "1. A 2. B 3. C" dalam satu baris → pisahkan per baris (hanya jika urutannya 1, 2, ...).
+  // Pecah nomor inline hanya untuk jawaban satu baris dengan urutan langkah 1, 2, 3, ...
+  // Ini mencegah angka kuantitas seperti "maksimal 10. Jangan ditumpuk" menjadi langkah baru.
   const marks = [...value.matchAll(/(?:^|\s)(\d{1,2})[.)]\s+(?=\S)/g)];
-  if (marks.length >= 2 && marks[0][1] === '1' && marks[1][1] === '2') {
+  const isSingleLine = !value.includes('\n');
+  const isSequentialList = marks.length >= 3 && marks.every((mark, index) => Number(mark[1]) === index + 1);
+  if (isSingleLine && isSequentialList) {
     value = value.replace(/\s+(\d{1,2}[.)]\s+)(?=\S)/g, '\n$1');
   }
   return value;
@@ -147,13 +150,16 @@ function StockList({ rows }: { rows: StockRow[] }) {
       {rows.map((row) => {
         const units = [...new Set(row.places.map((place) => place.unit))];
         const total = row.places.reduce((sum, place) => sum + place.qty, 0);
+        const hasBothLocations = ['freezer', 'etalase'].every((location) =>
+          row.places.some((place) => place.place.toLowerCase() === location),
+        );
         return (
           <li key={row.name} className="px-3.5 py-3">
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0 truncate font-semibold text-gray-900">{row.name}</span>
-              {total === 0
+              {hasBothLocations && total === 0
                 ? <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Habis</span>
-                : units.length === 1 && <span className="shrink-0 text-xs tabular-nums text-gray-500">Total {fmt(total)} {units[0]}</span>}
+                : hasBothLocations && units.length === 1 && <span className="shrink-0 text-xs tabular-nums text-gray-500">Total {fmt(total)} {units[0]}</span>}
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {row.places.map((place, index) => (
@@ -173,12 +179,14 @@ function StockList({ rows }: { rows: StockRow[] }) {
 }
 
 /* ---------- Komponen utama ---------- */
-export default function ChatAnswer({ text, source, question = '', showLink = true }: {
+export default function ChatAnswer({ text, source, question = '', showLink = true, onNavigate }: {
   text: string;
   source?: string;
   question?: string;
   /** Matikan di halaman Riwayat supaya tombolnya tidak berulang di tiap entri. */
   showLink?: boolean;
+  /** Dipanggil setelah tautan dibuka agar panel chatbot menutup di halaman tujuan. */
+  onNavigate?: () => void;
 }) {
   const normalized = normalize(text);
   const stock = parseStock(normalized);
@@ -196,6 +204,7 @@ export default function ChatAnswer({ text, source, question = '', showLink = tru
       {linkToInventory && (
         <Link
           to={INVENTORY_PATH}
+          onClick={onNavigate}
           className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#A0251B]/25 bg-[#A0251B]/5 px-3.5 py-2 text-xs font-semibold text-[#8F2119] transition hover:bg-[#A0251B]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A0251B]"
         >
           <Package size={15} aria-hidden="true" />
